@@ -13,7 +13,8 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, summary, tags, repo, demo, date, documents, notice } = project.data;
+const { title, summary, tags, repo, demo, date, documents, notice, preview } = project.data;
+const isVideo = (f: string) => /\.(mp4|webm)$/i.test(f);
 const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
 ---
 <Base title={title} description={summary}>
@@ -30,6 +31,17 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
     </header>
 
     {notice && <p class="notice">{notice}</p>}
+
+    {preview && (
+      <figure class="preview">
+        {isVideo(preview.file) ? (
+          <video src={withBase(preview.file)} autoplay muted loop playsinline aria-label={preview.caption ?? `${title} demo`}></video>
+        ) : (
+          <img src={withBase(preview.file)} alt={preview.caption ?? `${title} demo`} loading="eager" />
+        )}
+        {preview.caption && <figcaption>{preview.caption}</figcaption>}
+      </figure>
+    )}
 
     {demo && (
       <section class="demo-block" aria-label="Live demo">
@@ -59,10 +71,20 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
   </article>
 </Base>
 
+<script>
+  // Respect "reduce motion": don't autoplay preview videos; show controls instead.
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLVideoElement>('.preview video').forEach((v) => { v.pause(); v.controls = true; });
+  }
+</script>
+
 <style>
   .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
   .meta { display: flex; gap: 1.25rem; color: var(--muted); margin: 1rem 0; font-size: var(--t-sm); }
   .demo-block { margin-bottom: 3rem; }
+  .preview { margin: 0 0 3rem; }
+  .preview img, .preview video { width: auto; max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+  .preview figcaption { margin-top: 0.6rem; color: var(--muted); font-size: var(--t-sm); max-width: var(--measure); }
   .notice { max-width: var(--measure); margin: 0 0 2.5rem; padding: 0.9rem 1.1rem; border-left: 3px solid var(--yellow); background: var(--surface); border-radius: 0 4px 4px 0; }
   .docs { margin-top: 3.5rem; }
   .docs > h2 { font-size: var(--t-xl); margin-bottom: 1.25rem; }

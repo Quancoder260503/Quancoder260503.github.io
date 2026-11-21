@@ -26,6 +26,9 @@ const projects = defineCollection({
     // URL of a live demo to embed, e.g. a Hugging Face Space: https://<user>-<space>.hf.space
     demo: z.string().url().optional(),
     featured: z.boolean().default(false), // true = shown on the home page
+    // A GIF, image or short video shown at the top of the project page.
+    // .mp4/.webm play silently on loop like a GIF but are ~10x smaller.
+    preview: z.object({ file: z.string(), caption: z.string().optional() }).optional(),
     // Files shown on the project page: posters, slides, reports.
     // `file` is a path inside public/ — PDFs open in a viewer, images (.png/.jpg/.webp) are shown directly.
     documents: z.array(z.object({ title: z.string(), file: z.string() })).default([]),

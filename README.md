@@ -125,6 +125,20 @@ create a Space, push your `app.py`, then paste its address into the project file
 demo: https://<your-hf-username>-<space-name>.hf.space
 ```
 
+### Show a demo GIF or video on a project
+Put the file in `public/projects/<project-name>/` and add to the project's `.md`:
+```md
+preview:
+  file: /projects/thesis/demo.gif
+  caption: One sentence on what the viewer is watching.
+```
+It appears at the top of the page. **Tip:** GIFs are often 10–50 MB. Converting to MP4 gives the same
+silent looping playback at a fraction of the size, so the page loads faster:
+```bash
+ffmpeg -i demo.gif -movflags +faststart -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" demo.mp4
+```
+then use `file: /projects/thesis/demo.mp4`. (GitHub refuses files over 100 MB.)
+
 ### Add a poster, slides or other documents to a project
 Put the files in `public/projects/<project-name>/` and list them in the project's `.md`:
 ```md
