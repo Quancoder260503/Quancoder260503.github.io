@@ -138,6 +138,10 @@ notice: The full thesis will be available after examination.
 PDFs open in a viewer; `.png`/`.jpg` images are shown directly. `notice:` adds a highlighted line at the top.
 Your thesis page is `src/content/projects/thesis.md`; it stays hidden until you change `draft: true` to `draft: false`.
 
+> ⚠️ `draft: true` hides the *page*, not files. **Everything in `public/` is published and downloadable**,
+> even if no page links to it. Keep files that aren't cleared for release (e.g. the thesis PDF during
+> marking) outside this project folder until you're ready.
+
 ### Replace your CV and transcript
 Overwrite `public/files/cv.pdf` and `public/files/transcript.pdf`, keeping the names.
 
