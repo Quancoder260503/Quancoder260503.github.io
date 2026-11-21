@@ -1,0 +1,64 @@
+---
+// The "Other stuff" page: life outside research.
+// All the text comes from `other` in src/site.config.ts.
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+import { withBase, inlineLinks } from '../lib/url';
+
+const { other } = site;
+---
+<Base title="Other stuff" description={other.intro}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Other stuff</h1>
+      <p>{other.intro}</p>
+    </header>
+
+    <div class="layout">
+      <div class="prose">
+        {other.paragraphs.map((p) => <p set:html={inlineLinks(p)} />)}
+      </div>
+      <aside>
+        {other.habits.length > 0 && (
+          <>
+            <h2>Daily habits</h2>
+            <ul class="plain">{other.habits.map((h) => <li>{h}</li>)}</ul>
+          </>
+        )}
+        {other.links.length > 0 && (
+          <>
+            <h2>Elsewhere</h2>
+            <ul class="plain">{other.links.map((l) => <li><a href={l.href} rel="me">{l.label}</a></li>)}</ul>
+          </>
+        )}
+      </aside>
+    </div>
+
+    {other.photos.length > 0 && (
+      <section class="gallery" aria-labelledby="h-photos">
+        <h2 id="h-photos">Photographs</h2>
+        <ul class="photos">
+          {other.photos.map((ph) => (
+            <li><img src={withBase(ph.file)} alt={ph.alt} loading="lazy" /></li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .layout { display: grid; gap: 2.5rem; }
+  @media (min-width: 56rem) { .layout { grid-template-columns: minmax(0, 1fr) 18rem; } }
+  .prose p:first-child { margin-top: 0; }
+  aside h2 { font-size: var(--t-base); font-weight: 600; margin: 0 0 0.5rem; }
+  aside h2:not(:first-child) { margin-top: 2rem; }
+  .plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; color: var(--muted); }
+
+  .gallery { margin-top: 4rem; }
+  .gallery > h2 { font-size: var(--t-xl); margin-bottom: 1.25rem; }
+  /* Photos keep their own proportions (no cropping) in a 3-column flow. */
+  .photos { list-style: none; margin: 0; padding: 0; columns: 3 16rem; column-gap: 1rem; }
+  .photos li { break-inside: avoid; margin-bottom: 1rem; }
+  .photos img { width: 100%; height: auto; border-radius: 3px; }
+</style>

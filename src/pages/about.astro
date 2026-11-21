@@ -2,9 +2,9 @@
 import Base from '../layouts/Base.astro';
 import PdfViewer from '../components/PdfViewer.astro';
 import { site } from '../site.config';
-import { withBase, inlineLinks } from '../lib/url';
+import { inlineLinks } from '../lib/url';
 
-const { about, outside } = site;
+const { about } = site;
 ---
 <Base title="About" description={`About ${site.name}, with CV and academic transcript.`}>
   <div class="wrap">
@@ -43,38 +43,6 @@ const { about, outside } = site;
       </ol>
     </section>
 
-    {outside && (
-      <section class="block" aria-labelledby="h-outside">
-        <h2 id="h-outside">Outside work</h2>
-        <div class="layout">
-          <div class="prose">
-            {outside.paragraphs.map((p) => <p set:html={inlineLinks(p)} />)}
-          </div>
-          <aside>
-            {outside.habits.length > 0 && (
-              <>
-                <h3>Daily habits</h3>
-                <ul class="plain">{outside.habits.map((h) => <li>{h}</li>)}</ul>
-              </>
-            )}
-            {outside.links.length > 0 && (
-              <>
-                <h3>Elsewhere</h3>
-                <ul class="plain">{outside.links.map((l) => <li><a href={l.href} rel="me">{l.label}</a></li>)}</ul>
-              </>
-            )}
-          </aside>
-        </div>
-        {outside.photos.length > 0 && (
-          <ul class="photos" aria-label="Photographs">
-            {outside.photos.map((ph) => (
-              <li><img src={withBase(ph.file)} alt={ph.alt} loading="lazy" /></li>
-            ))}
-          </ul>
-        )}
-      </section>
-    )}
-
     <section class="block" aria-labelledby="h-docs">
       <h2 id="h-docs">CV and transcript</h2>
       <details open>
@@ -96,10 +64,6 @@ const { about, outside } = site;
   aside h2, aside h3 { font-size: var(--t-base); font-weight: 600; margin: 0 0 0.5rem; }
   aside h2:not(:first-child), aside h3:not(:first-child) { margin-top: 2rem; }
 
-  /* Photos keep their own proportions (no cropping) in a 3-column flow. */
-  .photos { list-style: none; margin: 2.5rem 0 0; padding: 0; columns: 3 16rem; column-gap: 1rem; }
-  .photos li { break-inside: avoid; margin-bottom: 1rem; }
-  .photos img { width: 100%; height: auto; border-radius: 3px; }
   .plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; color: var(--muted); }
 
   .block { margin-top: 4rem; }
