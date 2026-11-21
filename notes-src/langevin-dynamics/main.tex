@@ -1,0 +1,59 @@
+% Sample note — replace with your own. The folder name (langevin-dynamics)
+% must match the file name in src/content/notes/ (langevin-dynamics.md).
+\documentclass[11pt]{article}
+\input{../preamble}
+
+\title{Langevin dynamics}
+\author{Your Name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{The overdamped Langevin SDE}
+
+Let $p(x) \propto e^{-U(x)}$ be a density on $\R^d$. The overdamped Langevin diffusion is
+\begin{equation}\label{eq:sde}
+  \dd X_t = \score(X_t)\dd t + \sqrt{2}\dd W_t,
+\end{equation}
+where $W_t$ is a standard Brownian motion and $\score = -\grad U$.
+
+\begin{proposition}
+  The density $\rho_t$ of $X_t$ satisfies the Fokker--Planck equation
+  \[
+    \partial_t \rho_t = \grad \cdot \bigl(\rho_t \grad \log \tfrac{\rho_t}{p}\bigr),
+  \]
+  and $p$ is a stationary solution.
+\end{proposition}
+
+\begin{proof}
+  Write the generator of \eqref{eq:sde}, take its adjoint, and note that the flux
+  $\rho_t \grad \log (\rho_t / p)$ vanishes when $\rho_t = p$.
+\end{proof}
+
+\section{Discretisation}
+
+The Euler--Maruyama scheme with step size $\epsilon$ gives the unadjusted Langevin algorithm
+\[
+  x_{k+1} = x_k + \epsilon\, \score(x_k) + \sqrt{2\epsilon}\, z_k, \qquad z_k \sim \N(0, I).
+\]
+
+\begin{remark}
+  Only the score is needed, never the normalising constant of $p$. This is what makes
+  Langevin dynamics the sampler behind score-based generative models.
+\end{remark}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[scale=1.1]
+    \draw[->] (-0.2,0) -- (5,0) node[right] {$x$};
+    \draw[->] (0,-0.2) -- (0,2.2) node[above] {$p(x)$};
+    \draw[thick, MidnightBlue, domain=0:4.8, samples=80]
+      plot (\x, {1.6*exp(-2*(\x-1.4)^2) + 1.1*exp(-3*(\x-3.4)^2)});
+    \foreach \x in {0.9,1.2,1.35,1.5,1.7,3.2,3.4,3.55}
+      \fill[ForestGreen] (\x,0.08) circle (1.6pt);
+  \end{tikzpicture}
+  \caption{Samples from Langevin dynamics concentrate where the density is high.}
+\end{figure}
+
+\end{document}

@@ -1,5 +1,6 @@
 // Small helpers so pages can ask for "published posts, newest first" etc.
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { existsSync } from 'node:fs';
 import { noteTopics } from '../site.config';
 
 export async function getPosts() {
@@ -19,4 +20,11 @@ export async function getNotes() {
 
 export function topicTitle(id: string) {
   return noteTopics.find((t) => t.id === id)?.title ?? id;
+}
+
+// Where a note's PDF lives: the `pdf` field if given, otherwise the PDF
+// compiled from notes-src/<id>/main.tex. `exists` is false if it hasn't been built.
+export function notePdf(note: CollectionEntry<'notes'>) {
+  const path = note.data.pdf ?? `/notes/build/${note.id}.pdf`;
+  return { path, fromLatex: !note.data.pdf, exists: existsSync(`public${path}`) };
 }

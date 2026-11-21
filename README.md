@@ -9,10 +9,11 @@ You write Markdown files and drop in PDFs; Astro turns them into web pages.
 
 ```
 src/site.config.ts      ← your name, bio, links, education, note topics. Start here.
-src/content/notes/      ← one small .md file per PDF note (title, topic, date)
+notes-src/              ← your LaTeX notes: one folder per note + shared preamble.tex
+src/content/notes/      ← one small .md file per note (title, topic, date)
 src/content/blog/       ← blog posts, written in Markdown (math with $...$ works)
 src/content/projects/   ← one .md file per project (add `demo:` for a live model)
-public/notes/           ← the note PDFs themselves
+public/notes/           ← PDFs you made elsewhere (compiled ones go to public/notes/build/)
 public/files/           ← cv.pdf and transcript.pdf
 public/images/          ← pictures used in posts (create the folder when needed)
 
@@ -36,6 +37,7 @@ Open a terminal in this folder and run:
 
 ```bash
 npm install      # downloads the libraries (once, or after package.json changes)
+npm run notes    # compiles your LaTeX notes into PDFs (needs a TeX installation)
 npm run dev      # starts a preview at http://localhost:4321
 ```
 
@@ -72,21 +74,43 @@ git push
 
 ## Everyday tasks
 
-### Add a PDF note
-1. Copy the PDF into `public/notes/`, e.g. `public/notes/ddpm.pdf` (use lowercase and dashes, no spaces).
-2. Create `src/content/notes/ddpm.md`:
+### Add a LaTeX note (recommended)
+Your `.tex` sources live in `notes-src/`, one folder per note, and GitHub compiles them for you.
+
+1. Make a folder `notes-src/ddpm/` (lowercase, dashes, no spaces) and write `main.tex` in it.
+   Start it like this so it picks up the shared packages and macros:
+   ```latex
+   \documentclass[11pt]{article}
+   \input{../preamble}
+   \begin{document}
+   ...
+   \end{document}
+   ```
+   Figures, `.bib` files etc. go in the same folder.
+2. Create `src/content/notes/ddpm.md` with the **same name** as the folder:
    ```md
    ---
    title: Denoising diffusion probabilistic models
    topic: advanced-dl          # dl-basics | stat-ml | rl | advanced-dl
    subtopic: Diffusion
    description: The DDPM objective as a weighted sum of denoising losses.
-   pdf: /notes/ddpm.pdf
    updated: 2026-11-22
    order: 4                    # position within the topic
    ---
    ```
-   Anything you write below the second `---` appears above the PDF as a summary.
+   No `pdf:` line is needed. The site uses the compiled PDF.
+3. To see it locally, run `npm run notes` (needs TeX Live / MacTeX / MiKTeX), then `npm run dev`.
+   On GitHub you don't need TeX at all: just push.
+
+Shared macros (`\R`, `\E`, `\score`, theorem environments…) live in `notes-src/preamble.tex`.
+Change them once and every note picks it up.
+
+If a note fails to compile, `npm run notes` (or the Actions log on GitHub) prints the file and
+line, e.g. `main.tex:42: Undefined control sequence`.
+
+### Add a PDF you made elsewhere
+Copy it to `public/notes/`, e.g. `public/notes/old-rl-notes.pdf`, create the matching `.md`
+file as above, and add the line `pdf: /notes/old-rl-notes.pdf`.
 
 ### Write a blog post
 Create `src/content/blog/my-post-name.md`. The file name becomes the address

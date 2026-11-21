@@ -3,7 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PdfViewer from '../../components/PdfViewer.astro';
 import { withBase, formatDate } from '../../lib/url';
-import { getNotes, topicTitle } from '../../lib/content';
+import { getNotes, topicTitle, notePdf } from '../../lib/content';
 
 export async function getStaticPaths() {
   const notes = await getNotes();
@@ -16,7 +16,8 @@ export async function getStaticPaths() {
 
 const { note, prev, next } = Astro.props;
 const { Content } = await render(note);
-const { title, topic, subtopic, description, pdf, updated } = note.data;
+const { title, topic, subtopic, description, updated } = note.data;
+const pdf = notePdf(note);
 ---
 <Base title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
   <article class="wrap">
@@ -29,7 +30,19 @@ const { title, topic, subtopic, description, pdf, updated } = note.data;
 
     <div class="prose summary"><Content /></div>
 
-    <PdfViewer src={pdf} title={title} />
+    {pdf.exists ? (
+      <PdfViewer src={pdf.path} title={title} />
+    ) : (
+      <div class="missing">
+        {pdf.fromLatex ? (
+          <p>The PDF for this note hasn't been compiled yet. Run <code>npm run notes</code> in the terminal,
+          or check that <code>notes-src/{note.id}/main.tex</code> exists.</p>
+        ) : (
+          <p>No file found at <code>public{pdf.path}</code>. Check the <code>pdf:</code> line in
+          <code>src/content/notes/{note.id}.md</code>.</p>
+        )}
+      </div>
+    )}
 
     {(prev || next) && (
       <nav class="pager" aria-label="More notes in this topic">
@@ -44,6 +57,9 @@ const { title, topic, subtopic, description, pdf, updated } = note.data;
   .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
   .meta { font-size: var(--t-sm) !important; margin-top: 1rem !important; }
   .summary { margin-bottom: 2rem; }
+  .missing { border: 1px dashed var(--rule); border-radius: 4px; padding: 2rem; color: var(--muted); background: var(--surface); }
+  .missing p { margin: 0; max-width: 60ch; }
+  .missing code { color: var(--ink); }
   .summary:empty { display: none; }
   .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
   .pager a { display: grid; gap: 0.15rem; text-decoration: none; font-weight: 600; max-width: 45%; }

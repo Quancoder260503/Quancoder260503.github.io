@@ -37,7 +37,9 @@ const notes = defineCollection({
     topic: z.enum(['dl-basics', 'stat-ml', 'rl', 'advanced-dl']),
     subtopic: z.string().optional(),
     description: z.string().optional(),
-    pdf: z.string(), // path inside public/, e.g. /notes/flow-matching.pdf
+    // Leave out for LaTeX notes in notes-src/<same-name>/ — the compiled PDF is used.
+    // Set it for a PDF you made elsewhere, e.g. /notes/flow-matching.pdf (inside public/).
+    pdf: z.string().optional(),
     updated: z.coerce.date(),
     order: z.number().default(100), // smaller numbers appear first within a topic
     draft: z.boolean().default(false),

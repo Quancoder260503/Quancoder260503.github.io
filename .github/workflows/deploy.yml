@@ -21,14 +21,35 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+
+      # 1. LaTeX notes → PDFs.
+      #    If nothing in notes-src/ changed since the last run, the PDFs are
+      #    restored from cache and the (slow) TeX step is skipped.
+      - name: Restore compiled notes
+        id: notes-cache
+        uses: actions/cache@v5
+        with:
+          path: public/notes/build
+          key: notes-${{ hashFiles('notes-src/**', 'scripts/build-notes.mjs') }}
+
+      - name: Compile LaTeX notes
+        if: steps.notes-cache.outputs.cache-hit != 'true'
+        uses: xu-cheng/texlive-action@v3
+        with:
+          scheme: full
+          run: |
+            apk add --no-cache nodejs
+            node scripts/build-notes.mjs --all
+
+      # 2. The website itself.
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
@@ -40,4 +61,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

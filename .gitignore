@@ -3,3 +3,5 @@ dist/
 .astro/
 .DS_Store
 .env
+notes-src/**/out/
+public/notes/build/
