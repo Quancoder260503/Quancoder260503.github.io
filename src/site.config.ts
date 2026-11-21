@@ -43,6 +43,28 @@ export const site = {
       { period: '20XX – 20XX', title: 'Bachelor degree, Computing', place: 'University of Melbourne', detail: '' },
     ],
   },
+
+  // "Outside work" section on the About page. Delete any part you don't want.
+  outside: {
+    paragraphs: [
+      "Away from the desk, I'm a keen photographer. You can see some of my work on my photography site.",
+      "Before moving into research, I competed in [SPORT] at the national level. [One sentence on what you achieved or what it taught you, e.g. discipline, handling pressure.]",
+    ],
+    // Short items, shown as a list beside the text.
+    habits: [
+      '[Habit 1, e.g. a morning run]',
+      '[Habit 2, e.g. reading before bed]',
+      '[Habit 3]',
+    ],
+    links: [
+      { label: 'Photography portfolio', href: 'https://your-photography-site.example' },
+    ],
+    // A few of your photos, shown as a small gallery. Put the files in public/images/photos/
+    // and list them here; leave the list empty to hide the gallery.
+    photos: [
+      // { file: '/images/photos/harbour-at-dusk.jpg', alt: 'Sydney Harbour at dusk' },
+    ] as { file: string; alt: string }[],
+  },
 };
 
 // The topics on the Notes page, in the order they appear.
