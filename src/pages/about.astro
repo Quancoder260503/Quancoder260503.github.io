@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PdfViewer from '../components/PdfViewer.astro';
 import { site } from '../site.config';
-import { withBase } from '../lib/url';
+import { withBase, inlineLinks } from '../lib/url';
 
 const { about, outside } = site;
 ---
@@ -14,7 +14,7 @@ const { about, outside } = site;
 
     <div class="layout">
       <div class="prose">
-        {about.paragraphs.map((p) => <p>{p}</p>)}
+        {about.paragraphs.map((p) => <p set:html={inlineLinks(p)} />)}
       </div>
 
       <aside>
@@ -48,7 +48,7 @@ const { about, outside } = site;
         <h2 id="h-outside">Outside work</h2>
         <div class="layout">
           <div class="prose">
-            {outside.paragraphs.map((p) => <p>{p}</p>)}
+            {outside.paragraphs.map((p) => <p set:html={inlineLinks(p)} />)}
           </div>
           <aside>
             {outside.habits.length > 0 && (

@@ -25,10 +25,12 @@ export const site = {
   transcript: '/files/transcript.pdf',
 
   about: {
+    // Links: write [text](address). Pages on this site start with "/", e.g. [Blog](/blog).
     paragraphs: [
-      "I'm Minh Quan Le, a recent computer science graduate. I completed a research honours degree at the Australian National University under the supervision of Prof. Stephen Gould, and before that a computing degree at the University of Melbourne.",
-      "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. Some of this work has live demos on the Projects page.",
-      "Outside research, I enjoy problem solving and competitive programming, and I write up some of my solutions on the Blog. I work mostly in Python with PyTorch, and I still enjoy writing C++, the first programming language I learned.",
+      "I'm Minh Quan Le, a recent computer science graduate. Most people call me Quan, but in Australia I go by Ming, a name I chose because it was easier for my friends and supervisors to pronounce, which is why it's the name on this site.",
+      "I completed a research honours degree at the Australian National University under the supervision of [Prof. Stephen Gould](https://users.cecs.anu.edu.au/~sgould/), and before that a computing degree at the University of Melbourne.",
+      "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. You can try live demos of some of this work on the [Projects page](/projects).",
+      "Outside research, I enjoy problem solving and competitive programming, and on the [Blog](/blog) I write up solutions to problems from contests I've taken part in. I work mostly in Python with PyTorch, but I still enjoy writing C++, the first programming language I learned.",
     ],
     interests: [
       'Diffusion models and score-based generative modelling',
