@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────
 
 export const site = {
-  name: 'Minh Quan Le',
+  name: "Ming's Personal Website",
   // One sentence shown under your name on the home page.
   tagline:
     'I work on generative models, mainly diffusion and flow matching, and the mathematics and statistics underneath them.',
