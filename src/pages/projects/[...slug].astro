@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import DemoEmbed from '../../components/DemoEmbed.astro';
+import PdfViewer from '../../components/PdfViewer.astro';
 import { withBase } from '../../lib/url';
 import { getProjects } from '../../lib/content';
 
@@ -12,7 +13,8 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, summary, tags, repo, demo, date } = project.data;
+const { title, summary, tags, repo, demo, date, documents, notice } = project.data;
+const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
 ---
 <Base title={title} description={summary}>
   <article class="wrap">
@@ -27,6 +29,8 @@ const { title, summary, tags, repo, demo, date } = project.data;
       {tags.length > 0 && <ul class="tags">{tags.map((t) => <li><span>{t}</span></li>)}</ul>}
     </header>
 
+    {notice && <p class="notice">{notice}</p>}
+
     {demo && (
       <section class="demo-block" aria-label="Live demo">
         <DemoEmbed src={demo} title={`${title} demo`} />
@@ -34,6 +38,24 @@ const { title, summary, tags, repo, demo, date } = project.data;
     )}
 
     <div class="prose"><Content /></div>
+
+    {documents.length > 0 && (
+      <section class="docs" aria-labelledby="h-docs">
+        <h2 id="h-docs">{documents.length === 1 ? documents[0].title : 'Documents'}</h2>
+        {documents.length === 1 ? (
+          isImage(documents[0].file)
+            ? <img src={withBase(documents[0].file)} alt={documents[0].title} />
+            : <PdfViewer src={documents[0].file} title={documents[0].title} />
+        ) : documents.map((d, i) => (
+          <details open={i === 0}>
+            <summary>{d.title}</summary>
+            {isImage(d.file)
+              ? <img src={withBase(d.file)} alt={d.title} />
+              : <PdfViewer src={d.file} title={d.title} />}
+          </details>
+        ))}
+      </section>
+    )}
   </article>
 </Base>
 
@@ -41,4 +63,13 @@ const { title, summary, tags, repo, demo, date } = project.data;
   .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
   .meta { display: flex; gap: 1.25rem; color: var(--muted); margin: 1rem 0; font-size: var(--t-sm); }
   .demo-block { margin-bottom: 3rem; }
+  .notice { max-width: var(--measure); margin: 0 0 2.5rem; padding: 0.9rem 1.1rem; border-left: 3px solid var(--yellow); background: var(--surface); border-radius: 0 4px 4px 0; }
+  .docs { margin-top: 3.5rem; }
+  .docs > h2 { font-size: var(--t-xl); margin-bottom: 1.25rem; }
+  .docs img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+  details { border-top: 1px solid var(--rule); }
+  details:last-of-type { border-bottom: 1px solid var(--rule); }
+  summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: var(--t-lg); }
+  summary:hover { color: var(--teal); }
+  details[open] { padding-bottom: 1.5rem; }
 </style>

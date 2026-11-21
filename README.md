@@ -125,6 +125,19 @@ create a Space, push your `app.py`, then paste its address into the project file
 demo: https://<your-hf-username>-<space-name>.hf.space
 ```
 
+### Add a poster, slides or other documents to a project
+Put the files in `public/projects/<project-name>/` and list them in the project's `.md`:
+```md
+documents:
+  - title: Poster
+    file: /projects/thesis/poster.pdf
+  - title: Presentation slides
+    file: /projects/thesis/slides.pdf
+notice: The full thesis will be available after examination.
+```
+PDFs open in a viewer; `.png`/`.jpg` images are shown directly. `notice:` adds a highlighted line at the top.
+Your thesis page is `src/content/projects/thesis.md`; it stays hidden until you change `draft: true` to `draft: false`.
+
 ### Replace your CV and transcript
 Overwrite `public/files/cv.pdf` and `public/files/transcript.pdf`, keeping the names.
 

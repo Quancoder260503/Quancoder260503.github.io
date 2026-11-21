@@ -26,6 +26,11 @@ const projects = defineCollection({
     // URL of a live demo to embed, e.g. a Hugging Face Space: https://<user>-<space>.hf.space
     demo: z.string().url().optional(),
     featured: z.boolean().default(false), // true = shown on the home page
+    // Files shown on the project page: posters, slides, reports.
+    // `file` is a path inside public/ — PDFs open in a viewer, images (.png/.jpg/.webp) are shown directly.
+    documents: z.array(z.object({ title: z.string(), file: z.string() })).default([]),
+    // A short highlighted message, e.g. "The full thesis will be available after examination."
+    notice: z.string().optional(),
     draft: z.boolean().default(false),
   }),
 });
