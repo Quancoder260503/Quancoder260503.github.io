@@ -4,13 +4,13 @@
 // ─────────────────────────────────────────────────────────────
 
 export const site = {
-  name: 'Your Name',
+  name: 'Minh Quan Le',
   // One sentence shown under your name on the home page.
   tagline:
-    'I study generative models — Langevin dynamics, diffusion and flow matching — and the statistics underneath them.',
+    'I work on generative models, mainly diffusion and flow matching, and the mathematics and statistics underneath them.',
   // Short paragraph for the home page. Longer bio goes in `about` below.
   intro:
-    'I am a student working on deep learning and generative modelling. This site collects the projects I have built, the notes I write while learning, and occasional posts on competitive programming.',
+    "I'm a recent computer science graduate from the Australian National University and the University of Melbourne. This site collects my projects and model demos, the notes I write while learning, and posts on competitive programming.",
 
   email: 'you@example.com',
   links: [
@@ -26,20 +26,21 @@ export const site = {
 
   about: {
     paragraphs: [
-      'Write two or three paragraphs about yourself here: where you study, what got you into machine learning, and what you are working on now.',
-      'A second paragraph could describe the kind of problems you enjoy, or what you are looking for next — a research position, an internship, collaborators.',
+      "I'm Minh Quan Le, a recent computer science graduate. I completed a research honours degree at the Australian National University under the supervision of Prof. Stephen Gould, and before that a computing degree at the University of Melbourne.",
+      "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. Some of this work has live demos on the Projects page.",
+      "Outside research, I enjoy problem solving and competitive programming, and I write up some of my solutions on the Blog. I work mostly in Python with PyTorch, and I still enjoy writing C++, the first programming language I learned.",
     ],
     interests: [
-      'Score-based and diffusion generative models',
-      'Flow matching and continuous normalising flows',
-      'Langevin dynamics and MCMC',
+      'Diffusion models and score-based generative modelling',
+      'Flow matching',
+      'Langevin dynamics and sampling',
       'Reinforcement learning',
       'Competitive programming',
     ],
     // Newest first. Shown as a timeline on the About page.
     education: [
-      { period: '2023 – present', title: 'Bachelor of Science, Computer Science', place: 'Your University', detail: 'Major in AI. GPA x.xx / x.xx' },
-      { period: '2020 – 2023', title: 'High school', place: 'Your School', detail: '' },
+      { period: '20XX – 2026', title: 'Honours (research), Computer Science', place: 'Australian National University', detail: 'Supervised by Prof. Stephen Gould. Thesis under examination' },
+      { period: '20XX – 20XX', title: 'Bachelor degree, Computing', place: 'University of Melbourne', detail: '' },
     ],
   },
 };
