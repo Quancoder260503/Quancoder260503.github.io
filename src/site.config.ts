@@ -28,6 +28,7 @@ export const site = {
       "I completed a research honours degree at the Australian National University under the supervision of [Prof. Stephen Gould](https://users.cecs.anu.edu.au/~sgould/), and before that a computing degree at the University of Melbourne.",
       "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. You can try live demos of some of this work on the [Projects page](/projects).",
       "Outside research, I enjoy problem solving and competitive programming, and on the [Blog](/blog) I write up solutions to problems from contests I've taken part in and those I solve in my free time. I work mostly in Python with PyTorch, but I still enjoy writing C++, the first programming language I learned.",
+      "I also enjoy reading about mathematics and physics, which I see as the backbone of modern generative models. Lately I've been especially interested in optimization and spectral analysis.",
     ],
     interests: [
       'Diffusion models and score-based generative modelling',
