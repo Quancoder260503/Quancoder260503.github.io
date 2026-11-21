@@ -1,0 +1,84 @@
+---
+import Base from '../layouts/Base.astro';
+import PdfViewer from '../components/PdfViewer.astro';
+import { site } from '../site.config';
+
+const { about } = site;
+---
+<Base title="About" description={`About ${site.name}, with CV and academic transcript.`}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>About</h1>
+    </header>
+
+    <div class="layout">
+      <div class="prose">
+        {about.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+
+      <aside>
+        <h2>Interests</h2>
+        <ul class="plain">{about.interests.map((i) => <li>{i}</li>)}</ul>
+        <h2>Contact</h2>
+        <ul class="plain">
+          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          {site.links.map((l) => <li><a href={l.href} rel="me">{l.label}</a></li>)}
+        </ul>
+      </aside>
+    </div>
+
+    <section class="block" aria-labelledby="h-edu">
+      <h2 id="h-edu">Education</h2>
+      <ol class="timeline">
+        {about.education.map((e) => (
+          <li>
+            <span class="period">{e.period}</span>
+            <div>
+              <p class="what">{e.title}</p>
+              <p class="where">{e.place}{e.detail && <>. {e.detail}</>}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="h-docs">
+      <h2 id="h-docs">CV and transcript</h2>
+      <details open>
+        <summary>Curriculum vitae</summary>
+        <PdfViewer src={site.cv} title="Curriculum vitae" />
+      </details>
+      <details>
+        <summary>Academic transcript</summary>
+        <PdfViewer src={site.transcript} title="Academic transcript" />
+      </details>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .layout { display: grid; gap: 2.5rem; }
+  @media (min-width: 56rem) { .layout { grid-template-columns: minmax(0, 1fr) 18rem; } }
+  .prose p:first-child { margin-top: 0; }
+  aside h2 { font-size: var(--t-base); font-weight: 600; margin: 0 0 0.5rem; }
+  aside h2:not(:first-child) { margin-top: 2rem; }
+  .plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; color: var(--muted); }
+
+  .block { margin-top: 4rem; }
+  .block > h2 { font-size: var(--t-xl); margin-bottom: 1.25rem; }
+
+  .timeline { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--rule); }
+  .timeline li { display: grid; gap: 0.25rem 2rem; padding: 0 0 1.5rem 1.5rem; position: relative; }
+  .timeline li::before { content: ''; position: absolute; left: -6px; top: 0.45rem; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); border: 2px solid var(--violet); }
+  .timeline li:first-child::before { background: var(--violet); }
+  @media (min-width: 40rem) { .timeline li { grid-template-columns: 9rem 1fr; } }
+  .period { color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; padding-top: 0.15rem; }
+  .what { margin: 0; font-weight: 600; font-size: var(--t-lg); }
+  .where { margin: 0.15rem 0 0; color: var(--muted); }
+
+  details { border-top: 1px solid var(--rule); }
+  details:last-of-type { border-bottom: 1px solid var(--rule); }
+  summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: var(--t-lg); }
+  summary:hover { color: var(--teal); }
+  details[open] { padding-bottom: 1.5rem; }
+</style>

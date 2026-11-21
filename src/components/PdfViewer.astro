@@ -1,0 +1,27 @@
+---
+// Shows a PDF inside the page using the browser's built-in viewer,
+// with links to open or download it (phones often prefer those).
+import { withBase } from '../lib/url';
+
+interface Props { src: string; title: string; height?: string; }
+const { src, title, height = '85vh' } = Astro.props;
+const url = withBase(src);
+const filename = src.split('/').pop();
+---
+<div class="pdf">
+  <div class="actions">
+    <a class="button quiet" href={url} target="_blank" rel="noopener">Open in new tab</a>
+    <a class="button quiet" href={url} download={filename}>Download PDF</a>
+  </div>
+  <object data={url} type="application/pdf" title={title} style={`height:${height}`}>
+    <p class="fallback">
+      Your browser can't show PDFs inside the page. <a href={url}>Open {title}</a> instead.
+    </p>
+  </object>
+</div>
+
+<style>
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+  object { width: 100%; min-height: 28rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+  .fallback { padding: 2rem; color: var(--muted); }
+</style>

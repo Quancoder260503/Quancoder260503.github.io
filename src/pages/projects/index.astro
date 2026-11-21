@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { withBase } from '../../lib/url';
+import { getProjects } from '../../lib/content';
+
+const projects = await getProjects();
+---
+<Base title="Projects" description="Projects and live model demos.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Projects</h1>
+      <p>Things I have built. Projects with a live demo let you try the model in your browser.</p>
+    </header>
+
+    <ul class="entries">
+      {projects.map((p) => (
+        <li>
+          <a class="entry" href={withBase(`/projects/${p.id}`)}>
+            <span class="entry-title">{p.data.title}</span>
+            <span class="entry-meta">{p.data.date.getFullYear()}</span>
+            <p class="entry-desc">{p.data.summary}</p>
+          </a>
+          <ul class="tags row">
+            {p.data.demo && <li><span class="live">Live demo</span></li>}
+            {p.data.tags.map((t) => <li><span>{t}</span></li>)}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .row { padding-bottom: 1.1rem; margin-top: -0.4rem; }
+  .live { color: var(--violet) !important; border-color: color-mix(in srgb, var(--violet) 40%, transparent) !important; }
+</style>

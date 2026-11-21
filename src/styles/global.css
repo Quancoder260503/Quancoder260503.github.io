@@ -1,0 +1,117 @@
+/* ─────────────────────────────────────────────────────────────
+   Design tokens. Change colours and fonts here and the whole
+   site follows.
+
+   The accent colours come from the viridis colormap (the default
+   in matplotlib), so the site shares a palette with your plots.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --paper: #f2f4f7;      /* page background — cool, like plot paper */
+  --surface: #ffffff;    /* PDF frames and code blocks */
+  --ink: #18202b;        /* body text */
+  --muted: #566070;      /* dates, secondary text */
+  --rule: #d6dbe2;       /* thin lines */
+  --violet: #46327e;     /* viridis 0.15 — links, focus */
+  --teal: #1f7f7a;       /* viridis 0.5  — hover, tags */
+  --yellow: #e8c62e;     /* viridis 1.0  — used sparingly */
+
+  --sans: 'Schibsted Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
+
+  /* Classical type scale: 14 · 16 · 18 · 21 · 28 · 36 · 48 · 64 */
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-body: 1.125rem;
+  --t-lg: 1.3125rem;
+  --t-xl: 1.75rem;
+  --t-2xl: 2.25rem;
+  --t-3xl: 3rem;
+  --t-4xl: 4rem;
+
+  --measure: 68ch;
+  --page: 72rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 100%;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+
+img, svg, canvas, iframe, object { display: block; max-width: 100%; }
+
+a { color: var(--violet); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { color: var(--teal); }
+
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; border-radius: 2px; }
+
+h1, h2, h3 { font-family: var(--sans); line-height: 1.15; letter-spacing: -0.015em; margin: 0; }
+
+.wrap { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--surface); padding: 0.5rem 1rem; z-index: 10; }
+
+/* Page heading used on every inner page */
+.page-head { padding: clamp(2.5rem, 7vw, 5rem) 0 2rem; }
+.page-head h1 { font-size: clamp(var(--t-2xl), 6vw, var(--t-3xl)); font-weight: 700; }
+.page-head p { color: var(--muted); font-size: var(--t-lg); max-width: 46ch; margin: 0.75rem 0 0; }
+
+/* A plain list of entries: title, short line, date on the right */
+.entries { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.entries > li { border-bottom: 1px solid var(--rule); }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 2rem; padding: 1.1rem 0; text-decoration: none; color: inherit; }
+.entry:hover .entry-title { color: var(--teal); }
+.entry-title { font-size: var(--t-lg); font-weight: 600; color: var(--ink); }
+.entry-meta { color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; white-space: nowrap; align-self: baseline; }
+.entry-desc { grid-column: 1 / -1; color: var(--muted); margin: 0; max-width: var(--measure); }
+@media (max-width: 36rem) {
+  .entry { grid-template-columns: 1fr; }
+  .entry-meta { order: -1; }
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+.tags a, .tags span {
+  font-size: var(--t-sm); color: var(--teal); text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--teal) 35%, transparent);
+  padding: 0.05rem 0.55rem; border-radius: 999px;
+}
+.tags a:hover { background: color-mix(in srgb, var(--teal) 10%, transparent); }
+
+.button {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font: 600 var(--t-base) var(--sans); color: var(--surface); background: var(--violet);
+  border: 0; border-radius: 4px; padding: 0.55rem 1rem; cursor: pointer; text-decoration: none;
+}
+.button:hover { background: var(--teal); color: var(--surface); }
+.button.quiet { background: transparent; color: var(--violet); box-shadow: inset 0 0 0 1px var(--rule); }
+.button.quiet:hover { color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+
+/* ── Long-form writing (blog posts, project write-ups) ─────── */
+.prose { font-family: var(--serif); font-size: var(--t-body); line-height: 1.7; max-width: var(--measure); }
+.prose > * + * { margin-top: 1.1em; }
+.prose p, .prose ul, .prose ol { margin-bottom: 0; }
+.prose h2 { font-size: var(--t-xl); margin-top: 2.2em; }
+.prose h3 { font-size: var(--t-lg); margin-top: 1.8em; }
+.prose code { font-size: 0.88em; background: var(--surface); border: 1px solid var(--rule); padding: 0.05em 0.3em; border-radius: 3px; }
+.prose pre { font-size: 0.85rem; line-height: 1.55; padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; background: var(--surface) !important; }
+.prose pre code { border: 0; padding: 0; background: none; }
+.prose blockquote { margin-left: 0; padding-left: 1.25rem; border-left: 3px solid var(--yellow); color: var(--muted); }
+.prose img { border-radius: 4px; }
+.prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+.prose table { border-collapse: collapse; font-family: var(--sans); font-size: var(--t-base); }
+.prose th, .prose td { border-bottom: 1px solid var(--rule); padding: 0.4rem 0.9rem 0.4rem 0; text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

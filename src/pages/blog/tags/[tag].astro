@@ -1,0 +1,35 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { withBase, formatDate, slugify } from '../../../lib/url';
+import { getPosts } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
+  return tags.map((tag) => ({ params: { tag: slugify(tag) }, props: { tag, posts: posts.filter((p) => p.data.tags.includes(tag)) } }));
+}
+
+const { tag, posts } = Astro.props;
+---
+<Base title={`Posts tagged ${tag}`}>
+  <div class="wrap">
+    <header class="page-head">
+      <a class="back" href={withBase('/blog')}>All posts</a>
+      <h1>{tag}</h1>
+      <p>{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
+    </header>
+    <ul class="entries">
+      {posts.map((p) => (
+        <li><a class="entry" href={withBase(`/blog/${p.id}`)}>
+          <span class="entry-title">{p.data.title}</span>
+          <span class="entry-meta">{formatDate(p.data.date)}</span>
+          {p.data.description && <p class="entry-desc">{p.data.description}</p>}
+        </a></li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
+</style>

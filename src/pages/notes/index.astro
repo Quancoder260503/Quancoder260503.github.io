@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import { noteTopics } from '../../site.config';
+import { withBase, formatDate } from '../../lib/url';
+import { getNotes } from '../../lib/content';
+
+const notes = await getNotes();
+const groups = noteTopics
+  .map((topic) => ({ ...topic, notes: notes.filter((n) => n.data.topic === topic.id) }))
+  .filter((g) => g.notes.length > 0);
+---
+<Base title="Notes" description="Lecture and self-study notes on deep learning, statistical machine learning, reinforcement learning and generative models.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Notes</h1>
+      <p>What I write down while learning. Each note opens as a PDF you can read here or download.</p>
+    </header>
+
+    <nav class="jump" aria-label="Topics">
+      {groups.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}
+    </nav>
+
+    {groups.map((g) => (
+      <section class="topic" id={g.id} aria-labelledby={`h-${g.id}`}>
+        <div class="topic-head">
+          <h2 id={`h-${g.id}`}>{g.title}</h2>
+          <p>{g.blurb}</p>
+        </div>
+        <ul class="entries">
+          {g.notes.map((n) => (
+            <li><a class="entry" href={withBase(`/notes/${n.id}`)}>
+              <span class="entry-title">{n.data.title}</span>
+              <span class="entry-meta">Updated {formatDate(n.data.updated)}</span>
+              {(n.data.subtopic || n.data.description) && (
+                <p class="entry-desc">{[n.data.subtopic, n.data.description].filter(Boolean).join('. ')}</p>
+              )}
+            </a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .jump { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-bottom: 1rem; }
+  .jump a { font-weight: 500; }
+  .topic { margin-top: 3.5rem; scroll-margin-top: 2rem; }
+  .topic-head { display: grid; gap: 0.35rem 2rem; margin-bottom: 1rem; }
+  @media (min-width: 48rem) { .topic-head { grid-template-columns: 1fr 1fr; align-items: baseline; } }
+  .topic-head h2 { font-size: var(--t-xl); }
+  .topic-head p { margin: 0; color: var(--muted); }
+</style>

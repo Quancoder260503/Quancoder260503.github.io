@@ -1,0 +1,52 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PdfViewer from '../../components/PdfViewer.astro';
+import { withBase, formatDate } from '../../lib/url';
+import { getNotes, topicTitle } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const notes = await getNotes();
+  return notes.map((note) => {
+    const sameTopic = notes.filter((n) => n.data.topic === note.data.topic);
+    const i = sameTopic.findIndex((n) => n.id === note.id);
+    return { params: { slug: note.id }, props: { note, prev: sameTopic[i - 1], next: sameTopic[i + 1] } };
+  });
+}
+
+const { note, prev, next } = Astro.props;
+const { Content } = await render(note);
+const { title, topic, subtopic, description, pdf, updated } = note.data;
+---
+<Base title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
+  <article class="wrap">
+    <header class="page-head">
+      <a class="back" href={withBase(`/notes#${topic}`)}>{topicTitle(topic)}</a>
+      <h1>{title}</h1>
+      {description && <p>{description}</p>}
+      <p class="meta">{subtopic && <>{subtopic}. </>}Updated {formatDate(updated)}</p>
+    </header>
+
+    <div class="prose summary"><Content /></div>
+
+    <PdfViewer src={pdf} title={title} />
+
+    {(prev || next) && (
+      <nav class="pager" aria-label="More notes in this topic">
+        {prev ? <a href={withBase(`/notes/${prev.id}`)}><small>Previous</small>{prev.data.title}</a> : <span />}
+        {next && <a class="next" href={withBase(`/notes/${next.id}`)}><small>Next</small>{next.data.title}</a>}
+      </nav>
+    )}
+  </article>
+</Base>
+
+<style>
+  .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
+  .meta { font-size: var(--t-sm) !important; margin-top: 1rem !important; }
+  .summary { margin-bottom: 2rem; }
+  .summary:empty { display: none; }
+  .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .pager a { display: grid; gap: 0.15rem; text-decoration: none; font-weight: 600; max-width: 45%; }
+  .pager small { color: var(--muted); font-weight: 400; }
+  .pager .next { text-align: right; }
+</style>

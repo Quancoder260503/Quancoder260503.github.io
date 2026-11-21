@@ -1,0 +1,81 @@
+---
+import Base from '../layouts/Base.astro';
+import LangevinHero from '../components/LangevinHero.astro';
+import { site } from '../site.config';
+import { withBase, formatDate } from '../lib/url';
+import { getPosts, getProjects, getNotes, topicTitle } from '../lib/content';
+
+const projects = (await getProjects()).filter((p) => p.data.featured).slice(0, 3);
+const notes = (await getNotes()).sort((a, b) => b.data.updated.valueOf() - a.data.updated.valueOf()).slice(0, 4);
+const posts = (await getPosts()).slice(0, 3);
+---
+<Base>
+  <section class="wrap hero">
+    <div class="intro">
+      <h1>{site.name}</h1>
+      <p class="tagline">{site.tagline}</p>
+      <div class="cta">
+        <a class="button" href={withBase('/notes')}>Read my notes</a>
+        <a class="button quiet" href={withBase('/about')}>About and CV</a>
+      </div>
+    </div>
+    <LangevinHero />
+  </section>
+
+  <div class="wrap home">
+    <p class="lede">{site.intro}</p>
+
+    <section aria-labelledby="h-projects">
+      <div class="sec-head"><h2 id="h-projects">Projects</h2><a href={withBase('/projects')}>All projects</a></div>
+      <ul class="entries">
+        {projects.map((p) => (
+          <li><a class="entry" href={withBase(`/projects/${p.id}`)}>
+            <span class="entry-title">{p.data.title}</span>
+            <span class="entry-meta">{p.data.demo ? 'Live demo' : p.data.date.getFullYear()}</span>
+            <p class="entry-desc">{p.data.summary}</p>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-notes">
+      <div class="sec-head"><h2 id="h-notes">Recently updated notes</h2><a href={withBase('/notes')}>All notes</a></div>
+      <ul class="entries">
+        {notes.map((n) => (
+          <li><a class="entry" href={withBase(`/notes/${n.id}`)}>
+            <span class="entry-title">{n.data.title}</span>
+            <span class="entry-meta">{formatDate(n.data.updated)}</span>
+            <p class="entry-desc">{topicTitle(n.data.topic)}{n.data.subtopic && `, ${n.data.subtopic}`}</p>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-blog">
+      <div class="sec-head"><h2 id="h-blog">Writing</h2><a href={withBase('/blog')}>All posts</a></div>
+      <ul class="entries">
+        {posts.map((p) => (
+          <li><a class="entry" href={withBase(`/blog/${p.id}`)}>
+            <span class="entry-title">{p.data.title}</span>
+            <span class="entry-meta">{formatDate(p.data.date)}</span>
+            {p.data.description && <p class="entry-desc">{p.data.description}</p>}
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .hero { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; padding-block: clamp(2.5rem, 7vw, 5.5rem); }
+  @media (min-width: 56rem) { .hero { grid-template-columns: 1.05fr 1fr; } }
+  h1 { font-size: clamp(var(--t-3xl), 8vw, 4.75rem); font-weight: 750; letter-spacing: -0.035em; line-height: 0.98; }
+  .tagline { font-family: var(--serif); font-size: var(--t-lg); line-height: 1.55; max-width: 34ch; margin: 1.5rem 0 2rem; }
+  .cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+  .home { display: grid; gap: 3.5rem; }
+  .lede { font-family: var(--serif); font-size: var(--t-body); line-height: 1.7; max-width: var(--measure); margin: 0; color: var(--muted); }
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem; }
+  .sec-head h2 { font-size: var(--t-xl); }
+  .sec-head a { font-size: var(--t-sm); }
+</style>

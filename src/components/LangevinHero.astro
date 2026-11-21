@@ -1,0 +1,133 @@
+---
+// Home-page animation: annealed Langevin dynamics.
+// 1,200 particles start as Gaussian noise and follow the score
+// ∇ log p_σ(x) of a two-moons density while σ shrinks, so noise
+// turns into samples — the same idea behind score-based diffusion.
+const particles = 1200;
+---
+<figure class="langevin">
+  <canvas aria-label="Animation of particles moving from random noise into two interlocking crescent shapes"></canvas>
+  <figcaption>
+    <span>
+      Annealed Langevin dynamics drawing {particles.toLocaleString()} samples from a two-moons density.
+      Noise level <span class="sigma">σ = 1.000</span>
+    </span>
+    <button type="button" class="button quiet resample">Resample</button>
+  </figcaption>
+</figure>
+
+<style>
+  .langevin { margin: 0; }
+  canvas { width: 100%; aspect-ratio: 1 / 1; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; }
+  figcaption { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-top: 0.75rem; color: var(--muted); font-size: var(--t-sm); }
+  .sigma { color: var(--ink); white-space: nowrap; display: inline-block; min-width: 7.5ch; }
+  .resample { flex: none; font-size: var(--t-sm); padding: 0.35rem 0.8rem; }
+</style>
+
+<script define:vars={{ particles }}>
+  const fig = document.querySelector('.langevin');
+  const canvas = fig.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const sigmaLabel = fig.querySelector('.sigma');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── Target density: a mixture of small Gaussians along two moons ──
+  const PER_MOON = 32, S0 = 0.045, VIEW = 1.25;
+  const mus = []; // [x, y, moon]
+  for (let i = 0; i < PER_MOON; i++) {
+    const t = (Math.PI * i) / (PER_MOON - 1);
+    mus.push([(Math.cos(t) - 0.5) * 0.76, (Math.sin(t) - 0.25) * 0.76, 0]);
+    mus.push([(1 - Math.cos(t) - 0.5) * 0.76, (0.5 - Math.sin(t) - 0.25) * 0.76, 1]);
+  }
+  const K = mus.length;
+  const d2 = new Float64Array(K);
+
+  // ── Annealing schedule: σ goes geometrically from 1 to 0.01 ──
+  const FRAMES = 280, STEPS_PER_FRAME = 2, SIG_MAX = 1.0, SIG_MIN = 0.01, SETTLE = 30;
+  const sigmaAt = (f) => SIG_MAX * Math.pow(SIG_MIN / SIG_MAX, Math.min(f, FRAMES - 1) / (FRAMES - 1));
+
+  const X = new Float64Array(particles), Y = new Float64Array(particles), R = new Float64Array(particles);
+  const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+
+  function reset() {
+    for (let i = 0; i < particles; i++) { X[i] = gauss() * SIG_MAX; Y[i] = gauss() * SIG_MAX; R[i] = 0.5; }
+  }
+
+  // One Langevin step for every particle: x ← x + α ∇log p_σ(x) + √(2α) z
+  function step(sigma) {
+    const v = S0 * S0 + sigma * sigma;
+    const alpha = 0.08 * v, noise = Math.sqrt(2 * alpha);
+    for (let i = 0; i < particles; i++) {
+      const x = X[i], y = Y[i];
+      let min = Infinity;
+      for (let k = 0; k < K; k++) {
+        const dx = mus[k][0] - x, dy = mus[k][1] - y;
+        d2[k] = dx * dx + dy * dy; if (d2[k] < min) min = d2[k];
+      }
+      let w = 0, gx = 0, gy = 0, wA = 0;
+      for (let k = 0; k < K; k++) {
+        const wk = Math.exp(-(d2[k] - min) / (2 * v));
+        w += wk; gx += wk * (mus[k][0] - x); gy += wk * (mus[k][1] - y);
+        if (mus[k][2] === 0) wA += wk;
+      }
+      X[i] = x + alpha * (gx / w / v) + noise * gauss();
+      Y[i] = y + alpha * (gy / w / v) + noise * gauss();
+      R[i] = wA / w; // how strongly this particle belongs to the first moon
+    }
+  }
+
+  // Colour by moon membership, interpolated along viridis.
+  const stops = [[70, 50, 126], [45, 111, 142], [31, 138, 120]];
+  const colour = (r) => {
+    const t = (1 - r) * 2, i = Math.min(1, Math.floor(t)), f = t - i;
+    const a = stops[i], b = stops[i + 1];
+    return `rgb(${a.map((c, j) => Math.round(c + (b[j] - c) * f)).join(',')})`;
+  };
+
+  let dpr = 1, size = 0;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    size = canvas.clientWidth * dpr;
+    canvas.width = canvas.height = size;
+  }
+
+  function draw(trail) {
+    ctx.fillStyle = trail ? 'rgba(255,255,255,0.28)' : '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    const s = size / (2 * VIEW), r = 1.6 * dpr;
+    for (let i = 0; i < particles; i++) {
+      ctx.fillStyle = colour(R[i]);
+      ctx.beginPath();
+      ctx.arc(size / 2 + X[i] * s, size / 2 - Y[i] * s, r, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+
+  let frame = 0, raf = 0;
+  function tick() {
+    const sigma = frame < FRAMES ? sigmaAt(frame) : 0;
+    for (let n = 0; n < STEPS_PER_FRAME; n++) step(sigma);
+    frame++;
+    const done = frame >= FRAMES + SETTLE;
+    draw(!done);
+    if (frame % 3 === 0 || done) sigmaLabel.textContent = `σ = ${sigma.toFixed(3)}`;
+    if (!done) raf = requestAnimationFrame(tick);
+  }
+
+  function run() {
+    cancelAnimationFrame(raf);
+    reset(); frame = 0;
+    if (reduceMotion) {
+      // No animation: compute the whole run at once and show the result.
+      for (let f = 0; f < FRAMES + SETTLE; f++) for (let n = 0; n < STEPS_PER_FRAME; n++) step(f < FRAMES ? sigmaAt(f) : 0);
+      frame = FRAMES + SETTLE; draw(false); sigmaLabel.textContent = 'σ = 0.000';
+    } else {
+      draw(false); raf = requestAnimationFrame(tick);
+    }
+  }
+
+  resize();
+  new ResizeObserver(() => { resize(); draw(false); }).observe(canvas);
+  fig.querySelector('.resample').addEventListener('click', run);
+  run();
+</script>

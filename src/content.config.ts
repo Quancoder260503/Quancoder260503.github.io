@@ -1,0 +1,47 @@
+// Defines the three kinds of content and which fields each one needs.
+// If you forget a required field, `npm run dev` tells you which file and which field.
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    description: z.string().optional(),
+    tags: z.array(z.string()).default([]),
+    draft: z.boolean().default(false), // true = hidden from the site
+  }),
+});
+
+const projects = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/projects' }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    date: z.coerce.date(),
+    tags: z.array(z.string()).default([]),
+    repo: z.string().url().optional(),
+    // URL of a live demo to embed, e.g. a Hugging Face Space: https://<user>-<space>.hf.space
+    demo: z.string().url().optional(),
+    featured: z.boolean().default(false), // true = shown on the home page
+    draft: z.boolean().default(false),
+  }),
+});
+
+const notes = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/notes' }),
+  schema: z.object({
+    title: z.string(),
+    topic: z.enum(['dl-basics', 'stat-ml', 'rl', 'advanced-dl']),
+    subtopic: z.string().optional(),
+    description: z.string().optional(),
+    pdf: z.string(), // path inside public/, e.g. /notes/flow-matching.pdf
+    updated: z.coerce.date(),
+    order: z.number().default(100), // smaller numbers appear first within a topic
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { blog, projects, notes };

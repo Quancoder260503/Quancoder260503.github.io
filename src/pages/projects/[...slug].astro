@@ -1,0 +1,44 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DemoEmbed from '../../components/DemoEmbed.astro';
+import { withBase } from '../../lib/url';
+import { getProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const { title, summary, tags, repo, demo, date } = project.data;
+---
+<Base title={title} description={summary}>
+  <article class="wrap">
+    <header class="page-head">
+      <a class="back" href={withBase('/projects')}>All projects</a>
+      <h1>{title}</h1>
+      <p>{summary}</p>
+      <div class="meta">
+        <span>{date.getFullYear()}</span>
+        {repo && <a href={repo}>Source code</a>}
+      </div>
+      {tags.length > 0 && <ul class="tags">{tags.map((t) => <li><span>{t}</span></li>)}</ul>}
+    </header>
+
+    {demo && (
+      <section class="demo-block" aria-label="Live demo">
+        <DemoEmbed src={demo} title={`${title} demo`} />
+      </section>
+    )}
+
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+
+<style>
+  .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
+  .meta { display: flex; gap: 1.25rem; color: var(--muted); margin: 1rem 0; font-size: var(--t-sm); }
+  .demo-block { margin-bottom: 3rem; }
+</style>

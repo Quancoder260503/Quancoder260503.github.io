@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import { withBase, formatDate, slugify } from '../../lib/url';
+import { getPosts } from '../../lib/content';
+
+const posts = await getPosts();
+const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
+const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
+---
+<Base title="Blog" description="Posts on competitive programming and other topics.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Blog</h1>
+      <p>Solutions to competitive programming problems, and writing on whatever else I am thinking about.</p>
+    </header>
+
+    {tags.length > 0 && (
+      <ul class="tags filter" aria-label="Topics">
+        {tags.map((t) => <li><a href={withBase(`/blog/tags/${slugify(t)}`)}>{t}</a></li>)}
+      </ul>
+    )}
+
+    {years.map((y) => (
+      <section class="year" aria-labelledby={`y-${y}`}>
+        <h2 id={`y-${y}`}>{y}</h2>
+        <ul class="entries">
+          {posts.filter((p) => p.data.date.getFullYear() === y).map((p) => (
+            <li><a class="entry" href={withBase(`/blog/${p.id}`)}>
+              <span class="entry-title">{p.data.title}</span>
+              <span class="entry-meta">{formatDate(p.data.date)}</span>
+              {p.data.description && <p class="entry-desc">{p.data.description}</p>}
+            </a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .filter { margin-bottom: 2.5rem; }
+  .year { margin-top: 2.5rem; }
+  .year h2 { font-size: var(--t-lg); color: var(--muted); font-weight: 500; margin-bottom: 0.5rem; font-variant-numeric: tabular-nums; }
+</style>

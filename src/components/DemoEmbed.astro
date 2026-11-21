@@ -1,0 +1,39 @@
+---
+// Embeds a live model demo (e.g. a Hugging Face Space or Gradio app).
+// GitHub Pages only serves static files, so the model itself runs
+// on the demo host; this page just shows it in a frame.
+// The demo only loads when the visitor asks, so a sleeping Space
+// isn't woken up by every page view.
+interface Props { src: string; title: string; }
+const { src, title } = Astro.props;
+---
+<div class="demo" data-src={src} data-title={title}>
+  <div class="placeholder">
+    <p>Try the model in your browser. The demo is hosted separately and can take up to a minute to wake up.</p>
+    <div class="actions">
+      <button type="button" class="button load">Load demo</button>
+      <a class="button quiet" href={src} target="_blank" rel="noopener">Open in new tab</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .demo { border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); overflow: hidden; }
+  .placeholder { padding: clamp(1.5rem, 5vw, 3rem); }
+  .placeholder p { margin: 0 0 1.25rem; max-width: 52ch; color: var(--muted); }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .demo :global(iframe) { width: 100%; height: 80vh; min-height: 36rem; border: 0; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.demo').forEach((box) => {
+    box.querySelector('.load')?.addEventListener('click', () => {
+      const frame = document.createElement('iframe');
+      frame.src = box.dataset.src!;
+      frame.title = box.dataset.title!;
+      frame.allow = 'clipboard-write; microphone; camera';
+      box.replaceChildren(frame);
+      frame.focus();
+    });
+  });
+</script>
