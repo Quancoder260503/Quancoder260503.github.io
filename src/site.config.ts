@@ -26,8 +26,8 @@ export const site = {
     paragraphs: [
       "Hi, I'm Minh Quan Le (黎明君 in Chinese). Most people call me Quan, but in Australia I go by Ming, a name I chose because it was easier for my friends and supervisors to pronounce, which is why it's the name on this site.",
       "I completed a research honours degree at the Australian National University under the supervision of [Prof. Stephen Gould](https://users.cecs.anu.edu.au/~sgould/), and before that a computing degree at the University of Melbourne.",
-      "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. You can try live demos of some of this work on the Projects page.",
-      "Outside research, I enjoy problem solving and competitive programming, and on the Blog I write up solutions to problems from contests I've taken part in and those I solve in my free time. I work mostly in Python with PyTorch, but I still enjoy writing C++, the first programming language I learned.",
+      "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. You can try live demos of some of this work on the [Projects page](/projects).",
+      "Outside research, I enjoy problem solving and competitive programming, and on the [Blog](/blog) I write up solutions to problems from contests I've taken part in and those I solve in my free time. I work mostly in Python with PyTorch, but I still enjoy writing C++, the first programming language I learned.",
     ],
     interests: [
       'Diffusion models and score-based generative modelling',
@@ -40,6 +40,7 @@ export const site = {
     education: [
       { period: '2025 – 2026', title: 'Honours (research), Computer Science', place: 'Australian National University', detail: 'Thesis: Towards Reliable Stochastic Human Motion Prediction by Improving Probabilistic Diffusion Models' },
       { period: '2022 – 2025', title: 'Bachelor of Science in Computing', place: 'University of Melbourne', detail: "Dean's Honours List, 2023" },
+      { period: '2018 – 2021', title: 'High School Diploma', place: 'Le Quy Don High School for the Gifted, Vung Tau (now part of Ho Chi Minh City)', detail: 'Graduated with distinction' },
     ],
   },
 
