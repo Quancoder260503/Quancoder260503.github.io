@@ -38,8 +38,8 @@ export const site = {
     ],
     // Newest first. Shown as a timeline on the About page.
     education: [
-      { period: '2025 – 2026', title: 'Honours (research) in Computing', place: 'Australian National University', detail: 'Thesis: Towards Reliable Stochastic Human Motion Prediction by Improving Probabilistic Diffusion Models. Supervised by Prof. Stephen Gould.' },
-      { period: '2022 – 2025', title: 'Bachelor of Science in Computing', place: 'University of Melbourne', detail: "Dean's Honours List, 2023." },
+      { period: '2025 – 2026', title: 'Honours (research), Computer Science', place: 'Australian National University', detail: 'Thesis: Towards Reliable Stochastic Human Motion Prediction by Improving Probabilistic Diffusion Models' },
+      { period: '2022 – 2025', title: 'Bachelor of Science in Computing', place: 'University of Melbourne', detail: "Dean's Honours List, 2023" },
     ],
   },
 

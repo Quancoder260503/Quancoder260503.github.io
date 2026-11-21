@@ -36,7 +36,8 @@ const { about } = site;
             <span class="period">{e.period}</span>
             <div>
               <p class="what">{e.title}</p>
-              <p class="where">{e.place}{e.detail && <>. {e.detail}</>}</p>
+              <p class="where">{e.place}</p>
+              {e.detail && <p class="detail" set:html={inlineLinks(e.detail)} />}
             </div>
           </li>
         ))}
@@ -77,6 +78,7 @@ const { about } = site;
   .period { color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; padding-top: 0.15rem; }
   .what { margin: 0; font-weight: 600; font-size: var(--t-lg); }
   .where { margin: 0.15rem 0 0; color: var(--muted); }
+  .detail { margin: 0.35rem 0 0; color: var(--muted); font-size: var(--t-sm); max-width: 62ch; }
 
   details { border-top: 1px solid var(--rule); }
   details:last-of-type { border-bottom: 1px solid var(--rule); }
