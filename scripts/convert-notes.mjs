@@ -188,6 +188,7 @@ function convert(name) {
       const display = hasClass(node, 'display');
       const tex = raw.replace(/^\\[([]/, '').replace(/\\[)\]]$/, '');
       node.children = [{ type: 'raw', value: renderMath(tex, display, warnings) }];
+      node.data = { ...node.data, texLength: tex.replace(/\s+/g, '').length }; // for the reading time
       return 'skip';
     }
     if (node.tagName === 'img') {
@@ -376,8 +377,13 @@ function convert(name) {
     });
     flush();
 
+    // Reading time: prose at 200 words a minute, plus maths, which is skipped by the word count but
+    // takes longer to read. A formula counts as one word per 4 characters of its LaTeX source.
     const words = textOf({ type: 'root', children: body }).split(/\s+/).filter(Boolean).length;
-    const chapter = { number, appendix: ch.appendix, part: ch.part, title, titleHtml, slug, empty, minutes: Math.max(1, Math.round(words / 200)), toc, segments };
+    let texChars = 0;
+    visit({ type: 'root', children: body }, 'element', (n) => { if (n.data?.texLength) texChars += n.data.texLength; });
+    const minutes = Math.max(1, Math.round((words + texChars / 4) / 200));
+    const chapter = { number, appendix: ch.appendix, part: ch.part, title, titleHtml, slug, empty, minutes, toc, segments };
     writeFileSync(join(outDir, `${slug}.json`), JSON.stringify(chapter));
     return { number, appendix: ch.appendix, part: ch.part, title, titleHtml, slug, empty, minutes: chapter.minutes };
   });
