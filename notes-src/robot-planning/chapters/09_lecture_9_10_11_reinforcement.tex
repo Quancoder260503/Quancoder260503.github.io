@@ -142,6 +142,7 @@ An example of active model-based learning is Bayesian reinforcement learning, wh
 Keep in mind that, for the model-based approach, building the best model is only an intermediate step, not the end goal: what matters is the quality of the resulting policy.
 
 \section{Model-Free Approach}
+The model-free sections follow Sutton and Barto, \emph{Reinforcement Learning: An Introduction} (2nd ed., 2018).
 In the model-free approach, we use the data to estimate the value function and the policy directly, without learning $T$ or $R$. We start from the framework used by \textbf{Policy Iteration} and generalize it. Recall that policy iteration alternates between two phases:
 \begin{itemize}
     \item \textbf{Policy Evaluation:} given the current policy $\pi$, we repeatedly update the value function until it converges to $V^\pi$, i.e.\ we make the value function \emph{consistent with} the current policy.
@@ -1160,6 +1161,7 @@ by stochastic gradient descent with respect to $\theta$ only.
 
 
 \section{Deep Deterministic Policy Gradient (DDPG)}
+This section and the next two (SAC, PPO) follow OpenAI's \emph{Spinning Up in Deep RL} documentation.
 Deep Deterministic Policy Gradient is an algorithm which concurrently learns a $Q$-function and its policy. It uses off-policy data and the Bellman Equation to learn the $Q$-function and uses the $Q$-function to learn the policy. This approach is closely connected to $Q$-learning, and is motivated the same way: if we knew the optimal action-value $Q ^ *(s,a)$ then in any given state, the optimal action $a ^ *(s)$ can be found by solving \[
 a ^ *(s) = \arg \max_a Q ^ *(s,a)
 \]

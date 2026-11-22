@@ -108,6 +108,7 @@ In practice, sampling-based approaches work because solutions are abundant and w
 \end{figure}
 
 \subsection{Analysis of Probabilistic Road Map} 
+This analysis follows Choset et al., \emph{Principles of Robot Motion} (2005), Ch.~7. 
 This section gives probabilistic completeness proofs and analyses of the basic PRM planner, in which samples are drawn uniformly at random. Although the results are for an idealized version of PRM, similar results are believed to extend to other random and deterministic sampling schemes. Suppose that $a, b \in \mathcal{Q}_{\text{free}}$ can be connected by a path in $\mathcal{Q}_{\text{free}}$. PRM is probabilistically complete if, for any given $(a, b)$ \[ 
  \lim_{n\to \infty} \text{Pr}(\text{fail}(n, a, b)) = 0 
 \]

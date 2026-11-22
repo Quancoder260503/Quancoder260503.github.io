@@ -372,3 +372,13 @@ Each line: chapter file, then what changed and why. Use `git log -p` to see the 
 - Grammar.
 - Typo ($\theta_t$).
 - Grammar; notation.
+
+## 01_lecture_1_configuration_space_deterministic.tex
+- Credited the source.
+
+## 03_lecture_3_sampling_based_motion.tex
+- Credited the source.
+
+## 09_lecture_9_10_11_reinforcement.tex
+- Credited the source.
+- Credited the source.
