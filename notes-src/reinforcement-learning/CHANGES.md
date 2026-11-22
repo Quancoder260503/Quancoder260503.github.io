@@ -1,0 +1,418 @@
+# Changes made while checking these notes
+
+Edits for accuracy and clarity, checked against the sources listed on the notes page.
+Each line: chapter file, then what changed and why. Use `git log -p` to see the exact text.
+
+## 01_elements_of_reinforcement_learning.tex
+- Typo: "rules or associations".
+- Typo.
+- Grammar.
+- Rewards are analogous to pleasure *or* pain (not only pain); grammar.
+- Grammar.
+- Grammar.
+- "intermediate" should be "immediate": rewards are the immediate signal, values the long-term one.
+- Grammar.
+- Grammar.
+- Missing verb.
+
+## 02_multi_armed_bandits.tex
+- Name of the problem: $k$-armed bandit.
+- Grammar.
+- Wording.
+- Typo.
+- Stray "=".
+- Typo: stationarity.
+- Missing verb.
+- Typesetting of "ε-greedy"; grammar.
+- Grammar.
+- Maths: after unrolling one step the remaining estimate is $Q_{n-1}$, not $Q_{n-2}$.
+- Clarified which choice converges and why.
+- Maths: the second Robbins–Monro condition is a sum to infinity.
+- Added the consequence of a constant step size (Sutton & Barto §2.5).
+- Grammar.
+- Grammar.
+- Rewrote the explanation of how the bonus term changes.
+- Typo.
+- Maths: the left-hand side is $H_{t+1}(A_t)$.
+- Baseline definition as in Sutton & Barto §2.8: it excludes the current reward.
+- Typos; it is gradient *ascent* on expected reward.
+- Clarified the argument.
+- Notation: $q_*$.
+- Maths: fixed the softmax derivative (wrong summation index, unbalanced brackets) and wrote it out via the quotient rule.
+- Unbalanced bracket.
+
+## 03_finite_markov_decision_processes.tex
+- Typo; clarified.
+- Grammar.
+- Typo.
+- Typo.
+- The agent does not use the reward to find its state; the environment moves it to $S_{t+1}$. Also $\mathcal{A}(S_t)$.
+- Grammar.
+- Grammar.
+- Maths: $r(s,a)$ is a two-argument function on $\mathcal{S}\times\mathcal{A}$ (the signatures of the two reward functions were swapped).
+- Maths: $r(s,a,s')$ is the three-argument function.
+- Maths: condition on $S_t = s'$ (was $s$).
+- Grammar.
+- Typo.
+- Grammar.
+- Typo.
+- Grammar.
+- The return is a function of the reward *sequence*.
+- Typos.
+- Grammar.
+- Restored the missing half of the sentence.
+- "periodic" should be "episodic".
+- Grammar.
+- Missing condition: the reward sequence must be bounded.
+- The original sentence merged two claims and reversed the conclusion; split and corrected.
+- Grammar.
+- Missing "1".
+- Wording.
+- Typos.
+- Missing word.
+- Typos.
+- Fixed the description of the two return definitions and added the unified formula (Sutton & Barto eq. 3.11).
+- Grammar.
+- Clarified.
+- Notation: expectations are under $\pi$.
+- Stated where the Markov property is used in the derivation.
+- The diagram the text refers to is not included; named it so the sentence stands alone.
+- Grammar.
+- Grammar.
+- Definition: "greater than or equal to".
+- Grammar.
+- Added the Bellman optimality equations (Sutton & Barto §3.6), which the Dynamic Programming chapter relies on.
+
+## 04_dynamic_programming.tex
+- Grammar.
+- Grammar.
+- Typos.
+- It is the Bellman equation, not $v_\pi(s)$, that forms the linear system.
+- Restored the reason for iterating instead of solving directly.
+- Grammar.
+- "successor table" should be "successor states".
+- Explained why it is called *expected*.
+- Grammar.
+- Punctuation.
+- Joined the sentence.
+- Notation.
+- Grammar.
+- Marked the proof.
+- Maths: the last term is $v_\pi(S_{t+3})$.
+- End of proof.
+- Typos.
+- Typo, and the theorem only guarantees "as good as or better".
+- Logic: the argument assumes $\pi'$ is *no better* than $\pi$ (so their values are equal), not "as good as if not better".
+- Noted the extension to stochastic policies (Sutton & Barto §4.2).
+- Name.
+- Grammar.
+- The original claimed the opposite of what follows; rephrased as the question the next sentence answers.
+- Grammar.
+- Typo.
+- Grammar.
+- Typo.
+- Replaced the vague remark with Sutton & Barto's example.
+- Grammar.
+- Typos.
+
+## 05_monte_carlo_methods.tex
+- Grammar.
+- Typo.
+- Maths: the sample mean approximates $\mathbb{E}[X]$; it is not equal to it.
+- Stated what the law of large numbers actually guarantees.
+- Grammar.
+- Maths: $\pi_k(s)$, not $\pi(s)$.
+- Notation.
+- Maths: the maximisation is over policies $\pi$, not actions.
+- Typo.
+- Maths: the sum runs to $N$.
+- Grammar.
+- Wording: it is greedy with respect to $q_k$, not optimal.
+- Grammar and precision.
+- Wording.
+- Typo.
+- Grammar.
+- Wording.
+- Removed a duplicated sentence.
+- Grammar.
+- "every-first" should be "every-visit".
+- Removed duplicated words.
+- Grammar.
+- The sentence was split in the wrong place; rewritten.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Maths: the problem is unchanged unless the maximisation is restricted to $\epsilon$-greedy policies; added $\Pi_\epsilon$.
+- Notation.
+- The behaviour policy is $\mu$ (was written $\pi$).
+- Grammar.
+- Typo: $A_{t+1}$.
+- Notation: the ratio is $\rho$ throughout.
+- Maths: $\mu(A_k\mid S_k)$.
+- Wording.
+- Typo.
+- Rewrote the garbled definition of $\mathcal{T}(s)$.
+- Named the two estimators, unified the notation ($\rho$), and added their bias and variance properties (Sutton & Barto §5.5).
+- Completed the section: the incremental update for weighted importance sampling was missing (Sutton & Barto §5.6).
+- Marked the unwritten section as planned.
+
+## 07_on_policy_prediction_with_approximation.tex
+- Wording.
+- Typo.
+- Typo.
+- Grammar.
+- Typos.
+- "number approximation" should be "function approximation".
+- Notation: $s \to u$.
+- Grammar.
+- Grammar.
+- Wording.
+- Grammar.
+- Grammar.
+- Typo.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Explained the $\frac12$.
+- Grammar.
+- Maths: right-hand side is $v_\pi(s)$.
+- Removed a duplicated sentence.
+- Clarified which step of the derivation fails.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar; noted why it is an instance of SGD.
+- Maths: each component, not the vector, is the value of $x_i$.
+- Precision.
+- Wording: in the linear case the local and global optimum coincide.
+- Simplified the derivation: $\sum_a \pi(a\mid s)p(s'\mid s,a) = p(s'\mid s)$ directly, without the detour through $p(a\mid s,s')$.
+- Typo.
+- Stated which notion of positive definiteness applies to a non-symmetric matrix.
+- Wording.
+- Grammar; stated why $\mu = P^T\mu$.
+- Missing subject.
+- Maths: missing transpose in $\hat{\mathbf{A}}_t$, reward index $R_{k+1}$ (was $R_{t+1}$), and the sums have $t$ terms, so the factor is $t$ (was $t+1$).
+- Notation.
+- Wording.
+- Maths: fixed the Sherman–Morrison update (left side is the *inverse*; the numerator uses $\hat{\mathbf{A}}_{t-1}^{-1}$; the denominator needs $\hat{\mathbf{A}}_{t-1}^{-1}$; consistent indices), and the cost is $O(d^2)$ *per step*.
+
+## 08_on_policy_control_with_approximation.tex
+- Notation: $\hat{q}$ throughout (was mixed with $\tilde{q}$).
+- Notation.
+- Typesetting.
+- Grammar.
+- Completed the $n$-step update equation, which was cut off after $\alpha$ (Sutton & Barto eq. 10.5).
+- Removed duplicated words.
+- The expectations are conditioned on $S_0$ and on following $\pi$ (not "on the prior"); defined $\mu_\pi$ properly.
+- Rewrote a garbled sentence.
+- Typesetting.
+- Maths: no $\pi(a\mid s)$ inside the max in the optimality equation.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Maths: the weight series starts at 1 (was missing the first term); completed the argument.
+- Wording: this derivation shows the attempt fails, it does not "save" discounting.
+- Maths: summation variables $s', r$.
+- Grammar; noted where the steady-state property is used.
+- Grammar.
+- Grammar.
+- Grammar.
+
+## 09_policy_gradient_methods.tex
+- Grammar.
+- Notation: $d'$, consistent with the next section.
+- Grammar; stated the condition.
+- Maths: the softmax is over the preferences $h(s,a,\theta)$ (the $h$ was missing).
+- The original sentence had the argument backwards; rewritten following Sutton & Barto §13.1.
+- Typos.
+- Typo.
+- Clarified.
+- Grammar; stated the question the theorem answers.
+- Grammar.
+- Stated what $\mu$ is and the constant of proportionality.
+- Maths: the unrolled step substitutes the expression for $\nabla v_\pi(s')$ itself (no extra $\nabla$), with action $a'$ throughout.
+- Grammar.
+- Typo: "immediate".
+- Defined $\eta$ and $\mu$ in the last step of the proof.
+- Maths: the expectation is over $S_t$ (was written with a free $s$ and a typo in $\pi(a\mid S_t,\theta)$); grammar.
+- Maths: REINFORCE uses the sampled return $G_t$, not $q_\pi$ (which is unknown); added the step that justifies the replacement, and fixed $\nabla\log\pi(A_t\mid S_t,\theta)$.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar; subscript $r_{t'}$.
+- Punctuation.
+- Notation.
+- Grammar.
+- Notation.
+- Typo.
+- Typos.
+- It is gradient *ascent* on performance: local optimum (maximum).
+- Typo.
+- Named $\delta_t$ and the critic's update.
+- Grammar.
+- Grammar.
+- "continuous" should be "continuing".
+- Notation: $\pi(a\mid s)$.
+- Notation: $\pi(a\mid s)$.
+- Unbalanced bracket.
+- Stated why the $\nabla r(\theta)$ term comes out of the sum.
+- Explained why we may average over $\mu$.
+- Removed a line that dropped the braces (the $-\nabla v_\pi(s)$ term must stay inside the sum over $s$).
+- Stated where stationarity of $\mu$ is used.
+- Grammar.
+- Closed the bracket in the Gaussian density and completed the section with the standard parameterization (Sutton & Barto §13.7).
+
+## 10_trust_region_policy_optimization.tex
+- Grammar.
+- Typo in the subscript; the expectation is over the whole future trajectory.
+- Typo.
+- Typo; attributed the identity.
+- Grammar.
+- "visitation" probability, as in the paper.
+- Grammar.
+- Notation ($\rho$); missing full stop.
+- Typos.
+- Attribution: conservative policy iteration is due to Kakade and Langford, not the TRPO authors; grammar.
+- Attribution.
+- Maths: the maximum is over states $s$ (the action is already averaged out).
+- Grammar.
+- Grammar.
+- "total variation", not "total variance".
+- Stray bracket.
+- Typo.
+- Named the constant $C$, which the next paragraph uses.
+- Grammar.
+- Gave the reason for each line.
+- "minimizes" should be "minorizes"; MM *includes* EM.
+- Grammar; introduced the shorthand.
+- Spacing.
+- Unbalanced bracket; used $C$.
+- Typo.
+- Wording (this is the paper's proposal, not ours).
+- Dangling reference.
+- Maths: after replacing advantages by $Q$-values the formulas must use $Q$ (they still used $A$); the importance-sampling identity is exact, not approximate; explained why the replacement only shifts the objective by a constant.
+- Maths: $Q$, as above.
+- Grammar.
+- Grammar.
+- Grammar.
+- Typo.
+- Typos.
+- "action spaces", not "state spaces".
+- Notation: conditional probabilities.
+- Index.
+- Grammar.
+- Grammar.
+- Grammar.
+- Typo.
+- Grammar.
+- Typos.
+- Grammar.
+- Heading.
+- Maths: condition on $A_t = a$ (was $A_t = s$); unbalanced bracket.
+- Notation.
+- Rewrote the proof: the nested expectations were unbalanced, and the telescoping step (the key idea) was not stated.
+- Grammar.
+- Brace typo.
+- Grammar; right-hand side is $g$ (the gradient of $L$).
+- Grammar.
+- Wording.
+- Described the line search properly.
+- Maths: the second argument is $\mu_{\text{old}}$.
+- Maths: second derivative $\partial^2\mu_a/\partial\theta_i\partial\theta_j$ (was written as a squared first derivative); explained why the second term drops out.
+- Maths: the Fisher matrix is $J^TMJ$ (was $J^TMT$); $M$ is $\text{kl}''$ itself; explained the cost of the product instead of the incorrect "quadratic complexity" remark.
+
+## 11_proximal_policy_optimization_algorithm.tex
+- Attributed the paper; grammar.
+- Maths: the numerator is $\pi_\theta$; TRPO's maximization is constrained.
+- Notation.
+- "excessively", not "expressively".
+- Argument order of clip, consistent with the text below.
+- Typo: $L^{CPI}$; added the paper's default value.
+- Clarified.
+- Typo: $L^{CPI}$.
+- Wording.
+- Grammar.
+- Notation: $\pi_\theta$.
+- Grammar.
+- Grammar; name as in the paper.
+- Grammar.
+- Maths: the last reward has exponent $T-t-1$ and the bootstrap term is $V(s_T)$ (was $V(s_t)$).
+- Maths: exponent $T-t-1$; grammar.
+- Grammar.
+
+## 12_high_dimensional_continuous_control_using.tex
+- Typo.
+- Grammar; attribution.
+- Capitalisation.
+- Grammar.
+- Arguments $(s_t, a_t)$; typo.
+- The paper says "almost the lowest possible variance"; noted that $A_\pi$ must be estimated.
+- Grammar.
+- Grammar.
+- Maths: the definition of $\gamma$-just is per time step; the right-hand side has no sum over $t$.
+- Typo: $\gamma$-just.
+- Wording.
+- Maths: the $\delta$s are discounted by $\gamma$.
+- Typo.
+- Typos.
+- Notation.
+- Grammar; stated the interpretation.
+- Grammar.
+- Unbalanced bracket.
+- "advantage function", not "state value function".
+- Grammar.
+- Added the paper's empirical finding.
+- Grammar.
+- Completed the reward-shaping section, which stopped after the definition (Schulman et al. 2016, §5).
+- Typo in heading; marked the two unwritten sections as planned.
+
+## 16_dpok_reinforcement_learning_for_tuning.tex
+- Attribution; grammar.
+- Grammar.
+- Grammar.
+- Notation.
+- Explained what $\tilde\beta_t$ is (it was defined but unused) and what the formula is.
+- Maths: the KL in the DDPM bound is $\mathrm{KL}(q(x_{t-1}\mid x_t,x_0)\,\|\,p_\theta(x_{t-1}\mid x_t))$; the arguments were swapped.
+- Maths: $\bar\alpha_T \approx 0$ (at the final step), and $q(x_T\mid x_0)$ is only approximately standard normal; made the claim about learned variances precise.
+- Typo.
+- Completed the sentence.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar; the initial state includes the prompt.
+- Typo.
+- Maths: the reward factor was missing in two lines, there was an extra bracket and $d_{x_{0:T}}$ for $dx_{0:T}$, and the conditioning on $z$ was dropped; rewrote the derivation via the log-derivative trick.
+- Added the interpretation.
+- Grammar.
+- Maths: the regularizer compares $p_\theta$ with $p_{\text{pre}}$ (it was written as $p_\theta$ against itself).
+- "data-processing inequality"; marked the proof.
+- Grammar; explained why the $x_T$ terms vanish.
+- End of proof; noted why the bound is cheap to compute.
+- Grammar.
+- Clarified which term is dropped and that this is a gradient, not an objective.
+- Clarified the baseline: an estimate conditioned on $x_t$ and $z$; consistent argument order.
+- Maths: the policy conditions on the prompt $z$, not on $x_0$ (which is not yet known at step $t$); "importance" sampling; consistent value-function notation.
+
+## 17_group_relative_policy_optimization.tex
+- Attribution; wording.
+- Maths: the PPO objective takes the minimum of the two terms (the min was missing); clip argument order.
+- Clarified the LLM correspondence (state = question plus previous tokens).
+- Maths: the penalty is the *log* ratio against the *reference* model $\pi_{\text{ref}}$ (it was a plain ratio against $\pi_{\theta_{\text{old}}}$).
+- Joined a split sentence.
+- Attribution.
+- Typo.
+- Typo.
+- Grammar.
+- Stated the estimator's properties.
+- Grammar.
+- Unbalanced brace.
+- Typo.
+- Stated the normalization.
+- Grammar; attribution.
+- Marked the unwritten section as planned.
+
+## 18_direct_preference_optimization.tex
+- Removed the placeholder word "START" so the chapter is listed as not written yet.

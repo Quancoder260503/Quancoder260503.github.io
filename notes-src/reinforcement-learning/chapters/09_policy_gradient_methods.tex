@@ -1,32 +1,32 @@
 \chapter{Policy Gradient Methods }
-In this section, we consider something new. So far, almost all of the methods have been action-value methods, they learned the values of actions and then selected actions. In this part, we instead consider a method that learn a \textbf{parameterized policy} that can select actions without consulting a value function. A value function may still be used to learn the policy parameter, but is not required for action selection. We use the notation $\theta \in \mathbb{R} ^ d$ for the policy's parameter vector. Thus we write $\pi(a\mid s, \theta) = \text{Pr}(A_t =a \mid S_t =s, \theta_t = \theta)$ for the probability that action $a$ is taken at time $t$ with parameter $\theta$.
+In this section, we consider something new. So far, almost all of the methods have been action-value methods, they learned the values of actions and then selected actions. In this part, we instead consider methods that learn a \textbf{parameterized policy} that can select actions without consulting a value function. A value function may still be used to learn the policy parameter, but is not required for action selection. We use the notation $\theta \in \mathbb{R} ^ {d'}$ for the policy's parameter vector (keeping $\mathbf{w} \in \mathbb{R}^d$ for the weights of a learned value function). Thus we write $\pi(a\mid s, \theta) = \text{Pr}(A_t =a \mid S_t =s, \theta_t = \theta)$ for the probability that action $a$ is taken at time $t$ with parameter $\theta$.
 
 \section{Policy Approximation and its Advantages}
-In policy gradient methods, the policy can be parameterized in any way, as long as $\pi(a\mid s, \theta)$ is differentiable with respect to its parameters, that is, as long as $\nabla\pi(a\mid s, \theta)$ exists and is finite for all $s \in \mathcal{S}, a\in \mathcal{A}(s)$ and $\theta \in \mathbb{R} ^ {d'}$.  In practice, to ensure exploration, we generally requires that the policy never becomes deterministic. If the action space is discrete and not too large, then a natural and common kind of parameterization is to form parameterized numerical preferences $h(s, a, \mathbf{\theta}) \in \mathbb{R}$ for each state-action pair. The actions with the highest preferences in each state are given the highest probability of being selected, for example, can be via a softmax distribution \[ 
-\pi (a\mid s, \theta) = \frac{\exp(s, a, \theta)}{\sum_b \exp(s, b, \theta) }
+In policy gradient methods, the policy can be parameterized in any way, as long as $\pi(a\mid s, \theta)$ is differentiable with respect to its parameters, that is, as long as $\nabla\pi(a\mid s, \theta)$ exists and is finite for all $s \in \mathcal{S}, a\in \mathcal{A}(s)$ and $\theta \in \mathbb{R} ^ {d'}$.  In practice, to ensure exploration, we generally require that the policy never becomes deterministic (i.e., that $\pi(a\mid s, \theta) \in (0, 1)$ for all $s, a, \theta$). If the action space is discrete and not too large, then a natural and common kind of parameterization is to form parameterized numerical preferences $h(s, a, \mathbf{\theta}) \in \mathbb{R}$ for each state-action pair. The actions with the highest preferences in each state are given the highest probabilities of being selected, for example according to a softmax distribution \[ 
+\pi (a\mid s, \theta) = \frac{\exp(h(s, a, \theta))}{\sum_b \exp(h(s, b, \theta)) }
 \]
-in such case, $h(s, a, \theta)$ can be parameterized as a neural network. One advantage of parameterizing policies according to the softmax in action preferences is that the approximate policy can approach a deterministic policy, whereas with $\epsilon$-greedy action selection over action values there is always an $\epsilon$ probability of selecting a random action. One could select according to softmax distribution based on action values, but this alone would converge to their corresponding true values, which would differ by an amount, translating to specific probabilities other than $0$ and $1$.
+in such case, $h(s, a, \theta)$ can be parameterized as a neural network. One advantage of parameterizing policies according to the softmax in action preferences is that the approximate policy can approach a deterministic policy, whereas with $\epsilon$-greedy action selection over action values there is always an $\epsilon$ probability of selecting a random action. One could select actions according to a softmax over action values, but this alone would not allow the policy to approach a deterministic policy: the action-value estimates would converge to their true values, which differ by finite amounts, translating to specific probabilities other than $0$ and $1$. Action preferences are different because they are driven to produce the optimal stochastic policy; if the optimal policy is deterministic, the preferences of the optimal actions are driven infinitely higher than those of suboptimal actions.
 
 A second advantage of parameterizing policies according to the softmax in action preferences is that it enables the selection of actions with arbitrary probabilities. In problems with significant function approximation, the best approximate policy may be stochastic. 
 
 Perhaps the simplest advantage that policy parameterization may have over value parameterization is that the policy may be a simpler function to approximate. 
 
 \section{The Policy Gradient Theorem}
-In addition to the practical advantages of policy parameterization over $\epsilon$-greedy action selection, there is also an important theoretical advantage. With continuous policy parameterization, the action probabilities change smoothly as a faction of the learned parameter, whereas in $\epsilon$-greedy selection, the action probabilities may change dramatically for an arbitrary small change n the estimated action values, if that change results in a different action having the maximal value.
+In addition to the practical advantages of policy parameterization over $\epsilon$-greedy action selection, there is also an important theoretical advantage. With continuous policy parameterization, the action probabilities change smoothly as a function of the learned parameter, whereas in $\epsilon$-greedy selection, the action probabilities may change dramatically for an arbitrarily small change in the estimated action values, if that change results in a different action having the maximal value.
 
 The episodic and continuing cases define the performance measures, $J(\theta)$, differently and thus have to be treated separately to some extent. 
 
-We first treat the episodic case, for which we define the performance measure as the value of the start state of the episode. We can simplify the notation without losing any meaningful generality by assuming that every\ episode starts in some particular state $s_0$. Then, in the episodic case, we define the performance as \[ 
+We first treat the episodic case, for which we define the performance measure as the value of the start state of the episode. We can simplify the notation without losing any meaningful generality by assuming that every episode starts in some particular (non-random) state $s_0$. Then, in the episodic case, we define the performance as \[ 
 J(\theta) =  v_{\pi_{\theta}}(s_0) 
 \]
-where $v_{\pi_\theta}$ is the true value function for $\pi_\theta$, the policy determined by $\theta$. From here on, we will assume no discounting ($\gamma = 1$) for the episodic case, although for completeness we do include the possibility of discounting. 
+where $v_{\pi_\theta}$ is the true value function for $\pi_\theta$, the policy determined by $\theta$. From here on, we will assume no discounting ($\gamma = 1$) for the episodic case, although for completeness we include the possibility of discounting in the algorithm boxes. 
 
-With function approximation, it may seem challenging to change the policy parameter in a way that ensures the improvement. The problem is that performance depends on both the action selections and the distribution of states in which those selections are made, and that both of these are affected by the policy parameter. Given a state, the effect of the policy parameters on the action, and thus on the reward, can be computed in a relatively straightforward way  from the knowledge of the parameterization. But the effect of the policy on the state distribution is a function of environment and is typically unknown. 
+With function approximation, it may seem challenging to change the policy parameter in a way that ensures the improvement. The problem is that performance depends on both the action selections and the distribution of states in which those selections are made, and that both of these are affected by the policy parameter. Given a state, the effect of the policy parameters on the action, and thus on the reward, can be computed in a relatively straightforward way  from the knowledge of the parameterization. But the effect of the policy on the state distribution is a function of the environment and is typically unknown. How can we estimate the performance gradient with respect to the policy parameter when the gradient depends on the unknown effect of policy changes on the state distribution? 
 
-To estimate the performance gradient with respect to policy parameter, we use \textbf{Policy Gradient Theorem}, which provides analytic expression for the gradient of the performance with respect to policy parameter for gradient ascent that does not involve the derivative of the state distribution. The policy gradient theorem for the episodic case establishes that \[ 
+The answer is the \textbf{policy gradient theorem}, which provides an analytic expression for the gradient of performance with respect to the policy parameter that does not involve the derivative of the state distribution. The policy gradient theorem for the episodic case establishes that \[ 
 \nabla J(\theta) \propto \sum_s \mu(s) \sum_a q_{\pi}(s,a) \nabla \pi(a\mid s, \theta) 
 \]
-The proof goes as follow. First note that the gradient of the state-value function can be written in terms of action-value function \[ 
+where the gradients are column vectors of partial derivatives with respect to the components of $\theta$, and $\mu$ is the on-policy distribution under $\pi$. In the episodic case, the constant of proportionality is the average length of an episode; in the continuing case it is $1$. The proof goes as follows (with $\gamma = 1$, and writing $\pi$ for $\pi_\theta$). First note that the gradient of the state-value function can be written in terms of action-value function \[ 
 \nabla v_{\pi}(s) = \nabla\bigg[ \sum_a \pi(a \mid s) q_{\pi}(s, a)\bigg] = \sum_a \bigg[ \pi(a\mid s)\nabla q_{\pi}(s,a)   +q_{\pi}(s,a) \nabla\pi(a \mid s)  \bigg]
 \]
 \[ 
@@ -42,14 +42,12 @@ The proof goes as follow. First note that the gradient of the state-value functi
 =\sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s, a) + \pi(a\mid s) \sum_{s'} p(s'\mid s,a) 
 \]
 \[
-\nabla (
-\sum_{a'} \bigg[ \nabla \pi(a' \mid s') q_{\pi}(s', a) + \pi(a\mid s') \sum_{s''} p(s''\mid s',a) \nabla v_{\pi}(s'')  \bigg]
-)  \bigg]
+\sum_{a'} \bigg[ \nabla \pi(a' \mid s') q_{\pi}(s', a') + \pi(a'\mid s') \sum_{s''} p(s''\mid s',a') \nabla v_{\pi}(s'')  \bigg]  \bigg]
 \]
 \[
 = \sum_{x \in \mathcal{S}} \sum_{k = 0} ^ {\infty} \text{Pr}(s \to x,k, \pi) \sum_a \nabla\pi(a\mid x) q_{\pi}(x, a)\]
 
-after repeat unrolling, where $\text{Pr}(s \to x, k, \pi)$ is the probability of transitioning from state $s$ to state $x$ in k steps under policy $\pi$. It is then intermediate that \[ 
+after repeated unrolling, where $\text{Pr}(s \to x, k, \pi)$ is the probability of transitioning from state $s$ to state $x$ in k steps under policy $\pi$. It is then immediate that \[ 
 \nabla J(\theta) = \nabla v_{\pi}(s_0) = \sum_s (\sum_{k = 0} ^ {\infty} \text{Pr}(s_0 \to s, k, \pi))\sum_a \nabla \pi(a \mid s) q_{\pi}(s,a)  
 \]
 \[
@@ -59,45 +57,46 @@ after repeat unrolling, where $\text{Pr}(s \to x, k, \pi)$ is the probability of
 \[
 \propto \sum_s \mu(s) \sum_a \nabla \pi(a \mid s) q_{\pi}(s,a) 
 \]
+where $\eta(s) = \sum_{k=0}^{\infty}\text{Pr}(s_0 \to s, k, \pi)$ is the expected number of time steps spent in $s$ per episode and $\mu(s) = \eta(s) / \sum_{s'}\eta(s')$ is the on-policy distribution, as in the chapter on prediction with approximation. $\square$
 
 \section{Monte Carlo Policy Gradient}
-Recall the overall strategy of stochastic gradient ascent, which requires a way to obtain samples such that the expectation of the sample gradient is proportional to the actual gradient of the performance measure as a function of the parameter. The sample gradients need only to be proportional to the gradient because any constant of proportionality can be absorbed into the step size $\alpha$, which is otherwise arbitrary. The policy gradient theorem gives  an exact proportional expression to the gradient. all that is needed is some way of sampling whose expectation equals or approximates this expression. We can rewrite the proportional part of the formulate from  policy gradient theorem as \[ 
-\nabla J(\theta) \propto \sum_s \mu(s) \sum_a q_\pi(s,a) \nabla\pi (a\mid s, \theta) = \mathbb{E}_{\pi}[\sum_aq_{\pi}(s, a)\nabla \pi(a \mid, s, \theta) ]
+Recall the overall strategy of stochastic gradient ascent, which requires a way to obtain samples such that the expectation of the sample gradient is proportional to the actual gradient of the performance measure as a function of the parameter. The sample gradients need only to be proportional to the gradient because any constant of proportionality can be absorbed into the step size $\alpha$, which is otherwise arbitrary. The policy gradient theorem gives an exact expression proportional to the gradient; all that is needed is some way of sampling whose expectation equals or approximates this expression. Since $\mu$ is the distribution of states visited when following $\pi$, we can write the right-hand side of the policy gradient theorem as an expectation: \[ 
+\nabla J(\theta) \propto \sum_s \mu(s) \sum_a q_\pi(s,a) \nabla\pi (a\mid s, \theta) = \mathbb{E}_{\pi}\Big[\sum_a q_{\pi}(S_t, a)\nabla \pi(a \mid S_t, \theta) \Big]
 \]
 \[
 = \mathbb{E}_{\pi}[\sum_a \pi(a \mid S_t, \theta) q_{\pi}(S_t, a) \frac{\nabla \pi(a\mid S_t, \theta)}{\pi(a \mid S_t, \theta)}] 
 \]
 \[
-= \mathbb{E}_{\pi}[q_{\pi}(S_t, A_t) \nabla \log \pi(a\mid S_t, \theta) ]
+= \mathbb{E}_{\pi}[q_{\pi}(S_t, A_t) \nabla \log \pi(A_t\mid S_t, \theta) ] = \mathbb{E}_{\pi}[G_t \nabla \log \pi(A_t\mid S_t, \theta) ]
 \]
-The final expression in the brackets is exactly what is needed, a quantity that can be sampled on each time step whose expectation is equal to the gradient. Using this sample to instantiate the generic gradient ascent algorithm \[ 
-\theta_{t + 1} = \theta_t + \alpha q_{\pi}(S_t, A_t) \nabla \log \pi (A_t \mid S_t, \theta_t) \]
-We call this algorithm \textbf{REINFORCE}. Its update has an intuitive appeal, each increment is proportional to the product of a return $G_t$ and a vector, the gradient of the probability of taking the action actually taken divided by the probability of taking that action. The vector is the direction in parameter space that most increases the probability of taking action $A_t $ on future visits $S_t$. The update increases the parameter vector in this direction proportional to the return, and inversely proportional to the action probability.  The former make sense because it causes the parameter to move most in the directions that favor actions that yield the highest return. The latter make sense because otherwise actions that are selected frequently are at an advantage and might win although they not yielding the highest return.  
+where the second-to-last step replaces the sum over $a$, weighted by $\pi(a\mid S_t,\theta)$, with the sampled action $A_t \sim \pi$, and the last uses $\mathbb{E}_{\pi}[G_t \mid S_t, A_t] = q_{\pi}(S_t, A_t)$. The final expression in the brackets is exactly what is needed: a quantity that can be sampled on each time step whose expectation is proportional to the gradient. Using this sample to instantiate the generic stochastic gradient ascent algorithm gives \[ 
+\theta_{t + 1} = \theta_t + \alpha G_t \nabla \log \pi (A_t \mid S_t, \theta_t) \]
+We call this algorithm \textbf{REINFORCE}. Its update has an intuitive appeal, each increment is proportional to the product of a return $G_t$ and a vector, the gradient of the probability of taking the action actually taken divided by the probability of taking that action. The vector is the direction in parameter space that most increases the probability of taking action $A_t $ on future visits to $S_t$. The update increases the parameter vector in this direction proportional to the return, and inversely proportional to the action probability.  The former makes sense because it causes the parameter to move most in the directions that favor actions that yield the highest return. The latter makes sense because otherwise actions that are selected frequently are at an advantage (the updates will more often be in their direction) and might win out even if they do not yield the highest return.  
 
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{Img11.png}  
 \end{figure}
 
-As a stochastic gradient method, \textbf{REINFORCE} has good theoretical convergence properties. By construction, the expected update over and episode is in the same direction as the performance gradient. This assures an improvement in expected performance for sufficiently small $\alpha$ and converge to a local optimum  under stochastic approximation conditions for decreasing $\alpha$. 
+As a stochastic gradient method, \textbf{REINFORCE} has good theoretical convergence properties. By construction, the expected update over an episode is in the same direction as the performance gradient. This assures an improvement in expected performance for sufficiently small $\alpha$, and convergence to a local optimum under the standard stochastic approximation conditions for decreasing $\alpha$. 
 
 \section{REINFORCE with baseline}
 Recall that we have to use Monte Carlo methods to estimate the gradient \[ 
 \nabla_{\theta}v_{\pi_\theta}(s) \approx \frac{1}{m} \sum_{i = 1} ^ m R(\tau ^ {(i)}) \sum_{t = 0} ^ {T - 1} \nabla_{\theta} \log \pi_{\theta}(a_t ^ {(i)} \mid s_t ^ {(i)}) 
 \]
-However estimate of gradient is unbiased but very noisy, introducing baseline is one of the way to reduce variance, the intuition is increase the $\log$ probability of action $a_t$ proportionally to how much returns $\sum_{t' = t} ^ {T -1 }r_t' $  are better than expected.
+This estimate is unbiased but very noisy. Introducing a baseline is one way to reduce the variance: the intuition is to increase the log probability of action $a_t$ in proportion to how much the returns $\sum_{t' = t} ^ {T -1 }r_{t'}$ are better than expected.
 
 
 The policy gradient theorem can be generalized to include a comparison of the action value to an arbitrary baseline $b(s)$ \[ 
  \nabla J(\theta) \propto \sum_s \mu(s)  \sum_a (q_{\pi}(s,a) - b(s)) \nabla \pi(a\mid s, \theta) 
 \]
-The baseline can be any function, even a random variable, as long as it does not vary with $a$, the equation remains valid because the subtracted quantity is $0$. 
+The baseline can be any function, even a random variable, as long as it does not vary with $a$; the equation remains valid because the subtracted quantity is $0$: 
 \[ 
-\sum_a b(s) \nabla \pi(a\mid s, \theta) = b(s) \nabla \sum_a \pi(a \mid s, \theta) = b(s) \nabla \mathbf{1} = 0
+\sum_a b(s) \nabla \pi(a\mid s, \theta) = b(s) \nabla \sum_a \pi(a \mid s, \theta) = b(s) \nabla 1 = 0
 \]
-The policy gradient theorem with baseline can used to derive an update rule using similar steps as in previous section. The update rule that we end up with is a new version of REINFORCE that includes a general baseline : \[
-\theta_{t + 1} = \theta_t + \alpha(G_t - b(S_t) ) \nabla \log \pi(A_t \mid S_t, \theta) 
+The policy gradient theorem with baseline can be used to derive an update rule using similar steps as in previous section. The update rule that we end up with is a new version of REINFORCE that includes a general baseline : \[
+\theta_{t + 1} = \theta_t + \alpha(G_t - b(S_t) ) \nabla \log \pi(A_t \mid S_t, \theta_t) 
 \]
-Because the baseline could be uniformly zero, this update is a strict generalization of REINFORCE. In general, the baseline leaves the expected value of the update unchanged, but it can have a large affect on the variance. In some states all actions have high values and we need a high baseline to differentiate the higher valued actions from the less highly valued ones, in other states all actions will have low values and a low baseline is appropriate. 
+Because the baseline could be uniformly zero, this update is a strict generalization of REINFORCE. In general, the baseline leaves the expected value of the update unchanged, but it can have a large effect on the variance. In some states all actions have high values and we need a high baseline to differentiate the higher valued actions from the less highly valued ones, in other states all actions will have low values and a low baseline is appropriate. 
 
 One natural choice for the baseline is an estimate of the state value $\hat{v}(S_t, \mathbf{w})$, where $\mathbf{w} \in \mathbb{R} ^ m$ is the weight vector learned by one of the methods presented previously.
 
@@ -110,11 +109,10 @@ One natural choice for the baseline is an estimate of the state value $\hat{v}(S
 
 \section{Actor-Critic Methods}
 
-Although the REINFORCE with baseline method learns both policy and a state value function, we do not consider it to be an \textbf{actor-critic} method because its state value function is used only as a baseline, not as a critic. That is, it is not used for bootstrapping  (updating the value estimate for a state fro 
-the estimated value of subsequent state)s), but only as a baseline for states which are being updated. 
-This is a useful distinction, for only through bootstrapping do we introduce bias and an asymptotic dependence on the quality of the function approximation. As we have seen, the bias introduced through  bootstrapping and reliance on the state representation is often beneficial because it reduces variance and accelerates learning. REINFORCE with baseline is unbiased and will converge asymptotically to a local minimum, but like all Monte Carlo methods it tends to learn slowly (produce estimates of high variance) and to be inconvenient to implement online for continuing problems. 
+Although the REINFORCE with baseline method learns both policy and a state value function, we do not consider it to be an \textbf{actor-critic} method because its state value function is used only as a baseline, not as a critic. That is, it is not used for bootstrapping (updating the value estimate for a state from the estimated values of subsequent states), but only as a baseline for the state whose estimate is being updated. 
+This is a useful distinction, for only through bootstrapping do we introduce bias and an asymptotic dependence on the quality of the function approximation. As we have seen, the bias introduced through  bootstrapping and reliance on the state representation is often beneficial because it reduces variance and accelerates learning. REINFORCE with baseline is unbiased and will converge asymptotically to a local optimum, but like all Monte Carlo methods it tends to learn slowly (produce estimates of high variance) and to be inconvenient to implement online for continuing problems. 
 
-First consider one step actor critic methods. The main appeal of one step methods is that they are fully online and incremental, yet avoid the complexities of eligibility traces. They  are a special case of eligibility trace methods, and not as general, but easier to understand. One step actor-critic methods\ replace the full return of REINFORCE with the one-step return as follows : \[ 
+First consider one step actor critic methods. The main appeal of one step methods is that they are fully online and incremental, yet avoid the complexities of eligibility traces. They  are a special case of eligibility trace methods, and not as general, but easier to understand. One-step actor-critic methods replace the full return of REINFORCE with the one-step return as follows : \[ 
 \theta_{t + 1} = \theta_t + \alpha(G_{t : t + 1} - \hat{v}(S_t,\mathbf{w})) \nabla \log \pi(A_t \mid S_t, \theta_t)  
 \]
 \[
@@ -123,6 +121,7 @@ First consider one step actor critic methods. The main appeal of one step method
 \[
 = \theta_t + \alpha \delta_t \nabla \log \pi(A_t \mid S_t, \theta_t) 
 \]
+where $\delta_t$ is the TD error. The natural state-value learning method to pair with this is semi-gradient TD(0), $\mathbf{w} \leftarrow \mathbf{w} + \alpha^{\mathbf{w}}\delta_t\nabla\hat{v}(S_t, \mathbf{w})$.
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{Img13.png}  
 \end{figure}
@@ -131,7 +130,7 @@ First consider one step actor critic methods. The main appeal of one step method
       \centering    \includegraphics[width=1.0\textwidth]{Img14.png}  
 \end{figure}
 
-\section{Policy Gradient for Continuing Problem}
+\section{Policy Gradient for Continuing Problems}
 For continuing problems without episode boundaries we need to define performance in terms of the average rate of reward per time step : \[ 
 J(\theta) = r(\pi) = \lim_{h \to \infty} \frac{1}{h}\sum_{t = 1} ^ h \mathbb{E}[R_t \mid A_{0 : t- 1}\sim \pi ] = \lim_{t\to \infty}\mathbb{E}[R_t \mid A_{0 : t - 1} \sim \pi]
 \]
@@ -139,28 +138,25 @@ J(\theta) = r(\pi) = \lim_{h \to \infty} \frac{1}{h}\sum_{t = 1} ^ h \mathbb{E}[
 = \sum_s \mu(s) \sum_a \pi(a \mid s) \sum_{s', r}p(s' , r \mid s, a) r 
 \]
 
-where $\mu$ is the state steady distribution under $\pi$, $\mu(s) = \lim_{t \to \infty} \text{Pr}(S_t = s \mid A_{0 : t} \sim \pi)$ which assumed to be existed and to be independent of $S_0$. We also define the values, $v_{\pi}(s) = \mathbb{E}_{\pi}[G_t \mid S_t = s]$ and $q_{\pi}(s,a) = \mathbb{E}_{\pi}[G_t \mid S_t = s, A_t = a]$, with respect to the differential return : \[ 
+where $\mu$ is the steady-state distribution under $\pi$, $\mu(s) = \lim_{t \to \infty} \text{Pr}(S_t = s \mid A_{0 : t} \sim \pi)$, which is assumed to exist and to be independent of $S_0$ (an ergodicity assumption). We also define the values, $v_{\pi}(s) = \mathbb{E}_{\pi}[G_t \mid S_t = s]$ and $q_{\pi}(s,a) = \mathbb{E}_{\pi}[G_t \mid S_t = s, A_t = a]$, with respect to the differential return : \[ 
  G_t = R_{t + 1} - r(\pi) + R_{t + 2} - r(\pi) + R_{t + 3} - r(\pi) + ... 
 \]
-We now prove the continuous case for \textbf{Policy Gradient Theorem}. We first consider the gradient of the state-value function, for any $s \in \mathcal{S}$, \[ 
+We now prove the \textbf{policy gradient theorem} for the continuing case. We first consider the gradient of the state-value function, for any $s \in \mathcal{S}$, \[ 
  \nabla v_{\pi}(s) = \nabla\bigg[ \sum_a \pi (a\mid s) q_{\pi}(s,a) \bigg]
 \]
 \[
-= \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a, s) \nabla q_{\pi}(s,a)\bigg]
+= \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a\mid s) \nabla q_{\pi}(s,a)\bigg]
 \]
 \[
-= \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a, s) \nabla \sum_{s', r}p(s', r\mid s,a)(r - r(\theta) + v_{\pi}(s')) \bigg]
+= \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a\mid s) \nabla \sum_{s', r}p(s', r\mid s,a)(r - r(\theta) + v_{\pi}(s')) \bigg]
 \]
 \[
-= \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a)  + \pi(a \mid s) ( -\nabla r(\theta) + \sum_{s'}p(s'\mid s,a) \nabla v_{\pi}(s')\bigg]
+= \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a)  + \pi(a \mid s) \Big( -\nabla r(\theta) + \sum_{s'}p(s'\mid s,a) \nabla v_{\pi}(s')\Big)\bigg]
 \]
-After re-arranging the terms, we obtain \[ 
+Since $\sum_a \pi(a\mid s) = 1$, re-arranging the terms gives \[ 
  \nabla r(\theta) = \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a\mid s) \sum_{s'} p(s'\mid s,a) \nabla v_{\pi}(s') \bigg] - \nabla v_{\pi}(s) \]
-Note that, \[
+The left-hand side is $\nabla J(\theta)$ and does not depend on $s$, so it equals its average under $\mu$ (which sums to one): \[
 \nabla J(\theta) =   \sum_s \mu(s) \bigg\{\sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a\mid s) \sum_{s'} p(s'\mid s,a) \nabla v_{\pi}(s') \bigg] - \nabla v_{\pi}(s) \bigg\}
-\]
-\[
-=  \sum_{s} \mu(s) \sum_a \bigg[ \nabla \pi(a\mid s) q_{\pi}(s,a) + \pi(a\mid s) \sum_{s'} p(s'\mid s,a) \nabla v_{\pi}(s') \bigg] - \nabla v_{\pi}(s) 
 \]
 \[
 = \sum_s \mu(s)\sum_a \nabla \pi(a\mid s) q_{\pi}(s, a)+ \sum_s \mu(s)\sum_a \pi(a\mid s) \sum_{s'} p(s'\mid s,a) \nabla v_{\pi}(s') 
@@ -170,15 +166,17 @@ Note that, \[
 \[
 = \sum_s \mu(s) \sum_a \nabla \pi(a \mid s) q_{\pi}(s,a) + \sum_{s'}\mu(s') \nabla v_{\pi}(s') - \sum_s \mu(s) \nabla v_{\pi}(s)
 \]
+using the steady-state property $\sum_s \mu(s) \sum_a \pi(a\mid s) p(s'\mid s,a) = \mu(s')$; the last two terms cancel, leaving
 \[
 = \sum_s \mu(s)  \sum_a \nabla \pi(a\mid s) q_{\pi}(s,a) \]
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{Img15.png}  
 \end{figure}
 \section{Policy Parameterization for Continuous Action}
-Policy-based methods offer practical ways of dealing with large action spaces, even continuous spaces with an infinite number of actions. Instead of computing learned probabilities for each of the many actions, we instead learn the statistics of probability distribution. For example, the action set may be real numbers with actions chosen from a normal Gaussian distribution. 
+Policy-based methods offer practical ways of dealing with large action spaces, even continuous spaces with an infinite number of actions. Instead of computing learned probabilities for each of the many actions, we learn the statistics of the probability distribution. For example, the action set may be the real numbers, with actions chosen from a Gaussian distribution. 
 
 To produce policy parameterization, the policy can be defined as the normal probability density over a real-valued scalar action, with mean and standard deviation given by parametric function approximators that depend on the state. That is, \[
-\pi(a \mid s, \theta) = \frac{1}{\sigma(s, \theta) \sqrt{2\pi}}\exp(-\frac{(a - \mu(s, \theta)) ^ 2}{2 \sigma(s, \theta) ^ 2 }\]
+\pi(a \mid s, \theta) = \frac{1}{\sigma(s, \theta) \sqrt{2\pi}}\exp\Big(-\frac{(a - \mu(s, \theta)) ^ 2}{2 \sigma(s, \theta) ^ 2 }\Big)\]
+where $\mu : \mathcal{S} \times \mathbb{R}^{d'} \to \mathbb{R}$ and $\sigma : \mathcal{S} \times \mathbb{R}^{d'} \to \mathbb{R}^+$ are two parameterized function approximators. A common choice splits the parameter vector into $\theta = [\theta_{\mu}, \theta_{\sigma}]^T$, approximates the mean linearly, $\mu(s, \theta) = \theta_{\mu}^T\mathbf{x}_{\mu}(s)$, and the standard deviation as the exponential of a linear function, $\sigma(s, \theta) = \exp(\theta_{\sigma}^T\mathbf{x}_{\sigma}(s))$, which keeps it positive. With these definitions, all the algorithms of this chapter apply unchanged to real-valued actions.
 
 
