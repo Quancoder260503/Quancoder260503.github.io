@@ -23,6 +23,7 @@ export function topicTitle(id: string) {
 }
 
 export interface Chapter {
+  empty: boolean; // heading with no text under it yet
   number: number;
   title: string;
   slug: string;

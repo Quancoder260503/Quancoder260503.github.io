@@ -32,7 +32,7 @@ const groups = noteTopics
             <div class="book-head">
               <h3><a href={withBase(`/notes/${note.id}`)}>{note.data.title}</a></h3>
               <p class="meta">
-                {info.chapters.length > 0 && <>{info.chapters.length} chapters, </>}
+                {info.chapters.length > 0 && <>{info.chapters.filter((c) => !c.empty).length} chapters, </>}
                 updated {formatDate(note.data.updated)}
                 {note.data.status === 'in-progress' && <span class="badge">In progress</span>}
               </p>
@@ -41,7 +41,11 @@ const groups = noteTopics
             {info.chapters.length > 0 && (
               <ol class="chapters">
                 {info.chapters.map((c) => (
-                  <li><a href={withBase(`/notes/${note.id}/${c.slug}`)}><span class="num">{c.number}</span>{c.title}</a></li>
+                  <li>
+                    {c.empty
+                      ? <span class="row empty" title="Not written yet"><span class="num">{c.number}</span>{c.title}</span>
+                      : <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}><span class="num">{c.number}</span>{c.title}</a>}
+                  </li>
                 ))}
               </ol>
             )}
@@ -72,7 +76,8 @@ const groups = noteTopics
 
   .chapters { list-style: none; margin: 1rem 0 0; padding: 0; columns: 2 20rem; column-gap: 2.5rem; }
   .chapters li { break-inside: avoid; }
-  .chapters a { display: flex; gap: 0.75rem; padding: 0.3rem 0; text-decoration: none; color: var(--ink); }
+  .chapters .row { display: flex; gap: 0.75rem; padding: 0.3rem 0; text-decoration: none; color: var(--ink); }
   .chapters a:hover { color: var(--teal); }
+  .chapters .empty { color: var(--muted); }
   .num { color: var(--muted); min-width: 1.6rem; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
 </style>

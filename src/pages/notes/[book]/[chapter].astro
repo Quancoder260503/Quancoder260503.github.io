@@ -11,7 +11,7 @@ export async function getStaticPaths() {
   const extras = await getCollection('chapters');
   const paths = [];
   for (const note of notes) {
-    const { chapters } = noteInfo(note);
+    const chapters = noteInfo(note).chapters.filter((c) => !c.empty);
     chapters.forEach((chapter, i) => {
       const extra = extras.find((e) => e.id === `${note.id}/${chapter.slug}`);
       paths.push({
@@ -42,7 +42,7 @@ const base = `/notes/${note.id}`;
         <span aria-hidden="true">/</span>
         <a href={withBase(base)}>{note.data.title}</a>
       </nav>
-      <p class="chapter-no">Chapter {chapter.number} of {total}</p>
+      <p class="chapter-no">Chapter {chapter.number}</p>
       <h1>{chapter.title}</h1>
       {extra?.data.summary && <p>{extra.data.summary}</p>}
     </header>

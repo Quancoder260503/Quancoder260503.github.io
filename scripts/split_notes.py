@@ -58,6 +58,28 @@ def chapters_of(reader: PdfReader) -> list[dict]:
     total = len(reader.pages)
     used: set[str] = set()
     out = []
+    page_text: dict[int, str] = {}
+
+    def text(p: int) -> str:
+        if p not in page_text:
+            page_text[p] = re.sub(r"\s+", " ", reader.pages[p].extract_text() or "")
+        return page_text[p]
+
+    def is_empty(i: int) -> bool:
+        """A heading with nothing under it yet."""
+        start = entries[i]["start"]
+        t = text(start)
+        a = t.find(entries[i]["title"])
+        if a < 0:
+            return False
+        rest = t[a + len(entries[i]["title"]):]
+        if i + 1 < len(entries) and entries[i + 1]["start"] == start:
+            b = rest.find(entries[i + 1]["title"])
+            rest = rest[:b] if b >= 0 else rest
+        elif i + 1 < len(entries) and entries[i + 1]["start"] > start + 1:
+            return False  # spans several pages: definitely has content
+        return len(re.sub(r"[\d.\s]", "", rest)) < 3
+
     for i, e in enumerate(entries):
         nxt = entries[i + 1]["start"] if i + 1 < len(entries) else total
         end = max(e["start"], nxt - 1) if nxt > e["start"] else e["start"]
@@ -68,6 +90,7 @@ def chapters_of(reader: PdfReader) -> list[dict]:
             slug, n = f"{base}-{n}", n + 1
         used.add(slug)
         out.append({
+            "empty": is_empty(i),
             "number": i + 1,
             "title": re.sub(r"^\d+(\.\d+)*\s+", "", e["title"]),
             "slug": slug,
@@ -93,6 +116,8 @@ def split(pdf: Path) -> None:
     out_dir.mkdir(parents=True)
 
     for ch in chapters:
+        if ch["empty"]:
+            continue
         writer = PdfWriter()
         for p in range(ch["startPage"] - 1, ch["endPage"]):
             writer.add_page(reader.pages[p])
@@ -103,7 +128,8 @@ def split(pdf: Path) -> None:
     meta = {"pages": len(reader.pages), "chapters": chapters}
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     if chapters:
-        print(f"✓ {name}: {len(chapters)} chapters")
+        empty = sum(c["empty"] for c in chapters)
+        print(f"✓ {name}: {len(chapters)} chapters" + (f" ({empty} not written yet)" if empty else ""))
     else:
         print(f"! {name}: no bookmarks found, so the website will show it as one document")
 
