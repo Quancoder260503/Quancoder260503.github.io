@@ -12,7 +12,7 @@
 //   npm run notes            convert notes that changed
 //   npm run notes -- --all   convert everything
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, extname, basename, dirname } from 'node:path';
 import { fromHtml } from 'hast-util-from-html';
@@ -111,6 +111,8 @@ function copyPrepared(from, to, warnings) {
   const walk = (d) => readdirSync(d).sort().forEach((f) => {
     const p = join(d, f);
     if (statSync(p).isDirectory()) return walk(p);
+    // The copy keeps the source's permissions; make it writable so read-only originals still convert.
+    chmodSync(p, 0o644);
     if (p.endsWith('.tex')) files.push(p);
   });
   walk(to);
