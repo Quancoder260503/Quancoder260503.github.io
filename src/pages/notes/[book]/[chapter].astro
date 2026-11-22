@@ -46,10 +46,11 @@ const fix = (html: string) => html.replaceAll('%BASE%', siteBase);
           <span aria-hidden="true">/</span>
           <a href={withBase(base)}>{note.data.title}</a>
         </nav>
-        <p class="kicker">
-          {chapter.number && <>{chapter.appendix ? 'Appendix' : 'Chapter'} {chapter.number}{chapter.part && <> in <a href={withBase(`${base}#${partId(chapter.part)}`)}>{chapter.part}</a></>}. </>}
-          {chapter.minutes} min read
-        </p>
+        {chapter.number && (
+          <p class="kicker">
+            {chapter.appendix ? 'Appendix' : 'Chapter'} {chapter.number}{chapter.part && <> in <a href={withBase(`${base}#${partId(chapter.part)}`)}>{chapter.part}</a></>}
+          </p>
+        )}
         <h1 set:html={chapter.titleHtml} />
         {extra?.data.summary && <p class="summary">{extra.data.summary}</p>}
       </header>

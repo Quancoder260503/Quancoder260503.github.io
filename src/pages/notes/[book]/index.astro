@@ -16,7 +16,6 @@ const { Content } = await render(note);
 const { title, topic, description, sources, status, updated } = note.data;
 const written = info.chapters.filter((c) => !c.empty);
 const groups = groupByPart(info.chapters);
-const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) / 60));
 ---
 <Base title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
   <div class="wrap">
@@ -25,7 +24,7 @@ const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) 
       <h1>{title}</h1>
       {description && <p>{description}</p>}
       <p class="meta">
-        {written.length > 0 && <>{written.length} chapters, about {hours} {hours === 1 ? 'hour' : 'hours'} of reading. </>}
+        {written.length > 0 && <>{written.length} chapters. </>}
         Updated {formatDate(updated)}.
         {status === 'in-progress' && <span class="badge">In progress: some sections are still being written</span>}
       </p>
@@ -59,19 +58,17 @@ const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) 
                     <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}>
                       <span class="num">{c.number}</span>
                       <span class="title" set:html={c.titleHtml} />
-                      <span class="time">{c.minutes} min</span>
                     </a>
                   )}
                 </li>
               ))}
             </ol>
           );
-          const mins = g.chapters.filter((c) => !c.empty).reduce((a, c) => a + c.minutes, 0);
           return g.part ? (
             <details class="part" id={partId(g.part)}>
               <summary>
                 <span class="part-title">{g.part}</span>
-                <span class="part-meta">{partCount(g.chapters)}{mins > 0 && <>, {mins} min</>}</span>
+                <span class="part-meta">{partCount(g.chapters)}</span>
               </summary>
               {list}
             </details>
