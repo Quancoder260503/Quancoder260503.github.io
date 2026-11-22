@@ -1,4 +1,4 @@
-\section{Lecture 1 : Configuration Space, Deterministic Motion Planning}
+\chapter{Lecture 1 : Configuration Space, Deterministic Motion Planning}
 \textbf{Definition of Robot}, Robots are programmable machines with a degree of autonomy that can move within their physical environment or manipulate objects, or both. The robot consists of three components : \textbf{sensors}, \textbf{the ability to make deliberate actions}, \textbf{actuators}. 
 
 Given the technology for sequential decision-making can be applied beyond the robot definition of ISO, we will extend the robot definition in two aspects for this subject : \begin{itemize}
@@ -13,7 +13,7 @@ Given the technology for sequential decision-making can be applied beyond the ro
 \end{itemize}
 We will mostly focus on sequential decision-making in the presence of uncertainty, it reduces the requirements for sensing and actuators accuracy. 
 
-\subsection{Motion Planning problem and its representation} 
+\section{Motion Planning problem and its representation} 
 (Deterministic) Motion Planning is the study of computational methods to enable a robot computes its own motions for moving from a given initial states to the goal states, assuming : \begin{itemize}
     \item The effects of actions are deterministic and perfectly known
     \item The environment is perfectly known
@@ -27,7 +27,7 @@ Consider a more general case, \textbf{Articulated Robot} operating in $2$-D envi
 In the two rods example, assuming that we only care  about the geometric motion (kinematics), each configuration represents a joint angle of each joint (with respect to its parents). The $C-\text{space}$ in this case is $(S ^ 1) ^ n$ where $n$ is the number of joints ($n$ is the robot's DOFs), $S_1$ is a unit circle (measuring angles in radian presumably).  When the joint angles are bounded, we can represent the $C$-space as the Euclidian Space $\mathbb{R} ^ n$ where $n$ is the number of joints ($n$ is also the degree of freedom of Robots). We can also transform the obstacles in the workspace to $C$-space. 
 
 Taking the setting of the path finding problems on continuous grid space, the initial and goal configurations become two points in $C-$space. The motion planning problem becomes finding a collision free path from an initial to a goal points in the $C$-space. But the question arises when we need to find a collision free path in continuous space (infinitely many possible future directions) , given that configuring the forbidden region explicitly is impossible. The solution involves \textbf{Visibility Graph}, \textbf{Uniform Grid Discretizations}, \textbf{Sampling-based}  
-\subsubsection{Visibility Graph}
+\subsection{Visibility Graph}
 The idea of visibility graph is that we represent the obstacles as polygons, then construct an undirected graph where the nodes represent positions of the obstacles vertices, an edge between two nodes represent and edge of the polygon or a collision-free straight line path between two polygon vertices. Given an initial $(I)$ and goal $(G)$ position, find the vertex $q_i$ nearest to $I+$, where the straight-line segment between $I$ and $q_g$ is collision free, similarly for $G$. We can use any graph search methods to find the path from $q_i$ to $q_g$, then the path from $I$ to $G$ now consist of the path from $I$ to $q_i$, $q_i$ to $q_g$, from $q_g$ to $G$. If each edge are labeled with the length of the edges represents, the shortest path from $I \to G$ can be found by finding the shortest path from $q_i \to q_j$. The overall time complexity for constructed the graph is $O(N ^3)$ where $N$ is the number of obstacles (for any pair of vertices,  we need to check if they collide with a polygon, do so by looping through all the points and make sure point of polygons lying on the same side by checking Counter-clockwise product), space complexity is $O(N ^2)$.
 
 \begin{figure}[h!]
@@ -41,7 +41,7 @@ However, there are some issues, the first one is that the obstacles must be poly
     \item When the robot's degree of freedom $>4$, constructing the forbidden regions  explicitly is very expensive 
 \end{itemize}
 
-\subsubsection{Uniform Discretizations}
+\subsection{Uniform Discretizations}
 Obstacles do not have to be represented as polygons. Construct a graph where each node represents each grid cell that does not intersect with an obstacle. Edges between vertex $v$ and $v'$ means $v$ and $v'$ corresponds to neighboring grid cells. We can use search algorithm to find the collision-free path. Given $I$ (initial) and $G$ (goal) position, set $q_i$ to be the graph's node that represent the cells contains $I$ and $q_g$ to be the graph's node that represent the cell that contains $G$. Use search algorithm to find the path from $q_i \to q_j$, this is also the path from $I \to G$. Since each considered cell has no obstacle, hence obviously the path is collision free. 
 
 Compare to visibility graph, the forbidden regions now need not to be a polygon and we also do not need an explicit representation of the forbidden region, but this would introduce higher degree of freedom for robots.
@@ -49,10 +49,10 @@ Compare to visibility graph, the forbidden regions now need not to be a polygon 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.25\textwidth]{Img2.png}  
 \end{figure}
-\subsection{Deeper Theoretical View of Configuration Space}
+\section{Deeper Theoretical View of Configuration Space}
 To create motion plan for robots, we must be able to specify the position of the robot. More specifically, we must be able to give a specification of the location of every point on the robot, since we need to ensure that no point on the robot collides with an obstacle. This raise some fundamental questions : How much information is required to completely specify the position of every point on the robot ? How should this information be represented ? What are the mathematical properties should this information be represented ? 
 
-\subsubsection{Specifying a Robot's configuration}
+\subsection{Specifying a Robot's configuration}
 To make our discussion more precise, we introduce the following definitions. The \textbf{configuration} of a robot system is a complete specification of the position of every point of that system. The configuration space, or $C$-space, of the robot system is the space of all possible configurations of the system. Thus a configuration is simply a point in this abstract configuration space. We use $q$ to denote a configuration and $\mathcal{Q}$ to denote the configuration space. The number of \textbf{degrees of freedom} of a robot system is the dimension of the configuration space, or the minimum number of parameters needed to specify the configuration. 
 
 For example, consider a circular mobile robot that can translate without rotating in the plane. A simple way to represent robot's configuration is to specify the location of its center, $(x, y)$, relative to some fixed coordinate frame. If we know the radius $r$ of the robot, we can easily determine from the configuration $q= (x, y)$ the set of points occupied by the robot. We will use the notation $R(q)$ to denote this set. When we define the configuration as $q = (x, y)$, we have \[
@@ -79,7 +79,7 @@ We define the workspace of the two-joint manipulator to be the reachable points 
       \includegraphics[width=0.7 \textwidth]{TorusRobotArm.png}  
 \end{figure}
 
-\subsubsection{Obstacles and the Configuration Space}
+\subsection{Obstacles and the Configuration Space}
 Equipped with our understanding of configuration and configurations spaces, we can define the path planning problem to be that of determining a continuous mapping, $c : [0, 1] \to \mathcal{Q}$, such  that no configuration in the path causes a collision between the robot and an obstacle. It is useful to define explicitly the set of configurations for which such a collision occurs. We define a configuration space obstacle $\mathcal{QO}_i$ to be the set of configurations at which the robot intersects an obstacle $\mathcal{WO}_i$ in the workspace, i.e. \[ 
  \mathcal{QO}_i = \{q \in \mathcal{Q} | R(q) \cap \mathcal{WO}_i \neq \emptyset\}
 \]
@@ -96,9 +96,9 @@ We now examine how obstacles in the workspace can be mapped into the configurati
       \centering    \includegraphics[width=1.0\textwidth]{obstacle2.png}  
 \end{figure}
 
-\subsection{Embeddings of Manifolds in $\mathbb{R} ^ n$}
+\section{Embeddings of Manifolds in $\mathbb{R} ^ n$}
 
-\subsubsection{Matrix Representations of Rigid Body Configuration} 
+\subsection{Matrix Representations of Rigid Body Configuration} 
 It is often convenient to represent the position and orientation of a rigid body using an $m \times m$ matrix of real numbers. The $m ^ 2$ entries of this matrix must satisfy a number of smooth equality constraints, making the manifold of such matrices a sub-manifold of $\mathbb{R}   ^ {m ^ 2}$.  One advantage of such a representation is that these matrices can be multiplied to get another matrix in the manifold. We describe the orientation of a rigid body in n-dimensional space $(n = 2) $ or $n= 3$ by the matrix groups $SO(n)$, and the position and orientation by the matrix groups $SE(n)$. 
 
 \textbf{Orientation : $SO(2)$ and $SO(3)$}. Our representation of the orientation of the body can be represented as a $3\times 3$ matrix : \[
@@ -140,7 +140,7 @@ Since $R$ and $p$ both have three degree of freedoms, the configuration of the r
       \centering    \includegraphics[width=1.0\textwidth]{xyz_2.png}  
 \end{figure}
 
-\subsubsection{Parameterization of SO(3)}
+\subsection{Parameterization of SO(3)}
 We have seen that the nine element of $R_{i, j}$ of a rotation matrix $R \in SO(3)$ are subject to six constraints, leaving three  rotational degree of freedom. Thus, we expect that $SO(3)$ can be locally parameterized using three variables. Euler angles are a common parameterization. However, just as we cannot find a global parameterization for a circle with a single variable, we cannot build a global parameterization of $SO(3)$ with Euler angles.
 
 Given two coordinate frames $\mathcal{F}_0$ and $\mathcal{F}_1$, we can specify the orientation of frame $\mathcal{F}_1$ w.r.t to $\mathcal{F}_0$ by three angles $\phi, \theta, \psi$, known as \textbf{Z-Y-Z Euler angles}. These Euler angles are defined by three successive rotations as follows. Initially the two frames are coincident. Rotate $\mathcal{F}_0$ about the $z$-axis by the angle $\phi$ to obtain frame $\mathcal{F}_a$. Next, rotate frame $\mathcal{F}_a$ about its $y$-axis by the angle $\theta$ to obtain the frame $\mathcal{F}_b$. Finally, rotate frame $\mathcal{F}_b$ about its $z$-axis by the angle $\psi $ to obtain the frame $\mathcal{F}_1$.  
@@ -181,7 +181,7 @@ R &= R_{z,\phi}\, R_{y,\theta}\, R_{z,\psi} \\[4pt]
 \end{aligned}
 \]
 
-\subsubsection{Example Configuration Spaces}
+\subsection{Example Configuration Spaces}
 
 In most cases, we can model robots as rigid bodies, articulated chains, or
 combinations of the two. When designing a motion planner, it is often important
@@ -276,7 +276,7 @@ Planar mobile robot with an attached $n$-joint arm
 \end{center}
 For the spacecraft, $\mathbb{R}^3$ describes its position and
 $\mathrm{SO}(3)$ its orientation.
-\subsubsection{Transforming Configuration and Velocity Representations}
+\subsection{Transforming Configuration and Velocity Representations}
 We often need to transform from one representation of a robot $q \in \mathcal{Q}$ to some other representation $x \in \mathcal{M}$. A common example occurs when $q$ represents the joint angles of a robot arm and $x$ represents the configuration of the end effector as a rigid body in ambient space. The representation $x$ is more convenient when planning manipulation task in the world, but control of the robot arm is more easily expressed in $q$ variables, so we need an easy way of switching back and forth. Using the robot arm as an inspiration, we define the forward kinematic map $\phi  : \mathcal{Q} \to \mathcal{M} $ and the inverse kinematic $:\phi ^ {-1} : \mathcal{M} \to \mathcal{Q}$. As the robot system moves, the time derivative $ \dot{x} = dx/dt$ is related to the time derivative by $\dot{q} = dq/dt$ by \[ 
  \dot{x} =\frac{\partial{\phi}}{\partial q} \dot{q} = J(q) \dot{q}
 \] 

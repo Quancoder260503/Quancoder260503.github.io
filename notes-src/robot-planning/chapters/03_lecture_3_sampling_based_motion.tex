@@ -1,5 +1,5 @@
-\section{Lecture 3 : Sampling-based Motion Planning (Part 2)}
-\subsection{Check if a line segment is collision-free}
+\chapter{Lecture 3 : Sampling-based Motion Planning (Part 2)}
+\section{Check if a line segment is collision-free}
 We start with a more simple method, discretize the line segment into small segments. For each small segment, \begin{itemize}
     \item Take the mid point $q_m $ to represent the small segment 
     \item Check if $q_m$ is in forbidden region or not (i.e. if a robot  at configuration $q_m$ collides with an obstacle) 
@@ -15,9 +15,9 @@ We now consider a better alternative using distance computation, \begin{itemize}
 \end{itemize}
 Note that in term of computational complexity, the alternative version is not always better than brute force methods.
 
-\subsection{Tree-based sampling method} 
+\section{Tree-based sampling method} 
 Observe that  we don't always need to construct the graph explicitly, we instead can build a search tree directly. 
-\subsubsection{Expansive Space Tree (EST)}
+\subsection{Expansive Space Tree (EST)}
 \begin{itemize}
     \item Set the initial configuration as the root node 
     \item  Repeat the process, \begin{itemize}
@@ -28,7 +28,7 @@ Observe that  we don't always need to construct the graph explicitly, we instead
 \end{itemize}
 Some question regarding the difficulty in tree-based sampling that the algorithm answered, which node of the tree should be extended and the method of expanding it. We use the least connected nodes (i.e. $1/N(q) $) and setting up the distance $D$, we sample all the point within that distance ($D$ can be precomputed as the distance between the node and the closest forbidden region). Usually use bidirectional search from both initial and goal configuration.
 
-\subsubsection{Rapidly-exploring Random Trees (RRT)}
+\subsection{Rapidly-exploring Random Trees (RRT)}
 \begin{itemize}
     \item Set the initial configuration $q_{\text{init}}$ as the root node.
     \item Repeat:
@@ -93,7 +93,7 @@ The Voronoi regions of all nodes partition $\mathcal{Q}$; together they form the
 EST favours sparse regions explicitly by selecting nodes with probability proportional
 to $1/N_d(q)$. RRT achieves a similar exploration effect implicitly, through its
 Voronoi bias.
-\subsection{Probabilistic  Completeness}
+\section{Probabilistic  Completeness}
 Will sampling-based motion planning always be able to find a path if one exist ?  In general, yes eventually, called the \textbf{Probabilistic Completeness} property of sampling based motion planning. Intuitively, a motion planning algorithm is probabilistic complete whenever given sufficient time, it will find a valid path from an initial configuration $q_i$ to goal configuration $q_g$ whenever one exist. Formally, $\lim_{n \to \infty} P(\text{fail}(n, q_i, q_g)) = 0$ whenever there exists a valid path from $q_i$ to $q_j$, $n$ is the number of milestones in the road map, $\text{fail}(n, q_i, q_j)$ denotes if the planner fails to find the path from $q_i$ to $q_j$ in a road map with $n$ milestones that it has constructed. 
 
 For original $PRM, EST, RRT$ : the probability of failure decreases exponentially with an linear increase of $n$. This is stronger than the definition defined previously, in that there is a guarantee convergence rate that \[ 
@@ -107,7 +107,7 @@ In practice, sampling based approach works since there is an abundant of solutio
       \centering    \includegraphics[width=0.7\textwidth]{Vis.png}  
 \end{figure}
 
-\subsubsection{Analysis of Probabilistic Road Map} 
+\subsection{Analysis of Probabilistic Road Map} 
 This section deals with probabilistic completeness proofs and analyzes of the basic PRM planner. In the basic PRM planner, samples are chosen uniformly at random distribution. Although the presented results are for an idealized version of RPM, it is strongly conjectured that probabilistic completeness results can be extended to conditional random sampling and to deterministic sampling. Suppose that $a, b \in \mathcal{Q}_{\text{free}}$ can be connected by a path in $\mathcal{Q}_{\text{free}}$. PRM is considered top be probabilistically complete if, for any given $(a, b)$ \[ 
  \lim_{n\to \infty} \text{Pr}(\text{fail}(n, a, b)) = 0 
 \]
@@ -144,7 +144,7 @@ Hence,
 From this, when $n \to \infty$, then $\text{Pr}(\text{fail}(n, a, b)) \approx 0$. 
 
 
-\subsubsection{$(\epsilon, \alpha, \beta)$ expensiveness}
+\subsection{$(\epsilon, \alpha, \beta)$ expensiveness}
 \textbf{Definition: $(\epsilon, \alpha, \beta)$ expensiveness} : Characterizing the free space component of the $C$-space  using $\epsilon, \alpha, \beta$ parameters, each of these parameters is a constant in $(0, 1]$, which has 2 components :\begin{itemize}
     \item $\epsilon-\text{good}$: for any point $q$ in the free space $F$, $\text{Volume}(\text{Vis}(q)) \ge \epsilon \cdot \text{Volume}(F)$
     \item For any connected subset $F_i$ of the free space $F$, $\text{Volume}(\beta-\text{lookout}(F_i)) \ge  \alpha \cdot \text{Volume}(F_i)$
@@ -167,7 +167,7 @@ Probabilistic Road Map and its variants performs well when the free space of the
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.7\textwidth]{Lookout.png}  
 \end{figure}
-\subsubsection{Deeper Theoretical View of $(\epsilon, \alpha, \beta)-$expansiveness }
+\subsection{Deeper Theoretical View of $(\epsilon, \alpha, \beta)-$expansiveness }
 A principal intuition behind Probabilistic Road Map has been that in spaces that are not pathology difficult, that is in spaces where reasonable assumptions about connectivity hold , the planner will do well even with simple sampling schemes such as random sampling. 
 
 Observe that, in the general case, $\mathcal{Q}_{\text{free}}$

@@ -1,4 +1,4 @@
-\section{Score-based generative modelling through stochastic differential equations}
+\chapter{Score-based generative modelling through stochastic differential equations}
 \label{sec:sde}
 
 This section follows \cite{song2021sde}. Creating noise from data is easy; creating data from noise is
@@ -18,9 +18,9 @@ according to a diffusion process with no learnable parameters. The framework off
   \item \textbf{A unified framework}: SMLD and DDPM appear as discretisations of two particular SDEs.
 \end{itemize}
 
-\subsection{Review of the discrete models}
+\section{Review of the discrete models}
 
-\subsubsection{Score matching with Langevin dynamics (SMLD)}
+\subsection{Score matching with Langevin dynamics (SMLD)}
 \label{sec:smld}
 
 Let $p_\sigma(\tilde x\mid x)=\N(\tilde x\mid x,\sigma^2\I)$ and $p_\sigma(\tilde x)=\int p_{\mathrm{data}}(x)p_\sigma(\tilde x\mid x)\dd x$.
@@ -40,7 +40,7 @@ for $i=N,N-1,\dots,1$, with $x_N^0\sim\N(0,\sigma_{\max}^2\I)$ and $x_i^0=x_{i+1
 $M\to\infty$ and $\epsilon_i\to0$, $x_1^M$ becomes an exact sample of $p_{\sigma_{\min}}\approx p_{\mathrm{data}}$
 under regularity conditions.
 
-\subsubsection{Denoising diffusion probabilistic models (DDPM)}
+\subsection{Denoising diffusion probabilistic models (DDPM)}
 \label{sec:ddpm}
 
 Let $0<\beta_1,\dots,\beta_N<1$. For $x_0\sim p_{\mathrm{data}}$ build the Markov chain
@@ -67,7 +67,7 @@ $\sigma_i^2\propto1/\E\norm{\nabla\log p_{\sigma_i}(\tilde x\mid x)}^2$ and
 $(1-\ab_i)\propto1/\E\norm{\nabla\log p_{\ab_i}(\tilde x\mid x)}^2$.
 \end{remark}
 
-\subsection{Perturbing data with SDEs}
+\section{Perturbing data with SDEs}
 
 \begin{definition}[Forward SDE]
 A diffusion process $\{x(t)\}_{t\in[0,T]}$ with $x(0)\sim p_0=p_{\mathrm{data}}$ and $x(T)\sim p_T$ (a tractable
@@ -101,7 +101,7 @@ $\nabla\cdot F:=(\nabla\cdot f^1,\dots,\nabla\cdot f^d)^{\top}$. When $G(x,t)=g(
 Hence once the scores $\nabla_x\log p_t$ are known for all $t$, we can simulate the reverse diffusion from
 $x(T)\sim p_T$ to obtain samples of $p_0$.
 
-\subsubsection{Estimating scores for the SDE}
+\subsection{Estimating scores for the SDE}
 
 \begin{definition}[Continuous-time DSM objective]
 With a positive weighting $\lambda:[0,T]\to\R_{>0}$ and $t$ drawn from a distribution on $[0,T]$ (e.g.\
@@ -133,7 +133,7 @@ matching, which avoids $\nabla\log p_{0t}$:
 \]
 \end{remark}
 
-\subsection{VE, VP and sub-VP SDEs}
+\section{VE, VP and sub-VP SDEs}
 
 \begin{definition}
 \label{def:vevp}
@@ -146,7 +146,7 @@ $B(t)=\int_0^t\beta(s)\dd s$.
 \end{itemize}
 \end{definition}
 
-\subsubsection{Discrete chains converge to the VE and VP SDEs}
+\subsection{Discrete chains converge to the VE and VP SDEs}
 
 This fills in the convergence lemma: the noise perturbations of SMLD and DDPM are discretisations of
 the VE and VP SDEs. Index the chains by $t_i=i/N$, $\Delta t=1/N$.
@@ -199,7 +199,7 @@ the VP SDE. Dividing by $\Delta t$ and writing ``$\dd w/\dd t$'' is only formal 
 function); \cref{lem:smldve,lem:ddpmvp} are the rigorous statements.
 \end{remark}
 
-\subsubsection{Moments and perturbation kernels}
+\subsection{Moments and perturbation kernels}
 
 \begin{proposition}[Perturbation kernels]
 \label{prop:kernels}
@@ -250,9 +250,9 @@ $\Sigma(t)=\Psi(t,0)^2\Sigma_0+\Cov(\xi_t)$, and $\Cov(\xi_t)$ was computed in \
 $u:=1-e^{-B(t)}\in[0,1]$ implies $u^2\le u$.
 \end{proof}
 
-\subsection{Solving the reverse SDE}
+\section{Solving the reverse SDE}
 
-\subsubsection{General-purpose numerical solvers}
+\subsection{General-purpose numerical solvers}
 
 Numerical solvers such as Euler--Maruyama or stochastic Runge--Kutta methods give approximate
 trajectories; any of them can be applied to the reverse SDE. DDPM's ancestral sampling is one particular
@@ -260,7 +260,7 @@ discretisation of the reverse VP SDE, but deriving ancestral samplers for new SD
 \cite{song2021sde} instead propose \emph{reverse diffusion samplers}, which discretise the reverse SDE in
 the same way as the forward one and are therefore readily derived from the forward discretisation.
 
-\subsubsection{Probability flow ODE and neural ODEs}
+\subsection{Probability flow ODE and neural ODEs}
 
 \begin{theorem}[Probability flow ODE]
 \label{thm:pfode}
@@ -296,7 +296,7 @@ neural ODE (\cref{sec:neuralode}). Advantages:
   black-box solvers trade accuracy for speed.
 \end{itemize}
 
-\subsection{Controllable generation}
+\section{Controllable generation}
 
 \begin{proposition}[Conditional reverse SDE]
 If $p_t(y\mid x(t))$ is known, samples of $p_0(x(0)\mid y)$ are obtained by solving, from $x(T)\sim p_T(x(T)\mid y)$,

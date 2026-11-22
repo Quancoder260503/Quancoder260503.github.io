@@ -1,9 +1,9 @@
-\section{Building normalising flows with stochastic interpolants}
+\chapter{Building normalising flows with stochastic interpolants}
 \label{sec:interp}
 
 This section follows \cite{albergo2023}.
 
-\subsection{Introduction}
+\section{Introduction}
 
 Generative models construct a map that transforms samples of one distribution into samples of another.
 In continuous time this is a map $X_t(x)$, $t\in[0,1]$, pushing the base density $\rho_0$ forward to a
@@ -24,7 +24,7 @@ I_t(x_0,x_1)=\cos\big(\tfrac{\pi}{2}t\big)x_0+\sin\big(\tfrac{\pi}{2}t\big)x_1 .
 \]
 \end{definition}
 
-\subsection{Assumptions}
+\section{Assumptions}
 
 \begin{assumption}
 \label{ass:interp}
@@ -37,7 +37,7 @@ I_t(x_0,x_1)=\cos\big(\tfrac{\pi}{2}t\big)x_0+\sin\big(\tfrac{\pi}{2}t\big)x_1 .
 \end{enumerate}
 \end{assumption}
 
-\subsection{Stochastic interpolants and their flows}
+\section{Stochastic interpolants and their flows}
 
 \begin{definition}
 The \emph{stochastic interpolant} is the process $x_t=I_t(x_0,x_1)$ with $x_0\sim\rho_0$, $x_1\sim\rho_1$

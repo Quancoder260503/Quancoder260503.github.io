@@ -1,9 +1,9 @@
-\section{Improved techniques for training score-based generative models}
+\chapter{Improved techniques for training score-based generative models}
 \label{sec:improved}
 
 This section follows \cite{song2020improved}, which improves the stability of NCSNs (\cref{sec:ncsn}).
 
-\subsection{Choosing noise scales}
+\section{Choosing noise scales}
 
 A single noise scale never produces convincing samples for large images: high noise eases score
 estimation but corrupts samples, low noise gives clean samples but a hard estimation problem. For
@@ -12,7 +12,7 @@ A small $\sigma_L\ll1$ is natural since sampling ends at the smallest scale. Thr
 is $\sigma_1=1$ appropriate, is a geometric progression a good choice, and is $L=10$ appropriate for all
 datasets?
 
-\subsubsection{Initial noise scale}
+\subsection{Initial noise scale}
 
 Annealed Langevin dynamics refines coarse, diverse samples at large noise into fine samples at small
 noise; $\sigma_1$ largely controls diversity, but a too large $\sigma_1$ requires more scales. Approximate
@@ -55,7 +55,7 @@ distance.
 Choose $\sigma_1$ as large as the maximum Euclidean distance between all pairs of training data points.
 \end{technique}
 
-\subsubsection{Other noise scales}
+\subsection{Other noise scales}
 
 After fixing $\sigma_1$ and $\sigma_L$ we must choose $L$ and the intermediate scales. Samples of
 $p_{\sigma_i}$ must cover the high-density region of $p_{\sigma_{i-1}}$ for $1<i\le L$ (so that Langevin
@@ -120,7 +120,7 @@ Choose $\{\sigma_i\}_{i=1}^L$ as a geometric progression with common ratio $\gam
 $\Phi\big(\sqrt{2D}(\gamma-1)+3\gamma\big)-\Phi\big(\sqrt{2D}(\gamma-1)-3\gamma\big)\approx0.5$.
 \end{technique}
 
-\subsubsection{Incorporating the noise information}
+\subsection{Incorporating the noise information}
 
 High-resolution images need a large $\sigma_1$ and many noise scales. Previously the noise level entered
 through separate scale and bias parameters in normalisation layers, whose memory grows linearly in $L$
@@ -137,7 +137,7 @@ Together with the empirical observation $\norm{s_\theta(x,\sigma)}\propto1/\sigm
 Parameterise $s_\theta(x,\sigma)=s_\theta(x)/\sigma$, where $s_\theta(x)$ is an unconditional score network.
 \end{technique}
 
-\subsection{Configuring annealed Langevin dynamics}
+\section{Configuring annealed Langevin dynamics}
 
 We must choose the number $T$ of steps per noise scale and the step-size parameter $\epsilon$
 (previously $\epsilon=2\times10^{-5}$, $T=100$). Again take a single data point,

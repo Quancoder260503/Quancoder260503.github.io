@@ -1,9 +1,9 @@
-\section{Mathematics behind diffusion models}
+\chapter{Mathematics behind diffusion models}
 \label{sec:diffusion}
 
 This section follows the unified presentation of \cite{luo2022}.
 
-\subsection{Hierarchical variational auto-encoders}
+\section{Hierarchical variational auto-encoders}
 
 A hierarchical VAE (HVAE) extends the VAE to $T$ levels of latents $z_1,\dots,z_T$, each interpreted
 as generated from higher-level, more abstract latents. We consider the \emph{Markovian} HVAE, where
@@ -29,7 +29,7 @@ q_\phi(z_{1:T}\mid x)=q_\phi(z_1\mid x)\prod_{t=2}^Tq_\phi(z_t\mid z_{t-1}).
 Apply \cref{thm:elbo} with the single latent $z=z_{1:T}$ and substitute the two factorisations.
 \end{proof}
 
-\subsection{Variational diffusion models}
+\section{Variational diffusion models}
 
 \begin{definition}[Variational diffusion model, VDM]
 \label{def:vdm}
@@ -75,7 +75,7 @@ c_t=\sum_{i=1}^t(1-\alpha_i)\pi_i=\sum_{i=1}^t(\pi_i-\alpha_i\pi_i)=\sum_{i=1}^t
 \]
 \end{proof}
 
-\subsubsection{A first evidence bound}
+\subsection{A first evidence bound}
 
 \begin{proposition}[ELBO with consistency terms]
 \label{prop:elbo1}
@@ -111,7 +111,7 @@ $(x_{t-1},x_{t+1})$ besides $x_t$, so its Monte Carlo estimate has higher varian
 such terms has high variance for large $T$.
 \end{remark}
 
-\subsubsection{A lower-variance evidence bound}
+\subsection{A lower-variance evidence bound}
 
 \begin{proposition}[ELBO with denoising-matching terms]
 \label{prop:elbo2}
@@ -209,7 +209,7 @@ noised version of it. The sum over $t$ is approximated stochastically by samplin
 \]
 \end{remark}
 
-\subsection{Learning the diffusion noise schedule}
+\section{Learning the diffusion noise schedule}
 \label{sec:learnnoise}
 
 One could model each $\alpha_t$ by a network $\hat\alpha_\eta(t)$, but computing $\ab_t$ then needs $t$
@@ -244,7 +244,7 @@ it jointly with the model. Inverting, $\ab_t=\sgm(-\omega_\eta(t))$ and $1-\ab_t
 which is what is needed to sample $x_t$ from $x_0$ via \cref{lem:forwardmarg} during training.
 \end{remark}
 
-\subsection{Three equivalent parameterisations}
+\section{Three equivalent parameterisations}
 \label{sec:threeinterp}
 
 Besides predicting $x_0$, two further parameterisations are equivalent.
@@ -314,7 +314,7 @@ equivalent to learning the negative source noise up to the factor $1/\sqrt{1-\ab
 added to corrupt the sample, moving against it denoises and increases the log-probability.
 \end{remark}
 
-\subsection{Score-based generative models}
+\section{Score-based generative models}
 \label{sec:sgm-intro}
 
 The previous subsection derived the score parameterisation from Tweedie's formula; score-based
@@ -382,7 +382,7 @@ run from the final sample of the previous one, with decreasing step sizes. This 
 sampling of the Markovian-HVAE view, where a noise tensor is refined over decreasing noise levels; the two
 frameworks therefore agree both in training objective and in sampling procedure.
 
-\subsection{Guidance}
+\section{Guidance}
 \label{sec:guidance-luo}
 
 We often want the conditional distribution $p(x\mid y)$ (class, text embedding, low-resolution image,
@@ -394,7 +394,7 @@ learning $\hat x_\theta(x_t,t,y)\approx x_0$, $\hat\epsilon_\theta(x_t,t,y)\appr
 $s_\theta(x_t,t,y)\approx\nabla\log p(x_t\mid y)$. Such a model may learn to ignore or downplay $y$;
 \emph{guidance} controls the weight given to $y$ at the cost of diversity.
 
-\subsubsection{Classifier guidance}
+\subsection{Classifier guidance}
 
 \begin{proposition}
 \label{prop:cg}
@@ -415,7 +415,7 @@ unconditional generation; for large $\gamma$ samples adhere strongly to $y$ at t
 drawback is that the classifier must handle arbitrarily noisy inputs, so off-the-shelf pretrained
 classifiers cannot be used; it must be trained alongside the diffusion model.
 
-\subsubsection{Classifier-free guidance}
+\subsection{Classifier-free guidance}
 
 \begin{proposition}
 \label{prop:cfg-luo}

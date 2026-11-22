@@ -1,7 +1,7 @@
-\section{Policy Gradient Methods }
+\chapter{Policy Gradient Methods }
 In this section, we consider something new. So far, almost all of the methods have been action-value methods, they learned the values of actions and then selected actions. In this part, we instead consider a method that learn a \textbf{parameterized policy} that can select actions without consulting a value function. A value function may still be used to learn the policy parameter, but is not required for action selection. We use the notation $\theta \in \mathbb{R} ^ d$ for the policy's parameter vector. Thus we write $\pi(a\mid s, \theta) = \text{Pr}(A_t =a \mid S_t =s, \theta_t = \theta)$ for the probability that action $a$ is taken at time $t$ with parameter $\theta$.
 
-\subsection{Policy Approximation and its Advantages}
+\section{Policy Approximation and its Advantages}
 In policy gradient methods, the policy can be parameterized in any way, as long as $\pi(a\mid s, \theta)$ is differentiable with respect to its parameters, that is, as long as $\nabla\pi(a\mid s, \theta)$ exists and is finite for all $s \in \mathcal{S}, a\in \mathcal{A}(s)$ and $\theta \in \mathbb{R} ^ {d'}$.  In practice, to ensure exploration, we generally requires that the policy never becomes deterministic. If the action space is discrete and not too large, then a natural and common kind of parameterization is to form parameterized numerical preferences $h(s, a, \mathbf{\theta}) \in \mathbb{R}$ for each state-action pair. The actions with the highest preferences in each state are given the highest probability of being selected, for example, can be via a softmax distribution \[ 
 \pi (a\mid s, \theta) = \frac{\exp(s, a, \theta)}{\sum_b \exp(s, b, \theta) }
 \]
@@ -11,7 +11,7 @@ A second advantage of parameterizing policies according to the softmax in action
 
 Perhaps the simplest advantage that policy parameterization may have over value parameterization is that the policy may be a simpler function to approximate. 
 
-\subsection{The Policy Gradient Theorem}
+\section{The Policy Gradient Theorem}
 In addition to the practical advantages of policy parameterization over $\epsilon$-greedy action selection, there is also an important theoretical advantage. With continuous policy parameterization, the action probabilities change smoothly as a faction of the learned parameter, whereas in $\epsilon$-greedy selection, the action probabilities may change dramatically for an arbitrary small change n the estimated action values, if that change results in a different action having the maximal value.
 
 The episodic and continuing cases define the performance measures, $J(\theta)$, differently and thus have to be treated separately to some extent. 
@@ -60,7 +60,7 @@ after repeat unrolling, where $\text{Pr}(s \to x, k, \pi)$ is the probability of
 \propto \sum_s \mu(s) \sum_a \nabla \pi(a \mid s) q_{\pi}(s,a) 
 \]
 
-\subsection{Monte Carlo Policy Gradient}
+\section{Monte Carlo Policy Gradient}
 Recall the overall strategy of stochastic gradient ascent, which requires a way to obtain samples such that the expectation of the sample gradient is proportional to the actual gradient of the performance measure as a function of the parameter. The sample gradients need only to be proportional to the gradient because any constant of proportionality can be absorbed into the step size $\alpha$, which is otherwise arbitrary. The policy gradient theorem gives  an exact proportional expression to the gradient. all that is needed is some way of sampling whose expectation equals or approximates this expression. We can rewrite the proportional part of the formulate from  policy gradient theorem as \[ 
 \nabla J(\theta) \propto \sum_s \mu(s) \sum_a q_\pi(s,a) \nabla\pi (a\mid s, \theta) = \mathbb{E}_{\pi}[\sum_aq_{\pi}(s, a)\nabla \pi(a \mid, s, \theta) ]
 \]
@@ -80,7 +80,7 @@ We call this algorithm \textbf{REINFORCE}. Its update has an intuitive appeal, e
 
 As a stochastic gradient method, \textbf{REINFORCE} has good theoretical convergence properties. By construction, the expected update over and episode is in the same direction as the performance gradient. This assures an improvement in expected performance for sufficiently small $\alpha$ and converge to a local optimum  under stochastic approximation conditions for decreasing $\alpha$. 
 
-\subsection{REINFORCE with baseline}
+\section{REINFORCE with baseline}
 Recall that we have to use Monte Carlo methods to estimate the gradient \[ 
 \nabla_{\theta}v_{\pi_\theta}(s) \approx \frac{1}{m} \sum_{i = 1} ^ m R(\tau ^ {(i)}) \sum_{t = 0} ^ {T - 1} \nabla_{\theta} \log \pi_{\theta}(a_t ^ {(i)} \mid s_t ^ {(i)}) 
 \]
@@ -108,7 +108,7 @@ One natural choice for the baseline is an estimate of the state value $\hat{v}(S
       \centering    \includegraphics[width=1.0\textwidth]{Img12.png}  
 \end{figure}
 
-\subsection{Actor-Critic Methods}
+\section{Actor-Critic Methods}
 
 Although the REINFORCE with baseline method learns both policy and a state value function, we do not consider it to be an \textbf{actor-critic} method because its state value function is used only as a baseline, not as a critic. That is, it is not used for bootstrapping  (updating the value estimate for a state fro 
 the estimated value of subsequent state)s), but only as a baseline for states which are being updated. 
@@ -131,7 +131,7 @@ First consider one step actor critic methods. The main appeal of one step method
       \centering    \includegraphics[width=1.0\textwidth]{Img14.png}  
 \end{figure}
 
-\subsection{Policy Gradient for Continuing Problem}
+\section{Policy Gradient for Continuing Problem}
 For continuing problems without episode boundaries we need to define performance in terms of the average rate of reward per time step : \[ 
 J(\theta) = r(\pi) = \lim_{h \to \infty} \frac{1}{h}\sum_{t = 1} ^ h \mathbb{E}[R_t \mid A_{0 : t- 1}\sim \pi ] = \lim_{t\to \infty}\mathbb{E}[R_t \mid A_{0 : t - 1} \sim \pi]
 \]
@@ -175,7 +175,7 @@ Note that, \[
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{Img15.png}  
 \end{figure}
-\subsection{Policy Parameterization for Continuous Action}
+\section{Policy Parameterization for Continuous Action}
 Policy-based methods offer practical ways of dealing with large action spaces, even continuous spaces with an infinite number of actions. Instead of computing learned probabilities for each of the many actions, we instead learn the statistics of probability distribution. For example, the action set may be real numbers with actions chosen from a normal Gaussian distribution. 
 
 To produce policy parameterization, the policy can be defined as the normal probability density over a real-valued scalar action, with mean and standard deviation given by parametric function approximators that depend on the state. That is, \[

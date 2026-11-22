@@ -1,11 +1,11 @@
-\section{Neural Network For Sequences Data}
-\subsection{Introduction}
+\chapter{Neural Network For Sequences Data}
+\section{Introduction}
 In this chapter, we discuss various kinds of neural networks for sequences. We will consider the case where the input is a sequence, the output is a sequence, or both are sequences. Such models have many applications, such as machine translation, speech recognition, text classification, image captioning. 
 
-\subsection{Recurrent Neural Network (RNNs)} 
+\section{Recurrent Neural Network (RNNs)} 
 A recurrent neural network or RNN is a kind of network which maps from an input space of sequences to an output space of sequences in a stateful way. That is, the prediction of output $y_t$ depends not only on the input $x_t$, but also on the hidden state of the system $h_t$, which gets updated over time, as the sequence is processed. Such models can be used for sequence generation, and sequence translation.
 
-\subsubsection{Vec2Seq (sequence generation)}
+\subsection{Vec2Seq (sequence generation)}
 In this section, we discuss how to learn functions of the form $f_\theta : \mathbb{R} ^ D \to \mathbb{R} ^ {N_{\inf} C}$ where D is the size of the input vector, and the output is an arbitrary length sequence of vectors, each of size C. 
 
 The output sequence $y_{1:T}$ is generated one token at a time. At each step, we sample $\hat{y}_t$ from the hidden state $h_t$ of the model, and then feed it back into the model to get the new state $h_{t + 1}$ (which also depends on the input $x$. In this way the model defines a conditional generative model of the form $p(y_{1:T} | x)$ which captures the dependencies between the output tokens. 
@@ -38,7 +38,7 @@ where $W_{hh}$ are the hidden-to-hidden weights, $W_{xh}$ are the input-to-hidde
 
 When we generated from an RNN, we sample from $\hat{y}_t \approx p(y_t|h_t)$ and then feed in the sampled value into the hidden state, to deterministically compute $h_{t + 1} = f(h_t, \hat{y_t}, x)$  from which we sample $\hat{y}_{t + 1} \approx p(y_{t + 1} | h_{t + 1})$. Thus, the only stochasticity in the system comes from the noise in the observation (output model), which is fed back to the system in each step (However, there is a variant, known as \textbf{variational RNN}, that adds stochasticity to the dynamics of $h_t$ independent of the observation noise). 
 
-\subsubsection{Applications} 
+\subsection{Applications} 
 RNNs can be used to generate sequences unconditionally (by setting $x = \emptyset$) or conditionally on $x$. Unconditional sequence generation is often called \textbf{language modelling}; this refers to learning joint probability distributions over sequences of discrete tokens, i.e. models of the form $p(y_1, y_2, ..., y_T)$. 
 
 We can also make the generated sequence depends on some kind of input vector x. For example, for the task of \textbf{image captioning}, in this case, x is the embedding of the image computed by a CNN. 
@@ -50,7 +50,7 @@ We can also make the generated sequence depends on some kind of input vector x. 
 
 It is also possible to use RNNs to generate sequences of real-valued feature vectors, such as penm strokes for hand-written characters and hand-drawn shapes. This can also be useful for time series forecastring real-value sequences. 
 
-\subsubsection{Seq2Vec (sequence classification) } 
+\subsection{Seq2Vec (sequence classification) } 
 In this section, we assume we have a fixed length output vector $y$ we want to predict, given a variable length sequence as an input. Thus we want to learn about the function of the form $f_\theta : \mathbb{R} ^ {TD} \to \mathbb{R} ^ C$. We call this $seq2vec$ model. Which will focus on the case where the output is a class label $y \in {1, \dots, C}$. The simplest approach is to use the final state of the RNN as input to the classifier : \[
  p(y | x_{1:T}) = CategoricalDistribution(y | softmax(Wh_t))
 \] 
@@ -74,7 +74,7 @@ p(y|x_{1:T}) = CategoricalDistribution(y | softmax(W\bar{h}))
 \]
 where $\bar{h} = \frac{1}{T} \sum_{t = 1} ^T h_t$
 
-\subsection{Sequence To Sequence (Sequence Translation)} 
+\section{Sequence To Sequence (Sequence Translation)} 
 In this section, we consider the learning functions of the form $f_\theta : \mathbb{R} ^ {TD} \to \mathbb{R} ^ {T'C}$. We consider two cases : one in which is $T = T'$, so the input sequence and the output sequence are of the same length and another case is $T \ne T'$, in which two sequences are of different lengths. This is called \textbf{seq2seq} problem. 
 
 \begin{itemize}
@@ -106,7 +106,7 @@ In this section, we consider the learning functions of the form $f_\theta : \mat
     \end{figure}
 
 \end{itemize}
-\subsection{Teacher Forcing}
+\section{Teacher Forcing}
 When training a large language model, the likelihood of a sequence of words $w_1, w_2, ..., w_T$ is given as \[ 
   p(w_{1:T}) = \prod_{t = 1} ^ T p(w_t | w_{1:T-1}) 
 \]
@@ -118,7 +118,7 @@ A common solution to this is known as \textbf{schedule sampling}. This starts of
 
 Another solution is to use other kind of models where MLE training works better, such as 1d CNNs and transformers. 
 
-\subsection{Backpropagation Through Time}
+\section{Backpropagation Through Time}
 We can compute the maximum likelihood estimate of the parameters for an RNN by solving $\theta^{*} = argmax_{\theta}p(y_{1:T} | x_{1:T}, \theta)$, where we have assumed a single training sequence for notational simplicity. To compute the MLE, we have to compute the gradients of the loss with respect to the parameters. To do this, we can unroll the computation graph, as shown below, and then apply the backpropagation algorithm. This is called \textbf{Backpropagation Through Time (BPTT)} 
 
 \begin{figure}[h!]
@@ -173,7 +173,7 @@ Unfortunately, this takes $O(T)$ time to compute per step, hence overall the tim
 
 When using truncated BPTT, we can train the model with batches of short sequences, usually, created by extracting non-overlapping subsequences (windows) from the original sequence. If the previous sequence ends at time $t - 1$, and the current subsequence starts at time $t$, we can carry over the hidden state of RNN across batch updates during training. However, if the subsequences are not ordered, we need to reset the hidden state. 
 
-\subsection{Vanishing and Exploding Gradient} 
+\section{Vanishing and Exploding Gradient} 
 Unfortunately, the activations in RNN can decay or explode as we go forwards in time, since we multiply by the weight matrix $W_{hh}$ at each time step. Similarly, the gradients in an RNN can decay or explode when we go back in time, since we have to multiply the Jacobian at each time step. A simple heuristic is gradient clipping. More sophisticated methods attempt to control the spectral radius $\lambda$ of the forward mapping, $W_{hh}$m, as well as the backwards mapping, given by the Jacobian $J_{hh}$.
 
 The simplest way to control the spectral radius is to randomly initialize $W_{hh}$ in such a way that we can ensure that $\lambda \approx 1$ and then keep it fixed, that is we do not learn $W_{hh}$. In this case, only the output $W_{ho}$ needed to be learned, resulting in a convex optimization problem. This is called an \textbf{echo state network}. A closely related approach, known as a \textbf{liquid state machine} uses binary-valued neurons instead of real-valued neurons. A generic term for both ENSs and LSMs is \textbf{reservoir computing}. Another approach to this problem is to use constrained optimization to ensure that the matrix $W_{hh}$ remains orthogonal. 
@@ -181,10 +181,10 @@ The simplest way to control the spectral radius is to randomly initialize $W_{hh
 Another alternative to explicitly controlling the spectral radius is to modify the RNN architecture itself, to use additive rather than multiplicative update to the hidden states. This significantly improves training stability. 
 
 
-\subsection{Gating and long term memory} 
+\section{Gating and long term memory} 
 RNNs with enough hidden units can in principle remember inputs from long in the past. However, in practice, "vanilla" RNNs fail to do this because of the vanishing gradient problem. In this section, we give solution to this in which we update the hidden state in an additive way, similar to ResNet. 
 
-\subsubsection{Gated Recurrent Unit (GRU)} 
+\subsection{Gated Recurrent Unit (GRU)} 
 In this part, we discuss models which use \textbf{gated recurrent unit (GRU)}. The key idea is to learn when to update the hidden state, by using a gating unit. This can be used to selectively remember the important pieces of information when they are first seen. The model can also learn when to reset the hidden state, and thus forget things that are no longer useful. 
 
 To explain the model in detail, we represent it in two steps. We assume that $X_t$ is a $N\times D$ matrix, where $N$ is the batch size and $D$ is the vocabulary size. Similarly, $H_t$ is a $N\times H$ matrix where $H$ is the number of hidden units at time t.
@@ -212,7 +212,7 @@ When $Z_{td}  = 1$, we pass $H_{t - 1, d}$ through unchanged and ignore $X_t$. T
       \includegraphics[width=1.25\textwidth]{Example40.png}    
 \end{figure}
 
-\subsubsection{Long Short Term Memory (LSTM)}
+\subsection{Long Short Term Memory (LSTM)}
 In this section, we discuss about \textbf{Long Short Term Memory (LSTM)}, which is a more sophisticated version of GRU. LSTMs are explicitly designed to avoid the long-term dependency problem. Remembering information for long periods of time is practically their default behavior. LSTMs also have the chain like structure, but the repeating module has a different structure. Instead of having a single neural network layer, there are four, interacting in a very special way. 
 
 \begin{figure}[h!]
@@ -283,7 +283,7 @@ The \textbf{Hidden State} $H_t$ is computed by \[
 Note that $H_t$ is used as the output of the unit as well as the hidden state for the next time step. This lets the model remember what it has just output, it acts as a short-term memory. While the cell states, $C_t$, act as a long-term memory. 
 
 
-\subsection{Beam Search}
+\section{Beam Search}
 The simplest way to generate from and RNN is to use greedy decoding, in which we compute, $\hat{y}_t = argmax_yp(y_t = y |\hat{y}_{1:t}, x)$ at each step. We can repeat this process until we generate the end of sequence token. Unfortunately, greedy encoding will not generate the MAP sequence, which is defined by $y_{1:T}^* = argmax_{y_{1:T}}p(y_{1:T} | x)$. The reason is that the locally optimal symbol at step t might not be on the globally optimal path. 
 
 For Hidden Markov Models, we can use dynamic programming technique (the algorithm is called \textbf{Viterbi Decoding}) which compute the global optimal sequence in $O(TV ^2)$ where $V$ is the number of words in the vocabulary. But for RNN, computing the global optimum takes $O(V ^T)$. since the hidden state is not a sufficient statistic for data. 
@@ -297,10 +297,10 @@ It is also possible to extend the algorithm to sample the top K sequences withou
       \includegraphics[width=1.0\textwidth]{Example47.png}    
 \end{figure}
 
-\subsection{1d CNNs} 
+\section{1d CNNs} 
 Convolutional Neural Networks compute a function of some local neighborhood for each input using tied weight, and return an output. They usually used for 2d inputs, but can also be applied in the 1d case, as we discussed below. They are an interesting alternative to RNNs that are much easier to train, because they do not have to maintain long hidden states. 
 
-\subsubsection{1d CNNs for sequence classification} 
+\subsection{1d CNNs for sequence classification} 
 In this part, we discuss the use of 1d CNNs for learning a mapping from variable-length sequences to a fixed length output, i.e. a function of the form $f_\theta : \mathbb{R} ^ {DT} \to \mathbb{R} ^ C$ where $T$ is the length of the input, $D$ is the number of features per input and $C$ is the size of the output vector (e.g. class logits). 
 
 A basic 1d convolution operation applied to a 1d sequence. Typically the input sequence will have $D > 1$ input channels (feature dimensions). In this case, we can convolve each channel separately and add up the result, using a different 1d filter (kernel) for each input channel to get $z_i = \sum_d x ^T_{i - k : i + k, d}w_d$, where k is the size of 1d receptive field, and $w_d$ is the filter for input channel d. This produces a 1d vector $z \in \mathbb{R} ^ T$ encoding the input (ignoring boundary effects). We can create a vecetor representation for each location using a different weight vector for each output channel c to get $z_{ic} = \sum_dx^T_{i - k : i + k, d} w_{d, c}$. This implements a mapping from $TD$ to $TC$. TO reduce this to a fixed size vector, $z \in \mathbb{R} ^ C$, we can use max-pooling over time to get $z_c = max_iz_{ic}$. We can then pass the result into a softmax layer. 
@@ -310,7 +310,7 @@ A basic 1d convolution operation applied to a 1d sequence. Typically the input s
       \includegraphics[width=1.25\textwidth]{Example48.png}  
 \end{figure}
 
-\subsubsection{Causal 1d CNNs for sequence generation}
+\subsection{Causal 1d CNNs for sequence generation}
 To use 1d CNNs in a generative setting, we must convert them to a \textbf{causal CNN}, in which each output variable depends on previously generated variables. (This is also called the \textbf{Convolutional Markov Model}). In particular, we define the model as follows : \[
  p(y) = \prod_{t = 1}^T p(y_t | y_{1 : t - 1}) = \prod_{t = 1} ^ T CategorialDistribution(y_t | softmax(\varphi(\sum_{\tau = 1} ^ {t - k} w^T y_{\tau : \tau + k})))
 \]
@@ -327,14 +327,14 @@ In wavenet, the conditioning information $x$ is a set of linguistic features der
 \end{figure}
 
 
-\subsection{Attention}
+\section{Attention}
 In all of the neural networks that we have considered so far, the hidden activations are a linear combination of the input activations, followed by a non-linearity : $Z = \varphi(XW)$ where $X \in \mathbb{R}^{m \times v}$ are the hidden feature vectors and $W \in \mathbb{R}^{v \times v'}$ are a fixed set of weights that are learned on a training set to produce $Z\in \mathbb{R} ^ {m \times v'}$ outputs. 
 
 However, we can imagine a more flexible model in which the weights depend on the inputs, i.e., $Z = \varphi(X W(X))$. This kind of \textbf{multiplicative interaction} is called \textbf{attention}. More generally, we can write $Z = \varphi(VW(Q,K))$, where $Q \in \mathbb{R} ^ {m \times q}$ are a set of \textbf{queries} (derived from \textbf{X}) used to describe what each input is \textbf{looking for}, $K \in \mathbb{R} ^ {m \times q}$ are the set of keys (derived from $X$) used to describe what each input vector contains, and $V \in \mathbb{R} ^ {m \times v}$ used to describe how each input should be transmitted to the output (We usually compute these quantities using linear projection of the input, $Q = W_qX, K = W_kX$ and $V = W_vX$.
 
 When using attention to compute output $z_j$, we use its corresponding query $q_j$ and compare it to key $k_i$ to get similarity score, $0 \le \alpha_{ij} \le 1$ where $\sum_{i}\alpha_{ij} = 1$. For example, suppose $V = X$, and query $q_j$ equally matches keys 1 and 2, so $\alpha_{1j} = \alpha_{2j} = 0.5$, we then have $z_j = 0.5x_1 + 0.5 x_2$. Thus the outputs become a dynamic weighted combination of the inputs, rather than a fixed weighted combination. And rather than learning a weight matrix, we learn the projection matrices $W_q, W_k, W_v$. 
 
-\subsubsection{Attention as soft dictionary lookup}
+\subsection{Attention as soft dictionary lookup}
 
 We will focus on the case of a single output vector, with corresponding query vector $q$. We can think of attention as a dictionary lookup, in which we compare the query $q$ to each key $k_i$, and then retrive the corresponding value $v_i$. To make this look up operation differentiable, instead of retrieving a single value $v_i$, we compute a \textbf{convex combination} of these values, as follows : \[
  Attn(q, (k1, v1), \dots, (k_m,v_m)) = Attn(q, (k_{1:m}, v_{1:m})) = \sum_{i = 1} ^ m \alpha_i(q, k_{1 : m}) v_i \in \mathbb{R}^ v
@@ -352,7 +352,7 @@ In some cases, we want to restrict attention to a subset of the dictionary, corr
       \includegraphics[width=1.25\textwidth]{Example50.png}  
 \end{figure}
 
-\subsubsection{Kernel Regression as Non-parametric Attention} 
+\subsection{Kernel Regression as Non-parametric Attention} 
 
 We can interpret attention in terms of kernel regression, which is a non parametric model. In brief, this is a model where the predicted output at every query point $x$ is a weighted combination of all target labels $y_i$, where the weights depend on the similarity of query point $x$ to each training point $x_i :$
 \[
@@ -374,7 +374,7 @@ Plugging this into the above equation, we get \[
 We can interpret this as a form of non-parametric attention, where the queries are the test points $x$, the keys are the training inputs $x_i$ and the values are the training labels $y_i$. The size of the diagonal band and hence the sparsity of the attention mechanism, depends on the parameter $\beta$. If we increase $\beta$, correspond to reducing the kernel bandwidth, the band will get narrower, but the model will start to overfit. 
 
 
-\subsubsection{Parametric Attention} 
+\subsection{Parametric Attention} 
 In the previous section, we defined the attention score in terms of Gaussian Kernel, comparing test points with each of the values in the training set. However, non-parametric methods do not scale well to large training set or high dimensional inputs. We will therefore turn our attention (no pun intended) to parametric models, where we have a fixed set of keys and values, and where we compare queries and keys in a learned embedding space. 
 
 There are several ways to do this. In the general case, the query $q \in \mathbb{R}^ q$ and the key $k \in \mathbb{R} ^ k$ may have different size. To compare, them we can map them to a common embedding space of size h by multiplying $W_qq$ and $W_k k$, where $W_q \in \mathbb{R} ^ {h \times q}$ and $W_k \in \mathbb{R} ^ {h \times k}$. We can then pass these into an MLP to get the following \textbf{additive attention} scoring function : \[
@@ -388,7 +388,7 @@ In practice, we usually deal with mini-batches of n vectors at a time. Let the c
 \]
 where the softmax function is applied row-wise. 
 
-\subsubsection{Seq2Seq with attention}
+\subsection{Seq2Seq with attention}
 Recall the seq2seq model that uses an RNN decoder of the form $h_t^d = f_d(h_{t - 1} ^ d, y_{t - 1}, c)$ where $c$ is a fixed-length context vector, representing the encoding of the input $x_{1:T}$. Usually, we set $c = h_T^e$, which is the final state of the encoder RNN (or we use a bidirectional RNN with average pooling). However, for tasks such as machine translation, this can result in poor performance, since the output does not have access to input words themselves. We can avoid this bottleneck by allowing the output words to directly look at the input words. Note also that the word order is not always preserved across language since different language may have different grammar structures, so we need to infer the \textbf{alignment} between source and target.
 
 We can solve this problem by using \textbf{(soft) attention}. In particular, we replace the fixed context vector $c$ in the decoder with a dynamic context vector $c_t$, computed as follows : \[
@@ -405,10 +405,10 @@ $h_{t - 1} ^ d$, to create $h_t ^ d$.
 
 We can train this model in the usual way on sentence pairs, and then use it to perform machine translation. We can also visualize the attention weights computed at each step of decoding, to get an idea of which parts of the input the model thinks are the most relevant for generating the corresponding output. 
 
-\subsection{Seq2Vec with attention (text pair classification)}
+\section{Seq2Vec with attention (text pair classification)}
 We can also use attention with sequence classifier. For example, we can apply an RNN classifiers to the problem of predicting if a parent will die or not. The input is a set of electronic health records, which is a time series containing structured data, as well as unstructured text (clinical notes). Attention can be useful for identifying relevant parts of the input.
 
-\subsection{Seq+Seq2Vec with attention (text pair classification)}
+\section{Seq+Seq2Vec with attention (text pair classification)}
 Suppose we see the sentence "A person on a horse jumps over a log" (call this the \textbf{premise}) and then we later read "A person is outdoors on a horse" (call this the \textbf{hypothesis}). We may reasonably say that the \textbf{premises} entails the \textbf{hypothesis} is more likely given the premise. Now suppose that the premise "A person is at a dinner ordering omelette". In this case, we would say that the premise \textbf{contradicts} the hypothesis. Finally, suppose that the hypothesis is "A person training his horse for a competition". In this case, we see that the relationship between hypothesis and premise are neutral, since the hypothesis may not follow the premise. This task is also called \textbf{textual alignment} or \textbf{natural language inference}.
 
 Let $A = (a_1, a_2, ..., a_m)$ be the premise and $B = (b_1, b_2, ..., b_n)$ be the hypothesis, where $a_i, b_j \in \mathbb{R} ^ E$ are the embedding vectors for the words. The model that classifying this task would have 3 steps. First, for each word in the premise, $a_i$, attends to each word in the hypothesis, $b_j$, to compute the attention weights \[
@@ -442,7 +442,7 @@ At the end, we classify the output using another MLP $h : \mathbb{R} ^ {2H} \to 
   \hat{y} = h([v_A, v_B]) 
 \]
 
-\subsection{Soft vs hard attention}
+\section{Soft vs hard attention}
 If we force the attention heatmap to be sparse, so that each output can only attend to one input location instead of a weighted combination of all of them, the method is called \textbf{hard attention} . Unfortunately, hard attention results in a non-differentiable training objective, and requires methods such as reinforcement learning to fit the model. 
 
 \begin{figure}[h!]

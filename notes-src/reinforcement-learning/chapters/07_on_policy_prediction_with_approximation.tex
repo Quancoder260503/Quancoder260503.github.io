@@ -1,18 +1,18 @@
-\section{On Policy Prediction with Approximation}
+\chapter{On Policy Prediction with Approximation}
 In this part, we begin our study of function approximation in reinforcement learning by considering its use in estimating the state value function on policy data, that is, in approximating $v_{\pi}$ from experience generated using a known policy $\pi$. The novelty in this chapter is that the approximate value function is represented not as a table but as a parameterized functional form with weight vector $\mathbf{w} \in \mathbb{R} ^ d$. We will write $\hat{v}(s, \mathbf{w}) \approx v_{\pi}(s)$ for the approximate value of state $s$ given weight vector $\mathbf{w}$. For example, $\hat{v}$ might be a linear function in features of the state, with $\mathbf{w}$ being the vector of feature weights. More generally, $\hat{v}$ might be the function computed by a multilayer artificial neural network, with $\mathbf{w}$ being the set of parameters of the neural networks. Extending reinforcement learning to function approximation also makes it applicable to partially observer problems, in which the full state is not available to the agent. If the parameterized function form for  $\hat{v}$ does not allow the estimated value to depend on certain aspects of the state, then it is just as if those aspects are unobservable. 
 
-\subsection{Value Function Approximation}
+\section{Value Function Approximation}
 All of the prediction methods covered so far have been described as updates to an estimated value function that shift its value at particular states toward a backed up value or update target, for that state. Let us refer to an individual update by the notation $s\to u$, where $s$ is the state updated and $u$ is the update target that $s'$ estimated value is shifted toward. For example, the Monte Carlo update for value prediction is $S_t \to G_t$, the $TD(0)$ update is $S_t \to R_{t + 1} + \gamma \hat{v}(S_{t + 1}, \mathbf{w}_t) $. In the DP, policy-evaluation update, $s \to \mathbb{E}_{\pi}[R_{t + 1} + \gamma\hat{v}(S_{t + 1}, \mathbf{w}) \mid S_t = s ]$, an arbitrary state $s$ is updated, whereas in the other cases the state encountered in actual experience, $S_t$, is updated. 
 
 It is natural to interpret each update as specifying an example of the desired input output behavior of the value function. In the sense, the update $s\to u$ means that the estimated value for state $s$ should be more like the update target $u$. Up to this point, the actual update is pretty trivial, the table entry for $s'$s estimated value has simply been shifted a fraction of the way toward $u$ and the estimated value for all other states were left unchanged. Now, we permit arbitrarily complex and sophisticated methods to implement the update, and updating at $s$ generalizes so that the estimated values of many other states are changed as well. Machine learning methods that learn to mimic input-output examples in this way are called supervised learning methods and when output are numbers, the process is often called number approximation. Function approximation methods expect to receive examples of the desired input-output behavior of the function they are trying to approximate. We use these methods for value prediction simply by passing to them the $s\to g$ of each update as a training example. We then interpret the approximate function they produce as an estimated value function. 
 
-\subsection{The Prediction Objective}
+\section{The Prediction Objective}
 In the tabular case, a continuous measure of prediction quality was not necessary because the learned value function could come to equal the true value function exactly. Moreover, the learned values at each state were decoupled, an update at one state affected no other. But with genuine approximation, an update at one state might affects many others, and it is not possible to get the values of all states exactly correct. By assumption, we have far more states than weights, so making one state's estimate more accurate invariably means making other less accurate. We are obligated then to say which states we care most about. We must specify a state distribution $\mu(s) \ge 0$, $\sum_s \mu(s) = 1$, representing how much we care about the error in each state $s$. By the error in a state $s$, we mean the square difference between the approximate value $\hat{v}(s, \mathbf{w})$ and the true value $v_{\pi}(s)$. Weighting this over the state space by $\mu$, we obtain a natural objective function, the Mean Square Value Error, denoted by $\text{VE}$: \[ 
 \text{VE} (\mathbf{w}) = \sum_{s\in \mathcal{S}} \mu(s)[v_{\pi}(s) -  \hat{v}(s, \mathbf{w})] ^ 2 
 \]
 The root of this measure, the root of $\text{VE}$, gives a rough measure of how much the approximate values differ from the true values and is often used in plots. Often $\mu(s)$ is chosen to be the fraction of time spent in $s$. Under on policy training is called the \textbf{on policy distribution}, we focus entirely on this case in this chapter. In continuing tasks, the on policy distribution is the stationary distribution under $\pi$. 
 
-\subsubsection{The on-policy distribution in episodic tasks} 
+\subsection{The on-policy distribution in episodic tasks} 
 In an episodic task, the on-policy distribution is a little different in that it depends on how the initial states of episodes are chosen.
 Let $h(s)$ denote the probability that an episode begins in each state $s$, and let $\eta(s)$ denote the number of time steps spent, on average, in state $s$ in a single episode. Time spent in a state $s$ if episodes start in $s$, or if transitions are made into $s$ from a preceding state $\bar{s}$ in which time spent is \[
 \eta(s) = h(s) + \sum_{\bar{s}}\eta(\bar{s}) \{\sum_a \pi(a \mid \bar{s})p(s \mid \bar{s}, a)\}  
@@ -25,7 +25,7 @@ for all $s\in\mathcal{S}$
 The two cases, continuing and episodic, behave similarly, but with approximation they must be treated separately. 
 
 
-\subsection{Stochastic Gradient and Semi Gradient}
+\section{Stochastic Gradient and Semi Gradient}
 We now develop in detail one class of learning methods for function approximation in value prediction, those based on stochastic gradient descent. SGD methods are among the most widely used of all function approximation methods and particularly well suited to online reinforcement learning. 
 
 In gradient-descent methods, the weight vector is ac column vector with a fixed number of real valued components, $\mathbf{w} = (w_1, w_2, ..., w_d) ^ T$ and the approximate value function $\hat{v}(s, \mathbf{w})$ is a differentiable function of $\mathbf{w}$ for all $s\in \mathcal{S}$. We will be updating $\mathbf{w}$ at each of a series of discrete time steps, $t = 0,1,2,3,...$, so we will need a notation $\mathbf{w}_t$ for the weight vector at each step. For now, let assume that on each step, we observe a new example, $S_t \to v_{\pi}(S_t)$ consisting of (possibly randomly selected) state $S_t$ and its true value under the policy. Even though we are given the exact, correct values, $v_\pi(S_t)$ for each $S_t$, there is still a difficult problem because our function approximators have limited resources and thus limited resolution. In general, there exist no $\mathbf{w}$ that gets all the states or even all examples, exactly correct. In addition , we  must generalize to all the other states that have not appeared in examples. 
@@ -57,7 +57,7 @@ Although semi gradient (boot strapping) methods do not converge as robustly as g
 
 State aggregation is a simple form of generalizing function approximation in which states are grouped together, with one estimated value for each group. The value of a state is estimated as its group components, and when the state is updated, the component alone is updated. 
 
-\subsection{Linear Methods}
+\section{Linear Methods}
 One of the most important special cases of function approximation is that in which the approximate function, $\hat{v}(., \mathbf{w})$ is a linear function of the weight vector $\mathbf{w}$. Corresponding to every state $s$, there is a real valued vector $\mathbf{x}(s) = (x_1(s), x_2(s), \cdots, x_d(s)) ^ T$, with the same number of components as $\mathbf{w}$. Linear methods approximate state-value function by the inner product between $\mathbf{w}$ and $\mathbf{x}(s)$ : \[ 
  \hat{v}(s, \mathbf{w}) = \mathbf{w} ^ T \mathbf{x}(s) = \sum_{i = 1} ^ d w_i x_i(s) 
 \]
@@ -120,7 +120,7 @@ For a key matrix of this type, positive definiteness is assured if all of its co
 \]
 It is trivial that all components of this vector are positive. Hence, the key matrix and its $\mathbf{A}$ matrix are positive definite, and on-policy $\text{TD}(0)$ is stable. 
 
-\subsection{Least Squares TD}
+\section{Least Squares TD}
 All the methods we have discussed so far in this chapter have required computation per time step proportional to the number of parameters. With more computation, however, one can do better. In this section, we  present a method for linear function approximation that is arguably the best that can be done for this case. 
 As we established in  the previous section with linear function approximation converges asymptotically to the TD fixed point : \[ 
  \mathbf{w}_{\text{TD}} = \mathbf{A} ^ {-1} \mathbf{b}

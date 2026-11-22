@@ -1,4 +1,4 @@
-\section{Classifier-free guidance}
+\chapter{Classifier-free guidance}
 \label{sec:cfg}
 
 This section follows \cite{ho2022}, which obtains the effect of classifier guidance without training a
@@ -6,7 +6,7 @@ separate classifier for $\nabla\log p(c\mid x)$. Notation: $z_\lambda$ is the no
 $\sigma_\lambda$ its noise standard deviation, $c$ the condition, and the noise prediction is related to the
 score by $\epsilon_\theta(z_\lambda,c)\approx-\sigma_\lambda\nabla_{z_\lambda}\log p(z_\lambda\mid c)$ (\cref{prop:scoreparam}).
 
-\subsection{Classifier guidance revisited}
+\section{Classifier guidance revisited}
 
 \begin{definition}
 With guidance strength $w\ge0$ and an auxiliary classifier $p_\theta(c\mid z_\lambda)$,
@@ -23,7 +23,7 @@ Using $\tilde\epsilon_\theta$ in place of $\epsilon_\theta$ when sampling theref
 This steers samples towards the given class, but training an extra classifier on noisy inputs adds
 considerable overhead.
 
-\subsection{Classifier-free guidance}
+\section{Classifier-free guidance}
 
 \begin{definition}[Joint training and guided noise prediction]
 A single network $\epsilon_\theta(z_\lambda,c)$ parameterises both the conditional model and the unconditional

@@ -1,7 +1,7 @@
-\section{Normalizing Flows}
+\chapter{Normalizing Flows}
 In this chapter, we talk about \textbf{normalizing flow}, a class of flexible density models that can be easily sampled from and whose exact likelihood function is efficient to compute. Such models can be used for many tasks, such as density modeling, inference and generative modeling.
 
-\subsection{Preliminaries}
+\section{Preliminaries}
 Normalizing flows create complex probability distribution $p(\mathbf{x})$ by passing some random variables $\mathbf{u} \in \mathbb{R} ^ D$ drawn from a simple base distribution $p(\mathbf{u})$ through a nonlinear but invertible transformation $f : \mathbb{R} ^ D \to \mathbb{R} ^ D$.  That is, $p(\mathbf{x})$ is defined by the following process : \[ 
  \mathbf{x} = f(\mathbf{u}) \quad \text{where } \quad \mathbf{u} \sim p(\mathbf{u}) 
 \]
@@ -19,7 +19,7 @@ One might wonder how flexible are the densities $p(\mathbf{x})$ obtained by tran
 
 We note that an invertible transformation is also known as a \textbf{bijection}. A bijection that is differentiable and has a differentiable inverse is known as \textbf{diffeomorphism}. The transformation $\mathbf{f}$ of a flow model is a diffeomorphism. The density $p_x(\mathbf{x})$ of a flow model is also known as the \textbf{push forward} of the base distribution $p_u(\mathbf{u})$ through the transformation $f$, denoted as $p_x = f * p_u$. The term flow in mathematics refers to any family of diffeomorphisms $f_t$ indexed by a real number $t$ such that $t = 0$ indexes the identity function, and $t_1 +t _2$ indexes $f_{t_2} \odot f_{t_1}$. In machine learning, we can use the term flow by analogy of the above meaning, to highlight the fact that we can create flexible invertible transformations by composing the simpler ones, in this case, the index $t$ is analogous to the number $i$ of transformations in $f_{i} \odot f_{i -1} \odot \cdots \odot f_1$. 
 
-\subsection{Normalizing Flow Model Training}
+\section{Normalizing Flow Model Training}
 There are two common applications of normalizing flows. The first one is the density approximation of observed data, which is achieved by fitting $p_{\theta}(\mathbf{x})$ to the data and using it as an estimate of the data density, potentially by generating new data from $p_{\theta}(\mathbf{x})$. The second one is variational inference, which involves sampling from and evaluating a variational posterior $q_{\theta}(\mathbf{z} \mid \mathbf{x}) $ parameterized by a flow model. 
 
 \paragraph{Density Estimation} requires maximizing the likelihood function $p_x(\mathbf{x}) $,  this requires that we can efficiently evaluate the inverse flow $\mathbf{u} = f ^ {-1}(\mathbf{x})$ and its Jacobian $J(f ^ {-1})(\mathbf{x}) $ for any given $\mathbf{x}$. After optimizing the model, we can optionally use it to generate data, though it would require the forward mapping $f$ to be tractable. 

@@ -1,9 +1,9 @@
-\section{Transformers}
+\chapter{Transformers}
 The \textbf{transformer} model is a \textbf{seq2seq} model which uses attentions in the encoder as well as the decoder, thus eliminating the need of \textbf{RNN}. Transformers have been used for many (conditional) sequence generation tasks, such as machine translation, constituency parsing, music generation, protein sequence generation, image generation (treating image as a a rasterized 1d sequence), etc. 
 
 The transformer is a rather complex model that uses several new kinds of building blocks or layers. We introduce these new blocks below, and then discuss how to put them all together. 
 
-\subsubsection{Self Attention} 
+\subsection{Self Attention} 
 We experiment how the decoder of the RNN could use attention to the input sequence in order to capture the contextual embeddings of each input. However, rather than the decoder attending to the encoder, we can modify the model so that the encoder attends to itself. That is called \textbf{self-attention}. 
 
 In more detail, given a sequence of input tokens $x_1, x_2, ...,x_n$ where $x_i \in \mathbb{R} ^ d$, self-attention can generate a sequence of outputs of the same size using : \[
@@ -20,7 +20,7 @@ In addition to improve speed, self-attention can give improved representations o
       \includegraphics[width=1.3\textwidth]{Example53.png}  
 \end{figure}
 
-\subsubsection{Multi-headed attention}
+\subsection{Multi-headed attention}
 If we think of an attention matrix as like a kernel matrix, it is natural to want to use multiple attention matrices, to capture different notions of similarity. this is the basic idea behind the \textbf{multi-headed attention} (MHA). In more detail, given a query $q\in \mathbb{R} ^ {d_q}$, keys $k_j \in \mathbb{R} ^ {d_k}$, and values $v_j \in \mathbb{R} ^ {d_v}$, we define the i'th attention to be \[
  h_i = Attn(W_i^{(q)}q, ({W_i^{(k)}k_j, W_i ^ {(v)}v_j})) \in \mathbb{R} ^ {p_v}
 \]
@@ -31,7 +31,7 @@ where $W_i ^ {(q)} \in \mathbb{R} ^ {p_q \times d_q}$, $W_i ^ {(k)} \in \mathbb{
 If we set, $p_qh=p_kh = p_v h = p_o$, we can compute all the outputs heads in parallel. 
 
 
-\subsubsection{Positional Encoding} 
+\subsection{Positional Encoding} 
 The performance of "vanilla" self-attention can be low, since attention is permutation invariant(doesn't take into account the order of appearance of the word in the sequence) , and hence ignores the input word ordering. To overcome this, we can concatenate the word embeddings with a \textbf{positional embedding}, so that the model knows what order the words occur in. 
 
 One way to incorporate positional information is to represent each position by its index.
@@ -68,7 +68,7 @@ The advantage of this representation is two-fold. First, int can be computed for
 So if $\phi$ is small, then $p_{t + \phi} \approx p_t.$ This provides a useful inductive bias. Once we have computed the positional embeddings $P$, we need to combine them with the original word embeddings $X$ using the followings : \[
 POS(Embed(X)) = X +P
 \]. 
-\subsubsection{Putting it all together}
+\subsection{Putting it all together}
 A transformer is a seq2seq model that uses self-attention for the encoder and the decoder rather than an RNN. The encoder uses a series of encoder blocks, each of which uses multi-headed attention, residual connections, feedforward layers, and layer normalization. More precisely, the encoder block can be defined as follow : 
 \begin{lstlisting}[language=Python]
 def EncoderBlock(X):
@@ -112,11 +112,11 @@ During training time, all the inputs $Y$ to the decoder are known in advance, si
       \includegraphics[width=1.25\textwidth]{Example54.png}  
 \end{figure}
 
-\subsubsection{Comparing Transformers, CNNs, RNNs} 
+\subsection{Comparing Transformers, CNNs, RNNs} 
 
-\subsubsection{Transformers For Image}
-\subsubsection{Other Transformer Variants}
+\subsection{Transformers For Image}
+\subsection{Other Transformer Variants}
 
-\subsection{Effective Transformer}
+\section{Effective Transformer}
 
 

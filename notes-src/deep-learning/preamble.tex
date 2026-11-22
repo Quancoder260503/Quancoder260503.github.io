@@ -1,0 +1,43 @@
+% ==================================================================
+% Preamble for deep-learning. Same layout as the statml notes:
+% main.tex (title, parts, \input lines), chapters/, figures/, code/.
+% ==================================================================
+\usepackage{float}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsfonts} % For \mathbb
+\usepackage{algorithm}
+\usepackage{amsmath}
+\usepackage{algpseudocode}
+\usepackage{listings} % For code listings
+
+% ------------------------------------------------------------------
+% Added to match the statml layout (nothing above this line changed)
+% ------------------------------------------------------------------
+\graphicspath{{figures/}}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,showstringspaces=false}
+\usepackage{amsthm}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+% Include a figure if the file exists, otherwise print a placeholder box.
+\providecommand{\maybefigure}[2]{%
+  \IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}%
+  {\fbox{\parbox{0.8\textwidth}{\centering\small Figure file \texttt{figures/#1} not found.}}}}
+
+% A visible box for sections that are planned but not yet written.
+\providecommand{\planned}[1]{%
+  \par\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\small\textit{Planned section.} #1}}\par}
+
+% \viz{Name} places an interactive visualisation on the website; LaTeX ignores it.
+\providecommand{\viz}[1]{}

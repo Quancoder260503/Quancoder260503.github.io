@@ -1,12 +1,12 @@
-\section{Lecture 7  : POMDP Solving (Continue)}
-\subsection{Point based POMDP Solver}
+\chapter{Lecture 7  : POMDP Solving (Continue)}
+\section{Point based POMDP Solver}
 The idea of \textbf{point based value iteration} is to sample a set of points from the belief space, each belief is associated with a single vector $\alpha$-vector, for this approach we need to assume that for PBVI and almost any sampling-based POMDP method, assumes the initial belief $b_0$ is known and we only want to find the best policy from the set of beliefs reachable from $b_0$, the state space is assumed to be discrete and finite. 
 
 Therefore, the number of $\alpha$-vector is limited to the number of samples. In other words, PBVI represents the policy over continuous space using a discrete set of $\alpha$-vectors.
 
 To sample a beliefs (yet sample a distributions, not from it), we first sample an action and an observation, sampling beliefs is now equivalent to expanding a belief tree rooted at $b_0$.  The problem is that we do not exactly know the optimal policy, so we  can use simple machine learning approach to predict the value function of a newly sampled belief, $\hat{V} ^*(b)$,  if the predicted value $\hat{V}^*(b)$ is likely to improve the accuracy for the estimation of $\hat{V}^*(b_0)$, expand $b$. To expand $b$, we maintain upper and lower bound of $V^*(b)$. Select and action to expand $b$ based on the upper bound. Select an observation based on the gap between upper bounds and lower bounds.
 
-\subsection{Online POMDP Solvers/Planners}
+\section{Online POMDP Solvers/Planners}
 Every step,  prior to execution, compute the next best action. During  policy computation, simulate outcomes of actions and observations.  Generally, we can use simulator/generative model. For online POMDP solvers/planners, often use sampling, but generally, samples history,  which is called episode, an \textbf{episode} is a sequence of state-action observation. 
 To represent  the policy, the most common representation is \textbf{Belief Tree} where each nodes represent belief, root represents current beliefs, a node $b'$ is a child of node $b$ whenever there's an action observation pair  such that after performing the action and perceiving the observation , $b$ evolves to $b'$. We can apply \textbf{Monte Carlo Tree Search} method on belief  tree, with sampling performed per episode, we sample a state, then select the best action (based on Q-value, which is a function $Q$ depends on belief state and action and the function $N$ which represents the number of times this pair is visited in the algorithm (for multi-armed bandit), each node would be associated with a value function ($V ^ *(b)$), sample next state and the observation sequentially. Recall Monte Carlo Tree Search methods involves 4 main components : \begin{itemize}
     \item Selection : choose the best path. 

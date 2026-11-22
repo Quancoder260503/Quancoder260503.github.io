@@ -1,10 +1,10 @@
-\section{A connection between score matching and denoising auto-encoders}
+\chapter{A connection between score matching and denoising auto-encoders}
 \label{sec:vincent}
 
 This section follows \cite{vincent2011}, which links score matching for non-normalised continuous
 density models to the training of denoising auto-encoders.
 
-\subsection{Denoising auto-encoders}
+\section{Denoising auto-encoders}
 
 Denoising auto-encoders (DAEs) are trained not to reconstruct their input but to denoise an
 artificially corrupted version of it. An over-complete ordinary auto-encoder can learn the useless
@@ -23,7 +23,7 @@ Let $x\in\R^d$, $W\in\R^{d_h\times d}$, $b\in\R^{d_h}$, $c\in\R^d$, $\theta=\{W,
 \end{enumerate}
 \end{definition}
 
-\subsection{Score matching}
+\section{Score matching}
 
 \begin{definition}[Explicit score matching, ESM]
 For a model $p(x;\theta)=\exp(-E(x;\theta))/Z(\theta)$ with energy $E$, let $\psi(x;\theta)=\nabla_x\log p(x;\theta)=-\nabla_xE(x;\theta)$
@@ -56,9 +56,9 @@ J_{\mathrm{ISMreg}}(\theta)=J_{\mathrm{ISM}}(\theta)+\lambda\,\frac1n\sum_{t=1}^
 \]
 \end{remark}
 
-\subsection{Linking score matching to the denoising auto-encoder objective}
+\section{Linking score matching to the denoising auto-encoder objective}
 
-\subsubsection{Matching the score of a non-parametric estimator}
+\subsection{Matching the score of a non-parametric estimator}
 
 \begin{definition}[Parzen target]
 The Gaussian kernel (Parzen window) density estimate is
@@ -75,7 +75,7 @@ $J_{\mathrm{ESM},q_\sigma}=J_{\mathrm{ISM},q_\sigma}+C$. The equivalence breaks 
 then converges to a sum of Dirac masses.
 \end{remark}
 
-\subsubsection{Denoising score matching}
+\subsection{Denoising score matching}
 
 \begin{definition}[DSM]
 For the joint density $q_\sigma(x,\tilde x)=q_\sigma(\tilde x\mid x)q_0(x)$,

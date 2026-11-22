@@ -1,4 +1,4 @@
-\section{Lecture 9, 10, 11 : Reinforcement Learning} 
+\chapter{Lecture 9, 10, 11 : Reinforcement Learning} 
 We firstly review the definition of \textbf{Machine Learning}, which is the algorithms to enable agents improve their \textbf{behavior} with \textbf{experience}. Precisely, \begin{itemize}
     \item \textbf{Improve} by first considering a performance measure 
     \item \textbf{Behavior} is what being learned ? Whether it is a strategy/policy, classifying objects, clustering, etc, We typically have a model to clone the behavior, which can be a Neural Network, Bayesian network or an explicit/implicit function. 
@@ -16,15 +16,15 @@ Solving a Reinforcement Learning problem means, Computing the best action to per
 \end{itemize}
 Next, we discover the simplest approach for reinforcement Learning. 
 
-\subsection{Multi-Arm Bandit} 
+\section{Multi-Arm Bandit} 
 The original set up for the problem, given a set of finite actions, repeatedly choose one of them. After each action is selected the agent receives a reward, we don't know the exact reward prior to execution, the reward is drawn from a stationary distribution. The goal is to maximize the expected total rewards over a finite number of steps. Beside, \textbf{Confidence Upper Bound} method introduced with \textbf{Monte Carlo Tree Search}, there are some other approach as well. 
-\subsection{Epsilon Greedy} 
+\section{Epsilon Greedy} 
 For epsilon greedy, we assign a weigh to each action. At initialization, we instantiate equal weight for all actions. Then we estimate the value of actions by its mean \[ 
  \hat{Q}_t(a) = \frac{\text{Total reward after a is selected up to step t} }{\text{\# action a is selected up to time step t}}
 \]
 Action with the highest estimated value is selected with probability $1 -\epsilon + \frac{\epsilon}{N}$. The rest are select with probability $\frac{\epsilon}{N}$ where $N$ is the number of available action. One can show that asymptotically, this algorithm converge to the optimal action almost surely.
 
-\subsection{EXP3}
+\section{EXP3}
 EXP3 maintains a weight $w_a(t)$ for each of the $K$ actions, initialized to
 $w_a(1) = 1$. At each time step $t$, action $a$ is selected with probability
 \begin{equation}
@@ -75,7 +75,7 @@ $\gamma = \min\left\{1, \sqrt{\frac{K\ln K}{(e-1)\,g}}\right\}$, this becomes
 \end{equation}
 since $g \le T$. The regret therefore grows sub-linearly in $T$, so the average
 per-step regret vanishes as $T \to \infty$.
-\subsection{Overview for more general approach}
+\section{Overview for more general approach}
 In the following, we discuss a more universal approach to reinforcement learning. Suppose that we observe data in the form of interaction with the world, $\langle s, a,r, s'\rangle>$. We consider next two type of learning \begin{itemize}
     \item \textbf{Model-based} is the approach that use data to learn the missing components of the MDP Problem, i.e. $T$ and/or $R$, once we can approximate $T$ and $R$, we then solve the MDP problem. This is a kind of indirect learning, but more efficient use of data 
     \item Another approach is \textbf{Model Free}, that we use data to learn the value function and policy function directly. This is a kind of direct learning, not the most efficient use of data, but sometimes can be fast
@@ -100,7 +100,7 @@ The last aspect we need to consider is \textbf{on-policy} versus \textbf{off-pol
 \end{itemize}
 
 
-\subsection{Model-based Approach}
+\section{Model-based Approach}
 The model-based approach involves two main steps:
 \begin{enumerate}
     \item Use the data to estimate the transition model, and the reward function if it is unknown.
@@ -141,7 +141,7 @@ The learning signal therefore flows \emph{indirectly}: experience $\to$ learned 
 An example of active model-based learning is Bayesian Reinforcement Learning, where the optimal policy of the POMDP is optimal exploration versus exploitation. It will try to balance building the most accurate model and working directly towards achieving the goal. Will make the MDP agent receives the maximum rewards given the initially unknown $T$ \& $R$. 
 Keep in mind that, for the model-based approach, building the best model is only an intermediate step, not the end goal: what matters is the quality of the resulting policy.
 
-\subsection{Model-Free Approach}
+\section{Model-Free Approach}
 In the model-free approach, we use the data to estimate the value function and the policy directly, without learning $T$ or $R$. We start from the framework used by \textbf{Policy Iteration} and generalize it. Recall that policy iteration alternates between two phases:
 \begin{itemize}
     \item \textbf{Policy Evaluation:} given the current policy $\pi$, we repeatedly update the value function until it converges to $V^\pi$, i.e.\ we make the value function \emph{consistent with} the current policy.
@@ -156,7 +156,7 @@ Almost all reinforcement learning methods can be viewed as a form of generalized
 Next we discuss, some model-free algorithms in Monte Carlo, Temporal Difference and Actor-Critic.
 
 
-\subsubsection{Monte Carlo Prediction}
+\subsection{Monte Carlo Prediction}
 We begin with Monte Carlo methods for learning the state-value function $V_\pi(s)$ of a given policy $\pi$. Recall that the value of a state is the expected return, i.e.\ the expected cumulative discounted future reward starting from that state:
 \[
     V_\pi(s) = \mathbb{E}_\pi\!\left[\, \sum_{k=0}^{\infty} \gamma^{k} R_{t+k+1} \;\middle|\; S_t = s \right].
@@ -190,7 +190,7 @@ An important fact about Monte Carlo methods is that the estimates for each state
 
 In fact, note that the computational expense of estimating the value of a single state is independent of the number of states. This can make Monte Carlo method particularly more attractive when one requires the value of only one or a subset of states. One can generate many sample episodes from the states of interest, averaging the return only from these states, ignoring all others. This is another advantage of Monte Carlo methods over MDP (beside the ability to learn from actual experience and from simulated experience). 
 
-\subsubsection{Monte Carlo Estimation of Action Values}
+\subsection{Monte Carlo Estimation of Action Values}
 If a model of the transitions and rewards is not available, it is particularly useful to estimate \emph{action values} $q_\pi(s,a)$ rather than state values $V_\pi(s)$. With a model, state values alone determine a policy, via a one-step lookahead:
 \[
     \pi(s) = \arg\max_a \Big\{ R(s,a) + \gamma \sum_{s'} T(s' \mid s,a)\, V(s') \Big\}.
@@ -225,7 +225,7 @@ Exploring starts can be useful, but it cannot be relied upon in general, particu
 \end{algorithmic}
 \end{algorithm}
 
-\subsubsection{Temporal Difference} 
+\subsection{Temporal Difference} 
 Temporal Difference Learning is a combination of Monte Carlo ideas and dynamic programming. Like Monte Carlo methods, Temporal Difference can learn directly from raw experience without a model of the environment's dynamic. Like DP, TD methods update estimated based in part on  other learned estimated, without waiting for the final outcome (this is called bootstrapping). In detail, both TD and Monte Carlo methods use experience to solve the prediction problem. Given some experience following a fixed policy $\pi$ both methods update their estimate $V $ of $v_{\pi}$ for the non-terminal states $S_t$ occurring in that experience. Roughly speaking, Monte Carlo methods wait until the return following the visit is known i.e. $G$, then use that return  as a target for $V(S_t)$. A simple every-visit Monte Carlo method suitable for non-stationary environments is \[ 
  V(S_t) \leftarrow V(S_t) + \alpha[G_t -  V(S_t)]
 \]
@@ -298,7 +298,7 @@ Since no rewards follow the terminal state, $G_T = 0$, and $V(S_T) = 0$ by conve
 The identity is exact only if $V$ is not changed during the episode, as in Monte Carlo, which updates only at the end of each episode. TD(0) updates $V$ after every step, so the identity then holds only approximately; the approximation is good when the step size $\alpha$ is small.
 \end{remark}
 
-\subsubsection{Optimality of TD(0) and Batch Updating}
+\subsection{Optimality of TD(0) and Batch Updating}
 Suppose only a finite amount of experience is available, say $10$ episodes or $100$ time steps. A common approach with incremental learning methods is then to present the experience repeatedly until the method converges. Given an approximate value function $V$, the increments are computed for every time step $t$ at which a non-terminal state is visited, but the value function is changed only once, by the \emph{sum} of all the increments. Then all the available experience is processed again with the new value function to produce a new overall increment, and so on, until the value function converges. We call this \textbf{batch updating}, because updates are made only after processing each complete batch of training data.
 
 \begin{algorithm}[H]
@@ -361,7 +361,7 @@ When the process is Markov, the certainty-equivalence estimate generally has low
 
 Finally, the certainty-equivalence estimate could be computed directly, by estimating $\hat{T}$ and $\hat{R}$ and solving the resulting Bellman equations (a model-based approach). With $n$ states, however, this requires $O(n^2)$ memory for $\hat{T}$ and up to $O(n^3)$ computation to solve the linear system. TD(0) approaches the same answer with only $O(n)$ memory and constant computation per step, which makes it often the only feasible way of approximating the certainty-equivalence estimate in large state spaces.
 
-\subsubsection{SARSA}
+\subsection{SARSA}
 We now turn to the use of TD prediction methods for the control problem. As usual, we follow the pattern of generalized policy iteration $(GPI)$, only this time using TD methods for the evaluation or prediction part. As with Monte Carlo Methods, we fact the need to trade off exploration versus exploitation, and again approaches fall into two main classes, on policy and off policy. In this section, we present an on-policy TD control method. The first step is to learn an action-value function rather than the state-value function. In particular, for an on policy method we must estimate $q_{\pi}(s,a)$ for the current behavior policy $\pi$ and for all states $s$ and actions $a$. This can be done using the same TD method described previously. The theorem assuring the convergence of state values under $TD(0)$ also apply to the corresponding algorithm for action values : \[
 Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha [R(S_t, A_t) + \gamma Q(S_{t + 1}, A_{t + 1}) - Q(S_t, A_t) ]
 \]
@@ -389,7 +389,7 @@ This update is done after every transition from a non-terminal state $S_t$. This
 The convergence properties of the SARSA algorithm depend on the nature of the policy's dependence on $Q$. For example, one could use $\epsilon$-greedy or soft $\epsilon$-greedy policies constructed from $q$. SARSA converges with probability $1$ to an optimal policy and action-value function as long as all state-action pairs are visited an infinite number of times and the policy converges in the limit to the greedy policy. 
 
 
-\subsubsection{Q-Learning}
+\subsection{Q-Learning}
 One of the early breakthroughs in reinforcement learning was the development of an off-policy TD control algorithm known as \textbf{$Q$-learning}, defined by
 \[
     Q(S_t, A_t) \gets Q(S_t, A_t) + \alpha \Big[ R_{t+1} + \gamma \max_a Q(S_{t+1}, a) - Q(S_t, A_t) \Big].
@@ -423,7 +423,7 @@ $Q$ has been shown to converge with probability $1$ to $q_*$. The $Q$-learning a
 
 
 
-\subsubsection{N-step TD} 
+\subsection{N-step TD} 
 Consider estimating $v_{\pi}$ from sample episodes using $\pi$. Monte Carlo methods perform an update for each state based on the entire observed rewards from that state until the end of the episode. The update of one-step TD methods, on the other hand, is based on just one next reward, bootstrapping from the value of the state one step later as a proxy for the remaining rewards. One kind of intermediate method, then would perform an update based on an intermediate number of rewards : more than one, but less than all of them until termination, for example can be $2$-step TD update, $3$-step TD update, etc, note that the $T- t$-step TD update at time step $t$ recovers the Monte Carlo method. 
 
 The methods that use n-step updates are still TD methods because they still change an earlier estimate based on how it differs from a later estimate. Now the later estimate is not one step later, but $n$ steps later. The TD methods introduced in the previous part all used one-step updates, which is why we called them one-step TD methods. 
@@ -487,7 +487,7 @@ for all $n \ge 1$. This is called the \textbf{error reduction property} of $n$-s
 
 Nevertheless, $n$-step TD are rarely used because of implementation difficulties, and for larger $n$, can be sub-optimal for many reinforcement learning problems.
 
-\subsubsection{The Forward View of TD($\lambda$): the $\lambda$-Return}
+\subsection{The Forward View of TD($\lambda$): the $\lambda$-Return}
 Throughout, $\mathbb{I}(\cdot)$ denotes the indicator function, equal to $1$ if its argument is true and $0$ otherwise.
 
 For $n$-step TD, an issue arises in choosing a good value of $n$. Rather than committing to a single $n$, TD($\lambda$) averages the $n$-step returns for \emph{all} $n$, with weights proportional to $\lambda^{n-1}$, where $\lambda \in [0,1]$ is a constant. Recall the $n$-step return
@@ -513,7 +513,7 @@ The \textbf{offline $\lambda$-return algorithm} waits until the end of the episo
 \]
 This is the \textbf{forward view}: from each state we look forward in time to all future rewards, which is why it cannot be computed before the episode ends.
 
-\subsubsection{The Backward View of TD($\lambda$): Eligibility Traces}
+\subsection{The Backward View of TD($\lambda$): Eligibility Traces}
 We now define TD($\lambda$) mechanistically, and show that it reproduces the forward view. In the backward view, each state $s$ has an additional memory variable, its \textbf{eligibility trace} $E_t(s) \ge 0$. At the start of each episode all traces are set to zero, $E_{-1}(s) = 0$ for all $s$. On each step, every trace decays by $\gamma\lambda$, and the trace of the state just visited is incremented by $1$:
 \[
     E_t(s) = \gamma\lambda\, E_{t-1}(s) + \mathbb{I}(S_t = s), \qquad \forall s \in \mathcal{S},
@@ -530,7 +530,7 @@ In the backward view, this global TD error signal triggers updates to all recent
 \]
 These increments can be applied on each step (\emph{online} TD($\lambda$)) or accumulated and applied at the end of the episode (\emph{offline} TD($\lambda$)). The backward view is oriented backward in time: at each moment, we look at the current TD error and assign it backward to each prior state according to its eligibility trace.
 
-\subsubsection{Equivalence of the Forward and Backward Views}
+\subsection{Equivalence of the Forward and Backward Views}
 Assume $V$ is held fixed during the episode (offline updating), so every $\delta_k$ is computed with the same $V$.
 
 \begin{lemma}[$n$-step error as a sum of TD errors]\label{lem:nstep}
@@ -616,7 +616,7 @@ Both views compute the same double sum $\sum_{t \le k} (\gamma\lambda)^{\,k-t}\,
 \end{algorithmic}
 \end{algorithm}
 
-\subsubsection{SARSA($\lambda$)}
+\subsection{SARSA($\lambda$)}
 We can generalize the idea of eligibility traces to control. As usual, the main idea is to learn action values $Q_t(s,a)$ rather than state values $V_t(s)$: SARSA($\lambda$) applies the TD($\lambda$) prediction method to state-action pairs rather than to states. We therefore need a trace not just for each state, but for each state-action pair; let $E_t(s,a)$ denote the trace of the pair $(s,a)$. At the start of each episode all traces are zero, and they are updated as before, except that they are now triggered by visiting the state-action pair. Writing $\mathbb{I}_t(s,a) = \mathbb{I}(S_t = s, A_t = a)$, the three common types of trace are, for all $s \in \mathcal{S}$, $a \in \mathcal{A}$:
 \begin{align*}
     \text{accumulating:} \quad & E_t(s,a) = \gamma\lambda\, E_{t-1}(s,a) + \mathbb{I}_t(s,a), \\
@@ -660,7 +660,7 @@ and, exactly as for TD($\lambda$), the offline backward view with accumulating t
 \end{algorithmic}
 \end{algorithm}
 
-\subsubsection{$n$-step $Q$-Learning and Watkins's $Q(\lambda)$}
+\subsection{$n$-step $Q$-Learning and Watkins's $Q(\lambda)$}
 The same idea can be applied to $Q$-learning, but with an important complication: $Q$-learning is \textbf{off-policy}. Its target policy is greedy with respect to $Q$, whereas the actions are generated by an exploratory (e.g.\ $\epsilon$-greedy) behaviour policy. A one-step update is unaffected, since its target $R_{t+1} + \gamma \max_a Q(S_{t+1}, a)$ does not depend on the next action actually taken. An $n$-step return, however, contains the rewards that follow the actions $A_{t+1}, \dots, A_{t+n-1}$; if any of them is exploratory, the rest of the return no longer reflects the greedy policy, and using it would bias the estimate of $q_*$.
 
 \textbf{Watkins's $Q(\lambda)$} resolves this by looking ahead only as far as the next exploratory action. The trace is used as in SARSA($\lambda$) as long as greedy actions are taken, but all traces are cut to zero as soon as a non-greedy action is taken, so that a TD error is never propagated back past an exploratory step. Writing $A_t^* \in \arg\max_a Q(S_t, a)$ for the greedy action,
@@ -698,7 +698,7 @@ and the same update $Q_{t+1}(s,a) = Q_t(s,a) + \alpha\, \delta_t\, E_t(s,a)$. In
 \end{algorithm}
 
 
-\subsection{Dyna-Q: Combining Model-Free and Model-Based Learning}
+\section{Dyna-Q: Combining Model-Free and Model-Based Learning}
 Model-free and model-based methods can be combined. The simplest such architecture is \textbf{Dyna-Q}, in which every real experience is used in two ways:
 \begin{itemize}
     \item \textbf{Direct reinforcement learning:} the transition $\langle S, A, R, S' \rangle$ is used for an ordinary one-step $Q$-learning update (model-free).
@@ -731,7 +731,7 @@ For a deterministic environment the model can simply store the last observed out
 Terminal states are handled as usual, with $\max_a Q(\text{terminal}, a) = 0$; when the real next state $S'$ is terminal, the next iteration starts from the initial state of a new episode.
 
 With $n = 0$, Dyna-Q is exactly one-step $Q$-learning. Each planning step re-uses a stored transition, so values propagate backward much faster than from real experience alone: with larger $n$, the agent needs far fewer real episodes to find a good policy (Sutton \& Barto, Figure 8.2), at the cost of more computation per step. The price of the model is \emph{model bias}: if the environment changes, the model is wrong until those state-action pairs are revisited, which motivates extensions such as Dyna-Q+, which adds an exploration bonus to long-untried actions.
-\subsubsection{Intuition behind Dyna}
+\subsection{Intuition behind Dyna}
 
 \paragraph{Planning and learning are the same operation.} Both planning and learning estimate value functions by \emph{backup} operations: they move an estimate $Q(s,a)$ towards a target built from a reward and the value of a successor. The only difference lies in where the experience comes from. Learning uses \emph{real} experience generated by the environment; planning uses \emph{simulated} experience generated by a model. This is why Dyna can use exactly the same $Q$-learning update for both: from the update's point of view, a transition is a transition, whether it was lived or imagined. Planning is, in this sense, simply learning from simulated experience.
 
@@ -760,8 +760,8 @@ In the book's experiment, the agent without planning needs about $25$ episodes t
 \end{itemize}
 This is another instance of the exploration--exploitation conflict. \textbf{Dyna-Q+} addresses it by giving a bonus to transitions that have not been tried for a long time: in planning, the reward of a pair last tried $\tau$ steps ago is replaced by $R + \kappa\sqrt{\tau}$ for a small $\kappa > 0$, which encourages the agent to revisit long-untried actions and so discover changes in the environment.
 
-\subsection{Approximation of Value Function} 
-\subsubsection{Value Prediction with Function Approximation}
+\section{Approximation of Value Function} 
+\subsection{Value Prediction with Function Approximation}
 As usual, we begin the prediction problem of estimating the state-value function $v_{\pi}$ from the experience generated using policy $\pi$. Introduce the parameter vector $\mathbf{w} \in \mathbb{R} ^n$. We will write $\hat{v}(s, \mathbf{w}) \approx v_{\pi}(s)$. For example, $\hat{v}$ can be a neural networks with the set of weight $\mathbf{w}$, $\hat{v}$ can also be a decision tree, where $\mathbf{w}$ is the split points\ and leaf values of the trees. Typically, the number of parameters in $\mathbf{w}$ is much less than the number of states and change one parameters can change the value estimate of many states. 
 
 All of the prediction methods described so far has been combined with backups. Let us refer to an individual backup by the notation $s \to v$, where $s$ is the state backed up and $v$ is the backed-up value or the target, that $s$'s value shifted towards. For example, the Monte Carlo backup for value prediction is $S_t \to G_t$ and for TD(0) is $S_t \to R_{t + 1} + \gamma V(S_{t + 1}) $ and for $TD(\lambda)$ it is $S_t \to G_{t} ^ {\lambda}$. It is natural  to interpret the backup as specifying an example of the desired input-output behavior of the estimated value function. In a sense, the back up $s\to v$ means that the estimated value for the state $s$ should be more like $v$. Up to now, the actual update implementing the backup has been trivial, the table entry for $s$'s estimated value has simply been shifted by a fraction of the way toward $v$. Now we permit arbitrarily complex and sophisticated function approximation methods to implement the backup. The normal inputs to these methods are examples of the desired input-output behavior of the function we are trying to approximate. We use these methods for value prediction simply by passing them to the $s \to v$ for each backup as a training example. We then interpret the approximate function they can produce as an estimated value function.
@@ -772,7 +772,7 @@ What performance measures are appropriate for evaluating the function approximat
 where $d : \mathcal{S} \to [0, 1]$ and $\sum_{s \in \mathcal{S}} d(s) = 1$, which is a distribution over the states specifying the relative importance of errors
 in different states. 
 
-\subsubsection{Gradient Descent Method}
+\subsection{Gradient Descent Method}
 Gradient descent methods are among most widely used methods for function approximation and well-suited to reinforcement learning.  
 
 In gradient descent methods, the parameter vector is a column vector with a fixed number of real valued components, $\mathbf{w} = (w_1, w_2, \cdots, w_n) ^ {\top}$ and the approximate value function $\hat{v}(s, \mathbf{w})$ is assumed to be a smooth differentiable function of $\mathbf{w}$ for all $s\in \mathcal{S} $ We will continually update $\mathbf{w}$ after a series of timesteps until convergence or some sort of termination. For now let assume that  on each step, we observe a new sample $S_t \to v_{\pi}(S_t)$ consisting of a state $S_t$ and its true value under the policy. These states might be successive states from an interaction with the environment. Even though we are given the exact value of $v_{\pi}(s)$ for each $S_t$, function approximation does not guarantee to derive an optimal $\mathbf{w}$ so that the approximation function is exact for all states. In addition, we have to generalize to the states that have not appeared in the examples. 
@@ -835,7 +835,7 @@ We can also use a \textbf{bootstrapping} target, $U_t = R_{t+1} + \gamma\, \hat 
 \end{algorithm}
 
 
-\subsubsection{Linear Methods}
+\subsection{Linear Methods}
 One of the most important special cases of gradient-descent function approximation is that in which the approximate value function $\hat v$ is a \textbf{linear} function of the weight vector $\mathbf{w}$. Corresponding to each state $s$, we construct a \textbf{feature vector}
 \[
     \mathbf{x}(s) = \big(x_1(s), x_2(s), \dots, x_d(s)\big)^\top \in \mathbb{R}^d,
@@ -866,7 +866,7 @@ so the general update $\mathbf{w}_{t+1} = \mathbf{w}_t + \alpha\,[U_t - \hat v(S
     Since $\gamma$ is often close to $1$, this factor can be large; this is the price of the bias introduced by bootstrapping, usually paid back by faster learning.
 \end{itemize}
 
-\subsection{Actor-Critic  Method}
+\section{Actor-Critic  Method}
 Actor-Critic methods are TD methods that have separate memory structure to explicitly represent the policy independent of the value function. The policy structure is known as \textbf{Actor}, because it is used to select actions, and the estimated value function is known as \textbf{critic}, because it criticizes the actions made by the actor.  Learning is always \textbf{on-policy}, the critic must learn about and critique whatever policy is currently being followed by the actor. The critique takes the form of a TD error. This scalar signal is the sole output of the critic and drives all learning in both actor and critic.
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{Actor_Critic.png}  
@@ -884,7 +884,7 @@ where $\beta$ is another step-size parameter. Other variations select the action
 H_t(S_t, A_t) = H_t(S_t, A_t) + \beta\delta_t [1 - \pi_t(A_t \mid S_T) 
 ]
 \]
-\subsection{Policy Gradient } 
+\section{Policy Gradient } 
 So far, most of the methods discussed is about action-value methods; they learned  the values of actions and then  selected the action based on their estimated action values; their polices would not even exist without the action-value estimate.  In this part, we consider methods that learn a parameterized policy that can select actions without consulting the value functions. A value function may still be used to learn the policy parameter, but is not required for action selection.  We parameterized such policy model by $\theta \in \mathbb{R} ^ d$, more precisely, $\pi_{\theta}(a\mid s) = P(A_t = a \mid S_t = s, \theta_t = \theta)$.
 We consider the methods for learning policy parameters based on gradient of some performance measure $J(\theta)$ with respect to the policy parameter. These  methods seek to maximize performance, so their updates approximate gradient ascent in $J$:\[ 
 \theta_{t + 1} = \theta_t
@@ -978,7 +978,7 @@ With $\gamma < 1$, the same proof goes through with $\nabla q_\pi(s,a) = \gamma 
 \end{remark}
 
 
-\subsubsection{REINFORCE}
+\subsection{REINFORCE}
 Equipped with the policy gradient theorem, we are now ready to build our first policy gradient algorithm. Since $\mu$ is the distribution of states visited when following $\pi$, the sum over states is an expectation over the random state $S_t$:
 \[
     \nabla J(\theta) \propto \sum_{s} \mu(s) \sum_a q_\pi(s,a)\, \nabla \pi(a \mid s, \theta)
@@ -1055,11 +1055,11 @@ The point of introducing the baseline is that it keeps the expected update uncha
 \EndLoop
 \end{algorithmic}
 \end{algorithm}
-\subsubsection{Actor Critic for Policy Gradient}
+\subsection{Actor Critic for Policy Gradient}
 Although REINFORCE with baseline method learns both a policy and a state value function, we dot not consider it to be an actor-critic method because its state-value function is used only as a baseline, not as a critic. That is, it is not used for bootstrapping, but only as a baseline for the state whose estimate is being updated. REINFORCE is unbiased and converge asymptotically to a local maximum, but like all Monte Carlo methods it tends to learn slowly ( produce estimates of high variance) and to be inconvenient to implement online or for continuing problems. As we see previously, temporal difference methods can eliminate this issues, and through multi-step methods, we can flexibly choose the degree of bootstrapping. We can adapt \textbf{bootstrapping} to the weight update as follow : \[
 \theta_{t + 1} = \theta_t + \alpha\{R_{t + 1} + \gamma \hat{v}( S_{t + 1}, \mathbf{w}_t) - \hat{v}(S_t, \mathbf{w}_t)\} \nabla \log {\pi(A_t \mid S_t, \theta)} 
 \] 
-\subsubsection{One-Step Actor-Critic}
+\subsection{One-Step Actor-Critic}
 REINFORCE with baseline is unbiased, but since it uses the full return $G_t$ it can only learn at the end of each episode and suffers from high variance. \textbf{Actor-critic} methods replace the full return by the one-step TD target, so the state-value estimate is now used for \emph{bootstrapping}, not only as a baseline:
 \[
     \theta_{t+1} = \theta_t + \alpha \big( R_{t+1} + \gamma\, \hat v(S_{t+1}, \mathbf{w}) - \hat v(S_t, \mathbf{w}) \big)\, \nabla \log \pi(A_t \mid S_t, \theta_t)
@@ -1088,7 +1088,7 @@ The policy $\pi$ is called the \textbf{actor}, since it selects the actions, and
 \end{algorithmic}
 \end{algorithm}
 The variable $I$ simply keeps track of $\gamma^{t}$, the same discount factor as in the REINFORCE pseudo-code; for $\gamma = 1$ it stays equal to $1$.
-\subsubsection{Policy Gradient for Continuous Action Spaces}
+\subsection{Policy Gradient for Continuous Action Spaces}
 Policy-based methods offer a practical way of dealing with large and even continuous action spaces. Value-based methods such as $Q$-learning must compute $\max_a Q(s,a)$, an optimization over infinitely many actions at every step, whereas a parameterized policy only needs to be sampled. Instead of computing probabilities for each action, we learn the statistics of a probability distribution over actions. The policy gradient theorem, REINFORCE and actor-critic methods carry over unchanged (with sums over actions replaced by integrals), with the same theoretical guarantees as before.
 
 A common choice is a \textbf{Gaussian policy}, in which the action is a real number and the policy is a normal density whose mean and standard deviation depend on the state:
@@ -1109,7 +1109,7 @@ The mean determines which action the policy currently prefers, and the standard 
 Intuitively, if an action $a$ led to a better-than-expected outcome (positive $\delta$), the first gradient moves the mean towards $a$; the second increases $\sigma$ if $a$ was far from the mean (exploring further paid off) and decreases it if $a$ was close to the mean.
 
 
-\subsection{Deep $Q$-Learning}
+\section{Deep $Q$-Learning}
 We start the discussion of deep $Q$-learning (DQN) by considering its structure:
 \begin{itemize}
     \item A deep neural network $Q(s, a; \theta)$ represents the approximate action-value function; it is called the \textbf{deep $Q$-network}, and it is a \emph{non-linear} function approximator.
@@ -1159,7 +1159,7 @@ by stochastic gradient descent with respect to $\theta$ only.
 \end{algorithm}
 
 
-\subsection{Deep Deterministic Policy}
+\section{Deep Deterministic Policy}
 Deep Deterministic Policy Gradient is an algorithm which concurrently learns a $Q$-function and its policy. It uses off-policy data and the Bellman Equation to learn the $Q$-function and uses the $Q$-function to learn the policy. This approach is closely connected to $Q$-learning, and is motivated the same way : if we known the optimal action-value $Q ^ *(s,a)$ then in any given state, the optimal action $a ^ *(s)$ can be found by solving \[
 a ^ *(s) = \arg \max_a Q ^ *(s,a)
 \]
@@ -1253,7 +1253,7 @@ The only requirement is \emph{coverage}: $Q_\phi$ can only be learned accurately
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Soft Actor-Critic}
+\section{Soft Actor-Critic}
 \textbf{Soft-Actor Critic (SAC)} is an algorithm that optimizes a stochastic policy in an off-policy way, forming a bridge between stochastic policy optimization and DDPG style approaches. A central feature of SAC is \textbf{entropy regularization}. The policy is trained to maximize a tradeoff between the expected return and entropy, a measure of randomness in the policy. This has a close connection to the exploration versus exploitation tradeoff, increasing the entropy results in more exploration, which can accelerate learning later on. It can also prevent the policy from prematurely converging to a bad local minimum. Note that, \textbf{SAC} is in fact an off-policy algorithm due to the usage of replay buffer.  
 
 Entropy is a quantity which measures how random a variable is. In entropy-regularized reinforcement learning, the agent gets a bonus reward at each time step proportional to the entropy of the policy at that timestep. This changes the problem into \[ 
@@ -1350,7 +1350,7 @@ Also note that the point of two critics is to reduce the over-estimate  on $Q$-f
 \Until{convergence}
 \end{algorithmic}
 \end{algorithm}
-\subsection{Proximal Policy Optimization}
+\section{Proximal Policy Optimization}
 Proximal Policy Optimization takes the question : how can we take the biggest possible improvement step on a policy using the data we currently have, without stepping too far that we accidentally cause performance collapse. Where TRPO tries to solve this problem with a complex second order method, PPO is a family of first order methods that use a few other tricks to keep new policies close to old. PPO is significantly easier to implement and still perform just as well as TRPO. 
 
 We define two terminologies that are vital to PPO, the first one is \textbf{PPO-Penalty}, which approximately solves KL-constrained update like TRPO, but penalizes the KL-divergence objective function instead of making it a hard constraint like TRPO, and automatically adjust the penalty coefficient over the course of training so that it is scaled appropriately. The second feature is the \textbf{PPO-Clip}, which does not have KL divergence term in the objective and doesn't have any constraint at all. Instead relies on specialized clipping in the objective function to remove incentives for the new policy from deviating far from the old policy.

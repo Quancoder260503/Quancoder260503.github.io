@@ -1,5 +1,5 @@
-\section{Model Training} 
-\subsection{Forward and Backward Pass}
+\chapter{Model Training} 
+\section{Forward and Backward Pass}
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.1\textwidth]{Example2.png}
@@ -40,7 +40,7 @@ is the ith row (for i = 1:m) and $\frac{\partial f}{\partial x_j} \in \mathbb{R}
     \label{fig:jacobian-vjp-jvp}
 \end{figure}
 
-\subsubsection{Reverse Mode Differentiation for multilayer perceptrons} 
+\subsection{Reverse Mode Differentiation for multilayer perceptrons} 
 In this section, each layer can now have (optional) parameters $\theta_1, \theta_2, \theta_3, \theta_4$. We focus on the objective function of the form $L : \mathbb{R} ^ n  \to \mathbb{R}$, so the output is a scalar. For example, consider the $L_2$ loss for a MLP with only one hidden layer :  
 \[
   L((x, y), \theta) = \frac{1}{2}||y - W_2\varphi(W_1x)||_2^2
@@ -74,7 +74,7 @@ In this example, the final layer returns a scalar, since it corresponds to the l
 \]
 where each $\frac{\partial L}{\partial \theta_k} = (\nabla_{\theta_k} L) ^ T$ is a $d_k$ dimension gradient row vector, where $d_k$ is the number of parameters in layer k. We see that this can be compute recursively, by multiplying the gradient row vector at layer $k$ by the Jacobian $\frac{\partial x_k}{\partial x_{k -1}}$, which is an $n_k \times n_{k - 1}$ matrix, where $n_k$ is the number of hidden units in layer k. 
 
-\subsubsection{Vector-Jacobian Product for common layers} 
+\subsection{Vector-Jacobian Product for common layers} 
 Recall that the Jacobian Product for a layer of the form $f : \mathbb{R} ^ n \to \mathbb{R} ^ m$, is defined by 
 \begin{figure}[h!]
     \centering
@@ -87,7 +87,7 @@ is the ith row (for i = 1:m) and $\frac{\partial f}{\partial x_j} \in \mathbb{R}
     \centering
     \includegraphics[width=1.1\textwidth]{Example12.png}
 \end{figure}
-\subsubsection{Cross Entropy Layer}
+\subsection{Cross Entropy Layer}
 Consider a cross entropy loss layer taking logits $x$ and target label $y$ as the input, and returning the scalar : \[
 z = f(x) = CrossEntropyWithLogits(y, x) = -\sum_c y_c  log(softmax(x)_c) = -\sum_{c} y_clog(p_c) 
 \]
@@ -104,7 +104,7 @@ Hence, \[
 
 If we define $y = [\mathbb{I}(i=c)]$, we get the aforementioned equation. Note that the Jacobian of this matrix is a row vector since the output is scalar. 
 
-\subsubsection{Element-wise Non-linearity} 
+\subsection{Element-wise Non-linearity} 
 Consider the layer that applies an element-wise non-linearity, $z = f(x) = \varphi(x)$, so $z_i = \varphi(x_i)$. The $(i, j)$ element of the Jacobian can be computed by \[
  \frac{\partial z_i}{\partial x_j} = \varphi'(x_i) 
 \] iff i = j, otherwise it would be 0. 
@@ -117,7 +117,7 @@ For an arbitrary vector $u$, we can compute $u^T J$ by element-wise multiplicati
 we have $
 \varphi(a)' = 0 \text{  when } a < 0  \text{ and }\varphi(a)' = 1 \text{ when } a > 0  
 $ 
-\subsubsection{Linear Layer}
+\subsection{Linear Layer}
 Now consider a linear layer, $z = f(x, W) = Wx$ where $W \in \mathbb{R} ^ {m \times n}$, so $x \in \mathbb{R} ^ n$ and $z \in \mathbb{R} ^ m$. We can compute the Jacobian with respect to the input vector as follow, $J = \frac{\partial z}{\partial x} \in \mathbb{R} ^ {m \times n}$ as follows. Note that, \[
 z_i = \sum_{k = 1}^ n W_{i, k} x_k
 \]
@@ -149,7 +149,7 @@ Therefore,
 \[
  [u ^T \frac{\partial z}{\partial W}]_{1, :} = u x ^ T \in \mathbb{R}
  ^ {m \times n} \]
-\subsection{Computation Graphs} 
+\section{Computation Graphs} 
 MLPs are a simple kind of Deep Neural Network in which each layers feeds directly into the next, forming a chain of structure. However, modern DNNs can combine differentiable components in a much more complex ways, to create a computational graph, analogous to how programmers combine elementary function to come up with a more complex one. The only restriction is that the resulting computational graph corresponds to a DAG, where each node is a differentiable function of all its inputs. For example, consider the function \[
  f(x_1,x_2) = x_2e^{x_1}\sqrt{x_1 + x_2 e ^ {x_1}}
 \]
@@ -187,7 +187,7 @@ We can avoid repetition in computation by using dynamic programming to cache the
     \includegraphics[width=1.1\textwidth]{Example14.png}
 \end{figure}
 
-\subsection{Training the Neural Networks}
+\section{Training the Neural Networks}
 In this section, we discuss about fitting the input data into DNN. The standard approach is to use maximum likelihood estimation, by minimizing the NLL : \[
 L(\theta) = - log(p(D|\theta) = -\sum_{n = 1}^N log(p(y_n | x_n; \theta))
 \]

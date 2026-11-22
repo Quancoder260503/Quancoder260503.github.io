@@ -1,15 +1,15 @@
-\section{Generative modelling by estimating gradients of the data distribution}
+\chapter{Generative modelling by estimating gradients of the data distribution}
 \label{sec:ncsn}
 
 This section follows \cite{song2019}.
 
-\subsection{Score-based generative modelling}
+\section{Score-based generative modelling}
 
 Let $\{x_i\in\R^D\}_{i=1}^N$ be i.i.d.\ samples from an unknown $p_{\mathrm{data}}$. A \emph{score network}
 $s_\theta:\R^D\to\R^D$ is trained to approximate $\nabla_x\log p_{\mathrm{data}}(x)$; samples are then
 produced with Langevin dynamics. The two ingredients are score matching and Langevin dynamics.
 
-\subsubsection{Score matching for score estimation}
+\subsection{Score matching for score estimation}
 
 Unlike the classical use of score matching (\cref{sec:hyvarinen}), $s_\theta$ is a free network, not the
 gradient of an energy model, avoiding extra back-propagation through gradients.
@@ -54,7 +54,7 @@ objective. The term $v^{\top}\nabla_xs_\theta v$ is computed with one forward-mo
 differentiation pass. Sliced score matching estimates the score of the \emph{unperturbed} data but needs
 roughly four times more computation than DSM.
 
-\subsubsection{Sampling with Langevin dynamics}
+\subsection{Sampling with Langevin dynamics}
 
 \begin{definition}[Langevin dynamics, discrete form]
 \label{def:langevin}
@@ -68,7 +68,7 @@ $T\to\infty$ (for $\epsilon>0$ a Metropolis--Hastings correction would make it e
 practice). Only the score is needed, so one first trains $s_\theta\approx\nabla\log p_{\mathrm{data}}$ and then
 runs Langevin dynamics with $s_\theta$.
 
-\subsection{Challenges of score-based generative modelling}
+\section{Challenges of score-based generative modelling}
 
 \begin{remark}[Manifold hypothesis]
 Real data tend to concentrate on low-dimensional manifolds in the ambient space. Then (a) the score, a
@@ -101,7 +101,7 @@ regions) Langevin dynamics is correct in theory but needs a very small step size
 number of steps to mix.
 \end{remark}
 
-\subsection{Noise-conditional score networks}
+\section{Noise-conditional score networks}
 
 Gaussian perturbation (i) removes the manifold problem (full support), (ii) fills low-density regions
 when the noise is large, and (iii) a sequence of noise levels yields intermediate distributions that
@@ -151,7 +151,7 @@ near-optimal network, $\norm{s_\theta(x,\sigma)}\propto1/\sigma$. This suggests 
 where $(\tilde x-x)/\sigma\sim\N(0,\I)$ and $\norm{\sigma s_\theta}\propto1$; so the magnitude no longer depends on $\sigma$.
 \end{remark}
 
-\subsection{Sampling with annealed Langevin dynamics}
+\section{Sampling with annealed Langevin dynamics}
 
 \begin{algorithm}[Annealed Langevin dynamics]
 \label{alg:annealed}

@@ -1,4 +1,4 @@
-\section{Dynamic Programming} 
+\chapter{Dynamic Programming} 
 The term dynamic programming (DP) refers to a collection of algorithms that can be used to compute optimal policies given a perfect model of environment as a Markov Decision Process. Classical DP algorithms are of limited utility in reinforcement learning both because of their assumption of perfect model and because of their great computational expense, but they are still very important theoretically. 
 
 We usually assume that the environment is a finite MDP. That is, we assume that is state, action and reward sets, $\mathcal{S}, \mathcal{A}, \mathcal{R}$ are finite, and that is dynamics are given by a set of probabilities $p(s', r \mid s, a)$ for all $s \in \mathcal{S}, a \in \mathcal{A}(s), r\in \mathcal{R}$ and $s' \in \mathcal{S} ^ +$. Although DP ideas can be applied to problems with continuous state and action spaces, exact solutions are possible only in special cases. A common way of obtaining approximate solutions for tasks with continuous states and actions is to quantize state and action spaces and apply finite-state dynamic programming methods. 
@@ -17,7 +17,7 @@ q_*(s, a) = \mathbb{E}[R_{t + 1} + \gamma \max_{a'}q_*(S_{t + 1}, a')\mid S_t = 
 \]
 for all $s \in \mathcal{S}, a \in \mathcal{A}(s)$ and $s' \in \mathcal{S} ^ +$. 
 
-\subsection{Policy Evaluation (Prediction)}
+\section{Policy Evaluation (Prediction)}
 First we consider how to compute the state-value function $v_{\pi}$ for an arbitrary policy $\pi$. This is called policy evaluation in the DP literature. We also refer to it as the prediction problem. Recall from the previous section, for all $s \in \mathcal{S}$ : \[ 
  v_{\pi}(s) = \mathbb{E}_{\pi}[G_t \mid S_t = s ] = \mathbb{E}_{\pi}[ R_{t + 1} + \gamma G_{t + 1} \mid S_t= s]
 \]
@@ -37,7 +37,7 @@ To produce each successive approximation, $v_{k + 1}$ from $v_k$, iterative poli
       \includegraphics[width=1.0\textwidth]{Img0.png}  
 \end{figure}
 
-\subsection{Policy Improvement}
+\section{Policy Improvement}
 Our reason for computing the value function for policy is to help find better policies. Suppose we have determined the value function $v_\pi$ for an arbitrary deterministic policy $\pi$. For some state $s$, we would like to know whether or not we should change the policy to deterministically choose an action $a \neq \pi(s)$. We know how good it is to follow the current policy from $s$, that is $v_{\pi}(s)$, but would it be better or worse to change to the new policy. One way to answer this question is to consider selecting $a$ in $s$ and thereafter following the existing policy $\pi$. The value of this way of behaving is : \[ 
  q_{\pi}(s, a) = \mathbb{E}[R_{t + 1} + \gamma v_{\pi}(S_{t + 1}) \mid S_t = s, A_t = a ] = \sum_{s', r} p(s', r\mid s,a)[r +\gamma v_{\pi}(s')]
 \]
@@ -90,7 +90,7 @@ v_{\pi'}(s) = \max_a \mathbb{E}[R_{t + 1} + \gamma v_{\pi'}(S_{t + 1}) \mid S_t 
 \]
 But this is the same as the Bellman Optimality equation, therefore  $v_{\pi'}$ must be $v_*$ and both $\pi$, $\pi'$ must be optimal policies. Policy improvement thus must give us a strictly better policy except when the original policy is already optimal. 
 
-\subsection{Policy Iteration}
+\section{Policy Iteration}
 Once a policy, $\pi$, has been improved using $v_{\pi}$ to yield a better policy, $\pi'$, we can then compute $v_{\pi'}$ and improve it again to yield an even better $\pi''$. We can thus obtain a sequence of monotonically improving policies and value functions : \[ 
 \pi_0 \to v_{\pi_0} \to \pi_1 \to v_{\pi_1} \to \pi_2 \to v_{\pi_2} \to \cdots \to \pi_{*} \to v_{\pi_*}
 \] 
@@ -103,7 +103,7 @@ This way of finding an optimal policy is called \textbf{policy iterations}.  A c
 \end{figure}
 
 
-\subsection{Value Iteration}
+\section{Value Iteration}
 
 One drawback to policy iteration is that each of its iterations involves policy evaluation, which itself may be a protracted iterative computation  requiring multiple sweeps through the state set. If policy evaluation is done iteratively, then the convergence exactly to $v_{\pi}$ occurs only in the limit. We have no other option but to wait for convergence following this approach. In fact, the policy evaluation step of policy iteration can be truncated in several ways without losing the convergence guarantee of policy iteration. One important  special case is when policy evaluation is stopped after just one sweep (one backup of each state). The algorithm is called \textbf{Value iteration}. It can be written as a particular simple backup operation that combines the policy improvement and truncated policy evaluation steps : \[
 v_{k + 1}(s) = \max_a \mathbb{E}[R_{t + 1} + \gamma v_k(S_{t + 1}) \mid S_t = s, A_t = a]
@@ -117,7 +117,7 @@ Finally, let us consider how value iteration terminates. Like policy evaluation,
 
 Value iteration effectively combines, in each step of its sweeps, one sweep of policy  evaluation and one sweep of policy improvement. Faster convergence is often achieved by interposting multiple evaluation sweeps between each policy improvement sweep. In general, the entire class of truncated policy iteration algorithm can be thought of as a sequences of sweeps, some of which use policy evaluation backups and some of which use value iteration backups, this just means that the max operation is added to some sweeps of policy evaluation. All of these algorithms converge to an optimal policy for discounted finite MDPs. 
 
-\subsection{Asynchronous Dynamic Programming}
+\section{Asynchronous Dynamic Programming}
 A major drawback to the DP methods that we gave discussed so far is that they involve operations over the entire state set of the MDP, that is they require sweeps through the entire state set. If the set of states is very large ,then even a single sweep is computationally impossible (takes centuries to finish for some cases). 
 
 \textbf{Asynchronous DP} algorithms are in-place iterative DP algorithms that are not organized in terms of a systematic sweeps of the entire state set. These algorithms back up the values of states in any order whatsoever, using whatever values of other states happen to be available. The values of some states may be backed up several times before the values of others are backed up once. To converge correctly, an asynchronous algorithm must continue to back up the values of all the states : it cannot ignore any state after some point in computation. Asynchronous DP algorithms allow great flexibility in selecting states to which back up operations are applied. 

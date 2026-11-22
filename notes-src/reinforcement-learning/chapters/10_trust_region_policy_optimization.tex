@@ -1,4 +1,4 @@
-\section{Trust Region Policy Optimization}
+\chapter{Trust Region Policy Optimization}
 Consider an infinite horizon discounted Markov decision process (\textbf{MDP}) defined by the tuple $(\mathcal{S}, \mathcal{A}, P, r, \rho_0, \gamma)$, where $\mathcal{S}$ is a finite set of states, $\mathcal{A}$ is a finite set of actions, $P : \mathcal{S} \times \mathcal{A} \times \mathcal{S} \to \mathbb{R}$
 is the transition probability distribution, $r : \mathcal{S} \to \mathbb{R}$ is the reward function,  $\rho_0 : \mathcal{S} \to \mathbb{R}$ is the distribution of the initial state $s_0$ and $\gamma \in (0, 1)$ is the discount factor. Let $\pi$ denotes the stochastic policy $\pi : \mathcal{S} \times \mathcal{A} \to [0, 1]$ and $\eta(\pi)$ denotes its expected discounted reward : \[ 
 \eta(\pi) = \mathbb{E}_{s_0, a_0, ...}[\sum_{t = 0} ^ {\infty} \gamma ^ t r(s_t) ]
@@ -49,7 +49,7 @@ The authors derived the following lower bound \[
 where $\epsilon = \max_a | \mathbb{E}_{a \sim \pi'(a\mid s)}[A_{\pi}(s,a)]| $
 Note that so far, this bound only applies to mixture of policies. This policy is unwieldy and restrictive in practice, ad it is desirable for a practical policy update scheme to be applicable to all general stochastic policy classes. 
 
-\subsection{Monotonic Improvement Guarantee for General Stochastic Policies}
+\section{Monotonic Improvement Guarantee for General Stochastic Policies}
 The inequality above applies to conservative policy iteration, implies that a policy update improves the right hand side is guaranteed to improve the true performance of $\eta$. The principal theoretical result in this paper is that the policy improvement bound in the inequality can be extended to general stochastic policies, rather than just a mixture of policies, by replacing $\alpha$ with a distance measure between $\pi$ and $\tilde{\pi}$, and changing the constant $\epsilon$ appropriately. Since mixture policies are rarely used in practice, this result is crucial for extending the improvement guarantee to practical problems. The particular distance measure the authors used is the total variance divergence, which is defined by $D_{\text{TV}}(p \mid \mid q) = \frac{1}{2}\sum_i |p_i - q_i|$ for discrete probability distribution $p, q$. Define $D_{\text{TV}} ^ {\max}(\pi, \tilde{\pi})$ as \[ 
  D_{\text{TV}} ^ {\max}(\pi, \tilde{\pi}) = \max_s D_{\text{TV}}(\pi(. \mid s) \mid \mid \tilde{\pi}(.\mid s)) \]
  ]
@@ -74,7 +74,7 @@ It follows from this equation that the following algorithm is guaranteed to gene
 Thus by maximizing $M_i$ at each iteration, we guarantee that the true objective $\eta$ is non-decreasing. This algorithm is a type of \textbf{minorization-maximization} algorithm, this is a class of methods that also introduces expectation-maximization. In terminology of $\text{MM}$ algorithms, $M_i$ is the surrogate function that minimizes $\eta$ with equality at $\pi_i$
 
 
-\subsection{Optimization of Parameterized Policies}
+\section{Optimization of Parameterized Policies}
 In the previous part, we considered the policy optimization problem independently of the parameterization of $\pi$ and under the assumption that the policy can be evaluated at all states. We now describe how to derive a practical algorithm from the following theoretical foundations introduced by authors, under finite sample counts, and arbitrary parameterizations. 
 
 Since we consider parameterized policies $\pi_{\theta} (a\mid s) $ with parameter $\theta$. The preceding sessions have shown that \[ 
@@ -99,7 +99,7 @@ We therefore propose solving the following optimization problem to generate a po
 \text{subject to } \bar{D}_{\text{KL}} ^ {\rho_{\theta_{\text{old}}}}(\theta_{\text{old}}, \theta) \le \delta 
 \]
 
-\subsection{Sample Based Estimate of the Objective and Constraint}
+\section{Sample Based Estimate of the Objective and Constraint}
 The previous section proposed a constrained optimization problem on the policy parameters which optimizes an estimate of the expected total reward $\eta$ subject to a constraint on the change in the policy at each update. This section describes how the objective and constraint functions can be approximated using Monte Carlo simulation. We seek to solve the following optimization problem, obtained by expanding $L_{\theta_{\text{old}}}$ in equation : \[ 
  \max_{\theta} \sum_s \rho_{\theta_{\text{old}}}(s) \sum_a \pi_{\theta}(a\mid s) A_{\theta_{\text{old}}}(s,a) 
 \]
@@ -117,11 +117,11 @@ Then our optimization algorithm is exactly equivalent to the following one, writ
 \]
 All that remains is to replace the expectations by sample averages and replace the $Q$ value by an empirical estimate. The following section defines two schemes for performing estimations. 
 
-\subsubsection{Single Path}
+\subsection{Single Path}
 In this estimation procedure, we collect sequence of states by sampling $s_0 \sim \rho_0$ and then simulating the policy $\theta_{\text{old}}$ for some number of timesteps to generate trajectory $s_0, a_0, s_1, a_1, ..., s_{T - 1}, a_{T - 1}, s_T$. Hence, $q(a \mid s) = \pi_{\text{old}}(a \mid s)$, $Q_{\theta_{\text{old}}}(s, a)$ is computed at each state-action pair $(s_t, a_t)$ by taking the discounted sum of future rewards along the trajectory. 
 
 
-\subsubsection{Vine}
+\subsection{Vine}
 In this estimation procedure, we first sample $s_0 \sim \rho_0$ and simulate the policy $\pi_{\theta_i}$ to generate a number of trajectories. We then choose a subset of $N$ states along these trajectories, denoted $s_1, s_2,..., s_N$, which we call the \textbf{roll out sets}, we sample $K$ actions according to $a_{n, k} \sim q(. \mid s_n)$. Any choice of $q(. \mid s_n)$ with a support that includes the support of $\pi_{\theta_i}(. \mid s_n) $ will produce a consistent estimator. In practice, the authors found that $q(. \mid s_n) = \pi_{\theta_i}(. \mid s_n)$ works well on continuous problems, such as robotic locomotion\, while the uniform distribution works well on discrete tasks. 
 
 For each sampled action $a_{n, k}$ at  each state $s_n$, we estimate $\hat{Q}_{\theta_i}(s_n, a_{n, k})$ by performing a roll out (i.e. a short trajectory) starting with state $s_n$ and action $a_{n, k}$. We can greatly reduce the variance of
@@ -138,7 +138,7 @@ where $\pi_{\theta}$ is the target distribution and $\pi_{\theta_{\text{old}}}$ 
 The benefit of vine method over the single path method is that our local estimate of the objective has much lower variance given the same number of $Q$-value samples in the surrogate objective. That is, the vine method gives much better estimates of the advantage values. The downside of vine method is that we must perform far more calls to the simulator for each of these advantage estimates. Furthermore, the vine methods requires us to generate multiple trajectories from each state in the roll out set, which limits
  this algorithm to settings where the system can be reset to an arbitrary state. In contrast, the single path algorithm requires no state resets and can be directly implemented on a physical system. 
 
-\subsection{Practical Algorithm}
+\section{Practical Algorithm}
 The policy optimization algorithm repeatedly perform the following steps: \begin{itemize}
     \item Use the single path or vine procedures to collect a set of state-action\ pairs along with Monte Carlo estimates of their $Q$-values
     \item By averaging over
@@ -146,8 +146,8 @@ The policy optimization algorithm repeatedly perform the following steps: \begin
 \end{itemize}
  The author construct the Fisher information matrix by analytically computing the Hessian of the KL divergence, rather than computing
  he covariance matrix of the gradients. That is they estimated $\frac{1}{N}\sum_{n = 1} ^ N \frac{\partial ^ 2}{\partial \theta_i \partial \theta_j} D_{\text{KL}}(\pi_{\theta_{\text{old}}}(. \mid s_n) \mid \mid \pi_{\theta}(. \mid s_n))$ rather than $\frac{1}{N}\sum_{n = 1} ^ N \frac{\partial}{\partial \theta_i} \log \pi_{\theta}(a_n \mid s_n) \frac{\partial}{\partial \theta_j} \log \pi_{\theta}(a_n \mid s_n) $. The analytical estimator integrates over the action at each state $s_n$, and does not depends on the sampled action $a_n$. 
-\subsection{Theorem Proof}
-\subsubsection{Proof of formula (1) }
+\section{Theorem Proof}
+\subsection{Proof of formula (1) }
 First notice that since $A_{\pi}(s,a) = Q_{\pi}(s,a) - V_{\pi}(s)$, hence
 \[A_{\pi}(s,a) = \mathbb{E}[(r(S_t) + \gamma G_{t + 1} \mid A_t  =s, S_t = s] - V_{\pi}(s)  
 \]
@@ -161,7 +161,7 @@ Then we next analyze the term \[
 \[
 = \mathbb{E}_{s_0, a_0, ... \sim \tilde{\pi}}[\sum_{t = 0} ^ {\infty}\gamma ^ t r(s_t)  - V_{\pi}(s_0) ] = \eta(\tilde{\pi}) - \eta(\pi)  
 \]
-\subsection{Efficiently solving the Trust Region Constrained Optimization Problem} 
+\section{Efficiently solving the Trust Region Constrained Optimization Problem} 
 This section describes how to efficiently approximately solve the following constrained optimization problem, which we have  to solve at each iteration of \text{TRPO} : \[ 
 \text{maximize } L(\theta) \text { subject to } \bar{D}_{\text{KL}}(\theta_{\text{old}}, \theta) \le \delta  
 \]
@@ -173,7 +173,7 @@ The search direction is computed by approximately solving the equation $A\mathbf
 Having compute the search direction $s = A ^ {-1} g$, we need to compute the maximal step size $\beta$ such that $\theta + \beta s$ would satisfy the optimization constraint. To do this, let $\delta = \bar{D}_{\text{KL}} \approx \frac{1}{2}(\beta s) ^ T A (\beta s) = \frac{1}{2} \beta ^ 2 s ^ T A s$. From this we obtain that, $\beta = \sqrt{\frac{2\delta}{s ^ TA s}}$, where $\delta$ is the desired $KL$ divergence. The term $s ^ T A s$ can be computed through a single Hessian vector product, and it is also an intermediate  result produced by the conjugate algorithm 
 
 The author suggested line search algorithm to ensure the improvement of surrogate objective and constraint , both are non-linear of vector $\theta$. 
-\subsubsection{Computing the Fisher Vector Product}
+\subsection{Computing the Fisher Vector Product}
 Here, we will describe how to compute the matrix vector product between the averaged Fisher information matrix and arbitrary vectors. Suppose that the parameterized policy maps from input $x$ to distribution parameters $\mu_{\theta}(x)$, which parameterize the distribution $\pi(u \mid x) $. Now the KL divergence term can be written as follows : \[ 
  D_{KL} (\pi_{\text{old}}(. \mid x) \mid \mid \pi(. \mid x)) = \text{kl }(\mu_{\theta}(x), \theta_{\text{old}})
 \]

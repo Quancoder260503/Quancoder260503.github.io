@@ -1,8 +1,8 @@
-\section{Lecture 2 : Motion Based Sampling}
-\subsection{Sampling based motion planning}
+\chapter{Lecture 2 : Motion Based Sampling}
+\section{Sampling based motion planning}
 Build a compact representation that captures only the important features of the $C$-space, the compact representation can be graph/tree,  and important features can capture the connectivity of the free space explicitly by constructing the free space / forbidden region. The method is use sampling to build the graph tree. We have two approaches for this method. 
 
-\subsubsection{Graph-based approach}
+\subsection{Graph-based approach}
 The algorithm for graph-based sampling approach are  Probabilistic Road map (RPM) and many of its extension.  We build the graph (called road map) ahead of time, then perform graph search for multiple different  queries, this is useful when we want to find paths between many different initial and goal points on the same scenario (same environment and robot).
 
 The algorithm is described informally as follow. Performing a loop, for each iteration, we sample a configuration $q$ uniformly at random from the $C$-space, if $q$ is not in-collision, then we add $q$ as the vertex to the road map. Then for all vertices $q' $ within $D$ distance from $q$ in the road map. If the line segment (in  $C$-space) between $q$ and $q'$ is not in collision,   add an edge $qq'$ to the road map. 
@@ -27,7 +27,7 @@ In general, we use sampling to construct the road map, which compactly represent
 \end{itemize}
 Notes that collision  check of a line segment  is the most time consuming process (already quite consuming for polygon case, more complex on the case of non-polygon). Sampling strategy significantly impact the scalability. 
 
-\subsection{Sampling Strategies}
+\section{Sampling Strategies}
 The uniform random sampling used in early work in Probabilistic Road Map is the easiest sampling scheme to implement. As a random sampling method, it has the advantage that, in theory, a malicious  opponent cannot defeat the planner by constructing carefully crafted inputs. It has the disadvantage, that in difficult planning examples, the running time of RPM might varies across different runs. Nevertheless, random sampling works well in many practical cases involving robots with a larger number of degrees of freedom. 
 
 However, there exist cases where uniform random sampling has poor performance. Often this is the result of the so called \textbf{Narrow Passage Problem}. If a narrow passage exists in $\mathcal{Q}_{\text{free}}$ and it absolutely necessary to go through that passage to solve a query, a sampling based planner must select  a sample from a potentially very small set in order to answer the planning query. 
@@ -36,7 +36,7 @@ However, there exist cases where uniform random sampling has poor performance. O
 \end{figure}
 
 
-\subsubsection{Sample near obstacles}
+\subsection{Sample near obstacles}
 Sample a configuration $q_1$ uniformly at random, sample another configuration $q_2$ from the set of all configurations within $D$ distance from $q_1$, uniformly at random. If $q_1$ is in-collision  and $q_2$ is collision free, then add $q_2$ as a vertex in the state graph. If $q_1$ is collision-free and $q_2$ is in collision, then add $q_1$ as a vertex in the state graph. If $q_1$ and $q_2$ are in-collision, check if the middle configuration $q_m = (q_1 +q_2) \times 0.5 $ is collision free, if so add $q_m$ as a vertex in the state graph. 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.5\textwidth]{NPP_2.png}  
@@ -46,7 +46,7 @@ Sample a configuration $q_1$ uniformly at random, sample another configuration $
 \end{figure}
 
 
-\subsubsection{Using workspace information} 
+\subsection{Using workspace information} 
 Narrow passages in  $C$-space are often  caused by narrow passage in the workspace. Relax  problem into planning for a point robot in $2D/3D$ workspace.  \begin{itemize}
     \item Describe the workspace in a uniform grid
     \item Choose a point $r$ on the robot 
@@ -64,7 +64,7 @@ To sample a configuration \begin{itemize}
       \centering    \includegraphics[width=0.5\textwidth]{WP_2.png}  
 \end{figure}
 
-\subsubsection{Combining Strategies}
+\subsection{Combining Strategies}
 The more simple combining strategy is to assign equal weight to each candidate sampling strategy, choose a strategy to use use randomly based on weight, use the chosen strategy to sample a configuration, repeat the aforementioned steps, without changing the weight. 
 
 A more complex strategy is to frame this problem as \textbf{Multi-arm bandit problem}
@@ -87,7 +87,7 @@ where the term $w_s(t)$ represents the sampling history, \[
 and the term  $\frac{\eta}{K}$ is to ensure $p_s$ is non-zero. 
 If $r = 1$, then the number of connected components in the road map increases/decrease. 
 
-\subsubsection{Multi Arm Bandit and EXP-3}
+\subsection{Multi Arm Bandit and EXP-3}
 First, we review the definition of \textbf{Hedge Algorithm}, which can be described as follow : 
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{HedgeAlgorithm.png}  
@@ -185,14 +185,14 @@ We now formally describe the \textsc{Exp3} (Exponential-weight Algorithm for Exp
 
 Here, $\hat{S}_{t,i}$ denotes the cumulative estimated reward of arm $i$ up to time step $t$, while $\hat{R}_{t,i}$ is the importance-weighted reward estimate. The probability distribution $p_t$ assigns a higher probability to arms with larger cumulative estimated rewards, while still maintaining exploration through randomized sampling. In practice, the learning rate $\eta$ controls the trade-off between exploration and exploitation and can be tuned to improve empirical performance.
 
-\subsection{Connection Strategy}
+\section{Connection Strategy}
 \begin{itemize}
     \item All pairs strategy is  computationally expensive and often involves long edges, which  have higher chance of colliding with the forbidden regions.  
     \item Try inserting edges only when the distance between two vertices are relatively small. If the distance is too small, then it requires more samples to solve the problem, if the distance is too large, then it is similar to the case of all pairs, hence we need to balance the distance. Sometime, we also limit the number of edges we try to add to each vertex. Or limit the degree of each vertex. 
     \item Usually need some trial and error
     \item Another method is \textbf{Lazy Approach} where we add edges to all pairs of vertices located within a certain distance of each other (no collision-check). Do collision-check only when needed, i.e. when we search for a path  and the particular edge may be traversed. 
 \end{itemize}
-\subsection{Check if Configuration is collision-free}
+\section{Check if Configuration is collision-free}
 Consider the easier case of axis aligned rectangles, each side of the rectangle is parallel to the $X$ axis or to the $Y$-axis. Suppose that $A, B$ are axis-aligned rectangles. $A$ and $B$ do not collide when : \begin{itemize}
     \item The left edge of $A$ is on the right side of the right edge of $B$
     \item The right edge of $A$ is on the left side of the left edge of $B$
@@ -219,7 +219,7 @@ Suppose we have two line segments $p_1q_1$ and $p_2q_2$. The two segments inters
 \end{itemize}
 The special case, all co-linear segments will intersect when the $x$ components of the first segment intersects with that of the second segment and the $y$ components of the first segment intersects with that of the second segment 
 
-\subsubsection{Hierarchical Bounding Volume}
+\subsection{Hierarchical Bounding Volume}
 Suppose we have an object $O$, whose boundary is represented by geometric primitives, e.g.\begin{itemize}
     \item The primitives of ta polygon are short line segments 
     \item The primitive of a polyhedron (represented as triangular mesh) are triangles 

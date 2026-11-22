@@ -1,9 +1,9 @@
-\section{Estimation of non-normalised statistical models by score matching}
+\chapter{Estimation of non-normalised statistical models by score matching}
 \label{sec:hyvarinen}
 
 This section follows \cite{hyvarinen2005}.
 
-\subsection{Setting}
+\section{Setting}
 
 Many probabilistic models are only known up to a normalising constant whose computation is
 intractable. We observe a random vector $x\in\R^n$ with density $p_x$ and have a parametric model
@@ -14,7 +14,7 @@ p(\xi;\theta)=\frac{1}{Z(\theta)}q(\xi;\theta),\qquad Z(\theta)=\int_{\R^n}q(\xi
 where $q$ is known analytically but $Z$ is not (in high dimension, numerical integration is
 practically impossible). Classical approaches are slow MCMC methods or crude approximations.
 
-\subsection{The score matching estimator}
+\section{The score matching estimator}
 
 \begin{definition}[Model and data scores]
 The \emph{model score} is $\psi(\xi;\theta)=\nabla_\xi\log p(\xi;\theta)=(\psi_1,\dots,\psi_n)^{\top}$,
@@ -108,7 +108,7 @@ In practice the optimiser may only find a local minimum; consistency is then loc
 start close enough to $\theta^*$). Consistency implies asymptotic unbiasedness.
 \end{remark}
 
-\subsection{Example: multivariate Gaussian}
+\section{Example: multivariate Gaussian}
 
 \begin{proposition}
 \label{prop:hyvgauss}
@@ -136,7 +136,7 @@ Moreover, for fixed $\mu$, $\tilde J$ is convex in $M$ ($M\mapsto\tr(M^2S)$ is c
 this stationary point is the minimiser.
 \end{proof}
 
-\subsection{Intuition}
+\section{Intuition}
 
 \begin{remark}
 In the Gaussian example, maximising the \emph{non-normalised} log-likelihood $\sum_t\log q(x(t))$ alone

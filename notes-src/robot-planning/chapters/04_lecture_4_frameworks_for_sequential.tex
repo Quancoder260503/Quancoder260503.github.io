@@ -1,21 +1,21 @@
-\section{Lecture 4 : Frameworks for Sequential Decision Making Under Uncertainty} 
+\chapter{Lecture 4 : Frameworks for Sequential Decision Making Under Uncertainty} 
 Accident happens in real world environment, the robot can knock the objects down to the floor, the object slips out of the robot's hand, the mobile base knocks the table, moving all of the objects. This can be due to the robot not knowing the exact environment, object's position, object's geometry. The more complex the scenarios , the more types of uncertainty to handle and the higher chances that uncertainty ruins the robot's plan. 
 
 An autonomous robot must be able to answer, what strategy  should the robot take now, to achieve good long term outcomes, despite the various type of uncertainty. This is the idea of \textbf{Planning Under Uncertainty} 
 
-\subsubsection{Planning Under Uncertainty}
+\subsection{Planning Under Uncertainty}
 Planning is sequential decision making, have a model to predict the outcomes of actions/sensing before execution. Uncertainty is from the action and the environment. There are two type of uncertainty, deterministic and non-deterministic, basically means that is the policy deterministic or not (does an action always move the robot from a state to exactly one other state). 
 
 Planning under uncertainty can represent various type of uncertainty such as actuators errors, measurement errors, errors in processing sensor data, errors in modeling the agents' own dynamics and the environment, uncertainty in human behavior when a robot collaborates with humans, initially  unknown physical parameters. 
 
-\subsection{Frameworks for planning under uncertainty} 
+\section{Frameworks for planning under uncertainty} 
 \begin{itemize}
     \item Markov Decision Processes (MDPs): when the effects of the actions are non-deterministic 
     \item Partially   Observable MDPs (POMDPs) : Uncertainty the effects of actions are non-deterministic and the world is partially observed 
     \item Reinforcement learning : when the models are not available 
 \end{itemize}
 
-\subsubsection{Markov Decision Processes}
+\subsection{Markov Decision Processes}
 In Markov Decision Processes, the decisions are made at discrete time. At any given time step, the agent's state is known exactly (fully observed). But, the effects of actions are not known exactly before the actions are not known exactly before the actions is executed  (non-deterministic action effects). The question comes as how does this affect the format of the planning solution, would a path/sequence of actions be a sufficient plan ? The answer is No, we need to compute a mapping from states to actions, namely a policy. 
 
 To define  an MDP problem/model, we formally defined it as a 4-tuples , $(S, A, T , R)$ where $S$ is the state space, $A$ is the action space, $T$ is the transition function, $T(s, a, s') = P(  S_{t + 1} = s' \mid S_t = s, A_t = a)$ and $R$ is the reward function. $R(s), R(s, a), R(s, a, s')$. 
@@ -39,7 +39,7 @@ The first term  is the immediate reward,  the second term is the expected total 
     The term that is maximized over in the function above is $Q(s,a)$. 
 \end{itemize}
 
-\subsubsection{Partially Observed Markov Decision Processes (POMDP)}
+\subsection{Partially Observed Markov Decision Processes (POMDP)}
 Decisions for POMDP are made at discrete time, the effects of actions are not known exactly before the action is executed (non-deterministic action effects). At any given time, the agent's state is not known exactly (partially observed). The solution is a policy, but mapping from state estimates to actions. 
 
 We define the main components of POMDP model, which comprises of state space $(S)$ (which is unknown), action space $(A)$ and observation space $(O)$. The transition function $T$ is given by $T = P(s' \mid s,a)$, the observation function $Z$, given by $Z = P(o \mid s', a)$ and the reward function $ R(s, a)$. 
@@ -63,7 +63,7 @@ To formulate the relation between $b'$ and $P(o \mid b, a)$, we need to compute 
 = \frac{  P(o \mid s',a, b)  \cdot P(s' \mid a, b)}{\sum_{s''} P(o , s''\mid a,b) } = \frac{  P(o \mid s',a, b)  \cdot P(s' \mid a, b)}{\sum_{s''} P(o \mid  s'', a,b)\cdot P(s'' \mid a, b) } 
 \]
 
-\subsubsection{Reinforcement Learning} 
+\subsection{Reinforcement Learning} 
 Reinforcement Learning is a machine learning approach that learns by doing, \begin{itemize}
     \item The agent is not provided with a model of how the robot's worlds works and /or which states are good 
     \item Rather, the agent learns by trial and error, and evaluation of states, actions, and their outcomes. 

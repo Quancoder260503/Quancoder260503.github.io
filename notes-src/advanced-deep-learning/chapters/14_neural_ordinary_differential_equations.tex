@@ -1,4 +1,4 @@
-\section{Neural ordinary differential equations}
+\chapter{Neural ordinary differential equations}
 \label{sec:neuralode}
 
 This section follows \cite{chen2018}. Residual networks, RNN decoders and normalising flows compose
@@ -12,7 +12,7 @@ $h(0)$, computed by a black-box ODE solver that evaluates $f$ as needed to reach
 Benefits include memory efficiency, adaptive computation, scalable invertible normalising flows and
 continuous-time series models.
 
-\subsection{Reverse-mode differentiation of ODE solutions}
+\section{Reverse-mode differentiation of ODE solutions}
 
 Back-propagating through the solver's operations is possible but memory-hungry and adds numerical
 error. Instead the ODE solver is treated as a black box and gradients are computed with the
@@ -85,7 +85,7 @@ loss also depends on intermediate times $t_1<\dots<t_N$, the backward solve is s
 $\partial L/\partial z(t_i)$ is added to $a$ at each of them.
 \end{remark}
 
-\subsection{Continuous normalising flows}
+\section{Continuous normalising flows}
 \label{sec:cnf}
 
 \begin{theorem}[Instantaneous change of variables]

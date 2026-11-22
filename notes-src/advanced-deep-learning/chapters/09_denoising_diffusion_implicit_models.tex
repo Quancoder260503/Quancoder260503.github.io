@@ -1,10 +1,10 @@
-\section{Denoising diffusion implicit models}
+\chapter{Denoising diffusion implicit models}
 \label{sec:ddim}
 
 This section follows \cite{song2021ddim}. \textbf{Notation:} \cite{song2021ddim} write $\alpha_t$ for the
 cumulative product; we keep writing $\ab_t$, with $1=\ab_0>\ab_1>\dots>\ab_T>0$.
 
-\subsection{Motivation}
+\section{Motivation}
 
 DDPMs generate by approximating the reverse of a Markovian forward process with possibly thousands of
 steps, all of which must be iterated to produce one sample. DDIMs keep the DDPM training procedure but
@@ -12,7 +12,7 @@ generalise the forward process to a family of \emph{non-Markovian} processes wit
 objective; some of these correspond to deterministic generative processes (implicit models) that
 produce good samples with far fewer steps.
 
-\subsection{Variational inference for non-Markovian forward processes}
+\section{Variational inference for non-Markovian forward processes}
 
 The key observation is that the DDPM surrogate objective $L_\gamma$ (below) depends only on the marginals
 $q(x_t\mid x_0)$, not on the joint $q(x_{1:T}\mid x_0)$. Many joints share these marginals.
@@ -64,7 +64,7 @@ again as in \cref{prop:posterior}. The DDPM forward joint factorises as
 $q(x_T\mid x_0)\prod_{t\ge2}q(x_{t-1}\mid x_t,x_0)$ (by the Markov property), with the same factors.
 \end{proof}
 
-\subsection{Generative process and unified variational objective}
+\section{Generative process and unified variational objective}
 
 Given $x_t=\sqrt{\ab_t}x_0+\sqrt{1-\ab_t}\epsilon_t$, a network $\epsilon_\theta^{(t)}(x_t)$ predicts $\epsilon_t$
 without knowing $x_0$, which yields the \emph{denoised observation}
@@ -138,7 +138,7 @@ $\gamma_t=1$) is a justified surrogate for the DDPM variational bound, and (ii) 
 minimiser of $J_\sigma$ coincides with that of $L_1$ for every $\sigma>0$.
 \end{corollary}
 
-\subsection{Sampling from generalised generative processes}
+\section{Sampling from generalised generative processes}
 
 With $L_1$ as the objective we learn not only a generative process for the Markovian forward process
 but for all the non-Markovian ones indexed by $\sigma$. A pretrained DDPM can therefore be reused and only
@@ -159,7 +159,7 @@ Substitute $x_0\mapsto f_\theta^{(t)}(x_t)$ in \cref{def:ddimq} and note
 $\frac{x_t-\sqrt{\ab_t}f_\theta^{(t)}(x_t)}{\sqrt{1-\ab_t}}=\epsilon_\theta^{(t)}(x_t)$.
 \end{proof}
 
-\subsubsection{Accelerated generation}
+\subsection{Accelerated generation}
 
 Since $L_1$ only depends on the marginals $q_\sigma(x_t\mid x_0)$, we may define the forward process on a
 sub-sequence $\tau=(\tau_1<\dots<\tau_S)$ of $\{1,\dots,T\}$: apply \cref{def:ddimq} with $(\ab_{\tau_i})_i$ in
@@ -168,7 +168,7 @@ $q(x_{\tau_i}\mid x_0)$ are unchanged, so the same trained network serves; the g
 runs along $\tau$ in reverse. When $S\ll T$ this gives large savings: one trains with large $T$ and
 samples with few steps.
 
-\subsubsection{Connection to neural ODEs}
+\subsection{Connection to neural ODEs}
 
 \begin{proposition}[DDIM is an Euler scheme]
 \label{prop:ddimode}

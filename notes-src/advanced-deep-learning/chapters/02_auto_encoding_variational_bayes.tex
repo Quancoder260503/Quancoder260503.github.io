@@ -1,4 +1,4 @@
-\section{Auto-Encoding Variational Bayes}
+\chapter{Auto-Encoding Variational Bayes}
 \label{sec:vae}
 
 The auto-encoding strategy of \cite{kingma2014} yields a lower-bound estimator (a stochastic
@@ -8,7 +8,7 @@ maximum-likelihood (ML) or maximum a posteriori (MAP) inference for the global p
 variational inference for the latent variables. Extending to variational inference on the global
 parameters as well is straightforward.
 
-\subsection{Problem definition}
+\section{Problem definition}
 
 \begin{assumption}[Generative model]
 \label{ass:vae}
@@ -52,7 +52,7 @@ $q_\phi(z\mid x)$ the \emph{probabilistic encoder} (it maps $x$ to a distributio
 $p_\theta(x\mid z)$ the \emph{probabilistic decoder}.
 \end{definition}
 
-\subsection{The variational bound}
+\section{The variational bound}
 
 Since the data are i.i.d., $\log p_\theta(x^{(1)},\dots,x^{(N)})=\sum_{i=1}^N\log p_\theta(x^{(i)})$, so it
 suffices to treat one data point $x=x^{(i)}$.
@@ -104,7 +104,7 @@ This estimator is unbiased but in practice exhibits very high variance, which ma
 optimising $\mathcal L$. The reparameterisation trick below fixes this.
 \end{remark}
 
-\subsection{The reparameterisation trick}
+\section{The reparameterisation trick}
 \label{sec:reparam}
 
 \begin{definition}[Reparameterisation]
@@ -153,7 +153,7 @@ Three basic constructions:
 \end{enumerate}
 \end{remark}
 
-\subsection{The SGVB estimators and the AEVB algorithm}
+\section{The SGVB estimators and the AEVB algorithm}
 
 \begin{definition}[SGVB estimators]
 Let $q_\phi(z\mid x)$ be reparameterisable and let $z^{(i,l)}=g_\phi(\epsilon^{(i,l)},x^{(i)})$ with
@@ -193,7 +193,7 @@ the approximate posterior towards the prior. The \emph{AEVB algorithm} is stocha
 $\tilde{\mathcal L}^M$ jointly in $(\theta,\phi)$, with fresh noise drawn at every step.
 \end{remark}
 
-\subsection{The variational auto-encoder}
+\section{The variational auto-encoder}
 \label{sec:vae-model}
 
 \begin{definition}[VAE]

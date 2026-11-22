@@ -1,4 +1,4 @@
-\section{Diffusion probabilistic model solvers (DPM-Solver)}
+\chapter{Diffusion probabilistic model solvers (DPM-Solver)}
 \label{sec:dpm}
 
 DPM-Solver \cite{lu2022dpm} is a dedicated high-order solver for the probability flow ODE of diffusion
@@ -7,9 +7,9 @@ function evaluations. This section derives it: first the link between diffusion 
 the solver, then its data-prediction variant DPM-Solver++ \cite{lu2022dpmpp}, which empirically works
 well with classifier-free guidance, and finally convergence proofs.
 
-\subsection{Sampling by solving an ODE}
+\section{Sampling by solving an ODE}
 
-\subsubsection{Generative modelling with SDEs}
+\subsection{Generative modelling with SDEs}
 
 Recall from \cref{sec:sde}: a forward Itô SDE $\dd x=f(x,t)\dd t+g(t)\dd w$ on $[0,T]$ carries $p_0$ (data)
 to $p_T$ (prior); the reverse diffusion is $\dd x=[f(x,t)-g(t)^2\nabla_x\log p_t(x)]\dd t+g(t)\dd\bar w$
@@ -17,7 +17,7 @@ to $p_T$ (prior); the reverse diffusion is $\dd x=[f(x,t)-g(t)^2\nabla_x\log p_t
 $\dd x=[f(x,t)-\frac12g(t)^2\nabla_x\log p_t(x)]\dd t$ has the same marginals (\cref{thm:pfode}). With a
 learned score it is a neural ODE.
 
-\subsubsection{Deterministic sampling of diffusion models}
+\subsection{Deterministic sampling of diffusion models}
 
 \begin{assumption}[Noise schedule]
 \label{ass:dpmsched}
@@ -65,7 +65,7 @@ Samples are drawn by solving this ODE from $T$ to (a small) $\varepsilon>0$. Bei
 typically faster than the SDE, but black-box solvers (e.g.\ RK45) still need many evaluations
 (around $60$ in \cite{song2021sde}) for good samples; few-step generation remains hard.
 
-\subsection{Exact solution by variation of constants}
+\section{Exact solution by variation of constants}
 
 The ODE is \emph{semi-linear}: $f(t)x_t$ is linear in $x_t$, while $\frac{g(t)^2}{2\sigma_t}\epsilon_\theta(x_t,t)$ is
 non-linear through the network. Generic solvers discretise both parts; the linear part can instead be
@@ -99,7 +99,7 @@ The linear part is now computed exactly, removing its discretisation error. The 
 in the ODE literature.
 \end{remark}
 
-\subsection{High-order approximations: DPM-Solver}
+\section{High-order approximations: DPM-Solver}
 
 Let $T=t_0>t_1>\dots>t_N=\varepsilon>0$ be the time steps, $\tilde x_{t_0}=x_T\sim\N(0,\sigma_T^2\I)$, and let the solver
 produce $\tilde x_{t_i}\approx x_{t_i}$, where $x_{t_i}$ denotes the \emph{exact} solution of the diffusion ODE through
@@ -173,7 +173,7 @@ shows that, in the simpler form of \cref{alg:dpm2}, $r_1=\frac12$ is exactly the
 $O(h^2)$ local error term.
 \end{remark}
 
-\subsection{DPM-Solver++}
+\section{DPM-Solver++}
 
 DPM-Solver++ \cite{lu2022dpmpp} solves the ODE in terms of the \emph{data prediction}
 \[
@@ -215,7 +215,7 @@ D_i=\Big(1+\frac{1}{2r_i}\Big)x_\theta(\tilde x_{t_{i-1}},t_{i-1})-\frac{1}{2r_i
 It reuses the previous evaluation, so each step costs one network evaluation.
 \end{algorithm}
 
-\subsection{Convergence}
+\section{Convergence}
 
 \begin{assumption}
 \label{ass:dpmconv}

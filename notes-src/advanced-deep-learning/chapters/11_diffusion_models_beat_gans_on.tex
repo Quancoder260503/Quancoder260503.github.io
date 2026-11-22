@@ -1,10 +1,10 @@
-\section{Diffusion models beat GANs on image synthesis}
+\chapter{Diffusion models beat GANs on image synthesis}
 \label{sec:adm}
 
 Besides reusing DDPM and DDIM, \cite{dhariwal2021} introduce several refinements; we formalise the two
 main ones.
 
-\subsection{Learnable variance}
+\section{Learnable variance}
 
 Fixing the reverse variance $\Sigma_\theta(x_t,t)$ to a constant is sub-optimal when sampling with few
 steps. Following \cite{nichol2021}, the network outputs $v$ (per dimension) and
@@ -15,13 +15,13 @@ a log-space interpolation between $\tilde\beta_t\le\beta_t$, which are the lower
 reverse-process variance. Learning it with the hybrid objective of \cite{nichol2021} allows sampling
 with fewer steps at little loss in quality.
 
-\subsection{Classifier guidance}
+\section{Classifier guidance}
 
 Injecting the class into normalisation layers works, but a better option is to train a classifier
 $p_\phi(y\mid x_t,t)$ on noisy images and use $\nabla_{x_t}\log p_\phi(y\mid x_t,t)$ to steer a (possibly
 pretrained, unconditional) diffusion model towards class $y$. We give two derivations.
 
-\subsubsection{Conditional reverse noising process}
+\subsection{Conditional reverse noising process}
 
 \begin{definition}[Conditional Markovian noising process]
 \label{def:qhat}
@@ -87,7 +87,7 @@ which holds in the limit of infinitely many diffusion steps, where $\norm\Sigma\
 thus amounts to shifting the mean of each reverse step by $\Sigma g$.
 \end{remark}
 
-\subsubsection{Conditional sampling for DDIM}
+\subsection{Conditional sampling for DDIM}
 
 The derivation above changes a stochastic Gaussian transition and does not apply to deterministic
 samplers such as DDIM. A score-based derivation does.
@@ -106,7 +106,7 @@ $\tilde\epsilon_\theta$ in place of $\epsilon_\theta$ in any sampler targets the
 $\nabla\log(p_\theta p_\phi)=\nabla\log p_\theta+\nabla\log p_\phi=-\frac{1}{\sqrt{1-\ab_t}}\big(\epsilon_\theta-\sqrt{1-\ab_t}\nabla\log p_\phi\big)$.
 \end{proof}
 
-\subsubsection{Scaling the classifier gradient}
+\subsection{Scaling the classifier gradient}
 
 \begin{proposition}
 For a guidance scale $s>0$, replace $g$ by $sg$ (stochastic sampler) or use

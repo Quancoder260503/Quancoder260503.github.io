@@ -92,10 +92,10 @@ code listings, references) every time it is built. There is no PDF on the site.
 - Notes marked `draft: true` in their `.md` file show up only on your computer, never online.
 
 ### Add a chapter
-1. Create `notes-src/<set>/chapters/NN_short_name.tex` starting with `\section{Title}`
-   (or `\chapter{Title}` for statml).
+1. Create `notes-src/<set>/chapters/NN_short_name.tex` starting with `\chapter{Title}`
+   (all sets now use the report class, like statml).
 2. Add `\input{chapters/NN_short_name}` to `main.tex` under the right `\part`.
-3. Put its figures next to `main.tex` (or in `figures/` for statml). A missing figure shows as a dashed
+3. Put its figures in the set's `figures/` folder and its scripts in `code/`. A missing figure shows as a dashed
    box saying which file is missing.
 
 ### Add a set of LaTeX notes
