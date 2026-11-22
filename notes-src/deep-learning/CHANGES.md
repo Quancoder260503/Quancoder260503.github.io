@@ -1,0 +1,416 @@
+# Changes made while checking these notes
+
+Edits for accuracy and clarity, checked against the sources listed on the notes page.
+Each line: chapter file, then what changed and why. Use `git log -p` to see the exact text.
+
+## 01_multilayer_perceptron.tex
+- Grammar.
+- Grammar.
+- Explained why linearity is restrictive (d2l §5.1).
+- Maths: unbalanced brackets and $W^{2}$ for $W^{(2)}$; defined $W$ and $b$; typo "noew".
+- Grammar.
+- Grammar.
+- The activation is elementwise, not row-wise; added how deeper MLPs are formed.
+- Made the universal approximation statement precise (continuous functions on compact sets, non-polynomial activations) and noted the role of depth.
+- Completed the section, which stopped after its first sentence: added the forward/backward passes and the gradients for the one-hidden-layer MLP.
+- Typos.
+- Added the formula.
+- Noted the non-differentiable point.
+- Grammar.
+- Grammar; typesetting; noted that $\alpha$ is learned.
+- Typesetting ($\infty$, $\exp$); grammar; added the derivative and why sigmoids cause vanishing gradients.
+- Typos; typesetting.
+- "symmetric around the origin" is not right for the derivatives (they are even functions); added the derivative.
+- Marked the unwritten subsections as planned.
+
+## 02_model_training.tex
+- Maths: since $x_2 = f_1(x)$ is applied first, $f = f_4\circ f_3\circ f_2\circ f_1$ (the order was reversed).
+- Typo: the last function is $f_4$.
+- Maths: the Jacobian is $m \times m_0$ (output by input), and the chain-rule product had been split so that the first factor dropped out.
+- Fixed VJP/JVP naming (the column is extracted with a JVP) and stated when each mode is cheaper.
+- "parameters", not "layers".
+- Missing words; missing $\partial$.
+- Grammar.
+- Wording.
+- Typesetting; the softmax formula is per component $p_c$.
+- Maths: the middle expression was $e^{x_j}/\sum_j e^{x_j}$ with the indicator term missing; it is $e^{x_i}/\sum_j e^{x_j} - \mathbb{I}(i=c)$.
+- Wording.
+- Grammar; notation.
+- Typesetting.
+- Removed duplicated words.
+- Maths: the free index $l$ must be summed out, giving $x_j\mathbb{I}(k=i)$.
+- Typo.
+- Notation.
+- Grammar.
+- Notation.
+- Maths typesetting.
+- Grammar; explained the example.
+- Unbalanced bracket; typesetting; grammar.
+- Grammar.
+- Grammar; mentioned schedules.
+- Unbalanced bracket.
+- Grammar.
+- Precision.
+- Unbalanced bracket; grammar.
+- Grammar; typesetting.
+- Grammar.
+- Typesetting.
+- Grammar.
+- Maths: $\mathrm{diag}(z\odot(1-z))$ (the elementwise product), not $\mathrm{diag}$ of the outer product $z(1-z)^T$.
+- Maths: the gradient with respect to $W$ is $(z\odot(1-z))x^T$.
+- Typesetting.
+- Typesetting.
+- Maths: the Jacobian is $\mathrm{diag}(\mathbb{I}(z>0))W$ (it was written $W^T\mathbb{I}(z>0)$, which has the wrong shape).
+- Grammar; named the problem.
+- Typesetting.
+- Name (scaled ELU); added the constants; made the self-normalization claim precise (zero mean and unit variance, not "standard normal shape").
+- Attribution; argument typo ($a$, not $\alpha$).
+- Typesetting; grammar.
+- Maths: the expectation is of the masked output $a\,m$; the swish approximation uses the sigmoid $\sigma$; dropout drops units, not parameters.
+- Precision: the problem is a variance independent of the width.
+- Clarified LeCun initialization.
+- Explained the factor 2.
+- Added the iteration and layer-by-layer order of LSUV.
+- Grammar.
+- Grammar.
+- Grammar.
+- Marked the unwritten items as planned.
+
+## 03_representation_learning_and_neural_networks.tex
+- Clarified (this describes the pre-2012 pipeline).
+- Grammar.
+- Attribution: the 2012 breakthrough was AlexNet (Krizhevsky, Sutskever and Hinton), not a group led by Dean.
+- Grammar.
+- Typo.
+- Punctuation.
+- Typos ("path" for "patch"); convolution itself gives equivariance, invariance comes with pooling.
+- Typo.
+- Grammar.
+- Typo.
+- Grammar; explained why the convention is harmless.
+- Typo; it is the cross-correlation that takes this form.
+- Maths: the second factor is the input $x_{i+u,j+v}$ (was $w$).
+- Typo.
+- Grammar; with the indexing above the patch starts at $(i,j)$.
+- Grammar.
+- Typo $pw_w$; typesetting.
+- Precision.
+- Typo.
+- Typo.
+- "receptive field".
+- Grammar.
+- Pooling itself has no parameters; it reduces spatial size.
+- Grammar; standardizing gives zero mean and unit variance, not a normal distribution.
+- Grammar.
+- The statistics change because earlier layers' parameters change, not because the statistics are learned.
+- Grammar; mentioned the moving-average practice.
+- Softened an overstated claim.
+- Grammar.
+- Typo.
+- Grammar.
+- Typo.
+- Typos; restored the missing verb.
+- Grammar.
+- Grammar.
+- Typo.
+- Grammar.
+- Typo.
+- Grammar.
+- Removed an incorrect appeal to the central limit theorem.
+- Notation: $\mu_i$.
+- Notation.
+- Named layer normalization and described instance normalization correctly (it normalizes over spatial positions, per example and channel).
+- Precision.
+- Grammar; attribution.
+- Grammar; attribution.
+- Grammar; typesetting.
+- Grammar; described adaptive gradient clipping correctly (clipping is relative to the weight norm, unit-wise).
+- Replaced an unsourced accuracy comparison with the figure reported in the LeNet-5 paper.
+- Specified top-5 error; attribution; grammar.
+- AlexNet used dropout *and* weight decay; grammar.
+- Unbalanced bracket.
+- Grammar; gave the parameter counts.
+- Grammar.
+- Typo.
+- Typo.
+- Typos.
+- Typo.
+- Typo.
+- Grammar.
+- Typo.
+- Grammar.
+- Grammar; typo "players".
+- Typo; clarified.
+- Attribution (a follow-up paper); typo.
+- Missing word.
+- Marked the unwritten items as planned.
+- Grammar.
+- Completed the sentence.
+- Grammar.
+- Typo.
+- Wording.
+- Wording.
+- Maths: ratio of the sizes (areas) of the sets; grammar.
+- Unbalanced bracket; typesetting.
+- Spacing.
+- Missing word.
+- Typesetting.
+- Grammar.
+- "mean average precision", not "mean average algorithm"; typos.
+- Maths: the last step is an approximation.
+- Attribution.
+- Precision.
+- Grammar.
+- "refined", not "redefined".
+- Grammar; notation.
+- Unbalanced bracket; typesetting.
+- Duplicated word.
+- Grammar.
+- Grammar.
+- Missing verb.
+- Typos: "227 by 227"; grammar.
+- Maths: the $y$ offset is $h\Delta y$ (was $h\Delta h$).
+- Noted that R-CNN parameterizes boxes by their centre.
+- The backbone produces a full-image feature map; the $7\times7$ size is the output of RoI pooling per region.
+- Typo.
+- Punctuation.
+- Clarified what is $512\times7\times7$.
+- Typos.
+- Typos.
+- Defined $\alpha'_1, \alpha'_2$.
+- Clarified.
+- Typos.
+- Name.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+
+## 05_neural_network_for_sequences_data.tex
+- Grammar.
+- Completeness (all three uses are covered below).
+- Notation: $N_\infty$ (the output length is unbounded).
+- Typesetting.
+- Unbalanced bracket.
+- Typo.
+- Typo: $h_{1:T}$.
+- Typesetting (Cat = categorical distribution).
+- Typesetting.
+- Stray bracket.
+- Qualified the Turing-completeness claim (it needs infinite precision).
+- Notation: sampling is $\sim$, not $\approx$; grammar.
+- Grammar.
+- Typos.
+- Grammar; set braces.
+- Maths: the classifier uses the final state $h_T$.
+- Typos; $W$ is a matrix.
+- Maths: the backward RNN recurses on $h_{t+1}$, not $h_{t-1}$.
+- Typesetting.
+- Grammar.
+- Maths: this is the conditional $p(y_{1:T}\mid x_{1:T})$, not the joint.
+- Typo.
+- Brace typo; the bias does not depend on $t$.
+- Unbalanced bracket; grammar; attribution.
+- Maths: condition on $w_{1:t-1}$ (was $w_{1:T-1}$).
+- Typos.
+- Typos; named exposure bias.
+- Name and attribution.
+- Grammar.
+- Typesetting.
+- Maths: the input at step $t$ is $x_t$.
+- Typo.
+- Typesetting of partial derivatives.
+- Missing $f$.
+- Corrected the complexity argument (backprop is linear in $T$; truncation is for memory and stability).
+- Punctuation.
+- Precision.
+- Grammar.
+- Typo.
+- Grammar; precision.
+- Typo (ESN).
+- Grammar.
+- Grammar.
+- Attribution.
+- Precision; grammar.
+- Notation: $\sigma$ for the sigmoid.
+- Notation.
+- Typesetting.
+- Typesetting.
+- Grammar.
+- Notation.
+- Chronology: the LSTM came first; the GRU simplifies it.
+- Typos.
+- Grammar.
+- Grammar.
+- Grammar.
+- Notation (element-wise product); grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Notation.
+- Notation.
+- Typesetting.
+- It is the output gate, not a cell state.
+- Typesetting.
+- Grammar.
+- Maths: condition on $\hat y_{1:t-1}$; typos.
+- Explained why dynamic programming does not apply to RNNs; grammar.
+- Grammar.
+- Attribution; precision.
+- Grammar.
+- Completed the sentence.
+- Precision: $k$ is the half-width.
+- Typo.
+- Typos.
+- Typesetting.
+- Grammar.
+- Grammar; attribution.
+- Precision.
+- Grammar; gave an end-to-end example.
+- Maths: the weights multiply the values from the left, as in $\mathrm{softmax}(QK^T)V$.
+- Unbalanced bracket; projections act on rows of $X$.
+- Grammar.
+- Wording.
+- Typo.
+- Typesetting.
+- Typesetting.
+- Grammar.
+- Typesetting.
+- Completed the reasoning.
+- Precision.
+- Named the estimator.
+- Maths: the exponent must contain $\sigma^2$.
+- Maths: variable $x$ (was $u$).
+- Typesetting.
+- Explained the "diagonal band"; grammar.
+- Grammar; precision.
+- Grammar.
+- Grammar.
+- Attribution; typesetting.
+- Typos; it is the inner product that is divided.
+- Typesetting.
+- Typesetting.
+- Clarified the bottleneck.
+- Grammar.
+- Attribution.
+- Maths: the sum is over encoder positions $i$.
+- Section title (this is single-sequence classification); typo "parent" for "patient".
+- The second sentence is a hypothesis, not a premise; "textual entailment", not "textual alignment"; grammar.
+- Attribution; grammar.
+- Grammar.
+- Typo.
+- Typo.
+- Typesetting; completeness.
+
+## 06_transformers.tex
+- Attribution; grammar.
+- Typo.
+- Grammar.
+- Typo.
+- Clarified.
+- Grammar.
+- Grammar.
+- Typesetting.
+- Maths: the output lies in $\mathbb{R}^{p_o}$; $p_o\times hp_v$ is the shape of $W_o$.
+- Self-attention is permutation equivariant; the embeddings are added below, not only concatenated.
+- Grammar.
+- $C$ sets the range of wavelengths, it is not a maximum sequence length; typesetting.
+- Typo; removed the incorrect $T\le C$ limit.
+- Precision.
+- Typesetting.
+- Grammar; noted the variant.
+- Maths: the pre-norm formula was wrong; unbalanced bracket.
+- Grammar.
+- Precision.
+- Code: the decoder self-attention must be causally masked.
+- Masking is used in training too; at test time decoding is sequential.
+- Marked unwritten sections as planned; "Efficient Transformers" is the usual name.
+
+## 08_autoencoder.tex
+- Marked the empty section as planned; named the source the VAE sections follow.
+- Restored the missing verb; grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Maths: the last term is $\log(1-p_j)$ (was $\log(1-x_j)$); index consistency.
+- Grammar; clarified.
+- Grammar.
+- Typo.
+- Precision; typesetting.
+- Precision.
+- Grammar.
+- Notation: the posterior is $p(\theta\mid\mathcal D)$.
+- Grammar; attribution.
+- Typo.
+- Wording.
+- Grammar.
+- Grammar.
+- Wording.
+- Notation: the encoder is $q_\phi$ (was $q_\theta$); consistent index.
+- Notation.
+- Spacing.
+- Maths: diagonal covariance $\mathrm{diag}(\sigma^2)$; notation $q_\phi$.
+- Grammar; notation.
+- Typo ("inference").
+- Punctuation.
+- Grammar.
+- Only one derivation follows.
+- Grammar; notation $q_\phi$.
+- Spelling (Leibler); grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Made the argument explicit.
+- Removed a vague phrase.
+- Grammar.
+- Grammar.
+- Clarified.
+- Grammar.
+- Name.
+- Typo: given $x$ (was $z$).
+- Grammar.
+- Typo.
+- Grammar.
+- Typo.
+- Completed the unfinished sentence ($\partial z/\partial w$ was a typo for $\partial z/\partial\epsilon$).
+- Typo.
+- Notation: $\epsilon$ is a vector.
+- Grammar.
+- Title: it is a posterior (inference model), not an estimator.
+- Stray "=".
+- Maths: $\log|L_{ii}|$, not a determinant of a scalar.
+- Grammar.
+- Typesetting.
+- Unbalanced bracket.
+- Maths: $\log\sigma_i$ is not halved (from $\log q = \log p(\epsilon) - \sum_i \log\sigma_i$; the same slip appears in the source text).
+- Notation: $q_\phi$.
+- Precision: the log of the estimator is biased low but consistent.
+- Grammar; attribution.
+- Grammar.
+- Precision.
+- Misplaced brackets.
+- Notation: $q_D$ (was $p_D$).
+- Maths: the first term is $\int q_D \log q_D$ (the $\log$ was dropped, giving $\int q_D^2$).
+- Added the derivation that was marked TODO.
+- Maths: it is $q_{D,\phi}$ that is the augmented empirical distribution.
+- Marked as planned.
+
+## 09_contrastive_predicting_coding.tex
+- Title ("Predictive"); named the paper.
+- Grammar.
+- Missing verb.
+- Grammar.
+- Grammar.
+- Punctuation.
+- Notation ($f_k$ takes two arguments); grammar.
+- Typo: $x_{t+k}$.
+- Typos.
+- Spelled out NCE.
+- Maths: the sum is over the set $X$ (was $C$).
+- Grammar; defined $d$.
+- Wording; noted the $\log N$ ceiling; introduced the derivation.
+- Maths: the $\log$ was dropped; missing bracket.
+- Explained the two approximate steps of the original derivation and pointed to the exact proof.

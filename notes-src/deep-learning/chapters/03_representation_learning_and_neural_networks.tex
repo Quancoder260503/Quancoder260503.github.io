@@ -1,32 +1,32 @@
 \chapter{Representation Learning and Neural Networks for Images} 
 \section{Representation Learning} 
-The most important part of the image neural network pipeline was the representation. And up until 2012, the representation was calculated mostly mechanically. In fact, engineering a new set of feature functions, improving results and writing up the method all featured prominently in papers. 
+Before deep learning, the most important part of the image-classification pipeline was the representation, and up until 2012 the representation was calculated mostly mechanically, by hand-designed feature extractors. In fact, engineering a new set of feature functions, improving results and writing up the method all featured prominently in papers. 
 
-Some other researchers believed that features themselves ought to be learned. Moreover, they believed that to be reasonably complex, the features ought to be hierarchically composed with multiple of jointly learned layers, each with a learnable parameters. In the case of an image, the lowest layers might come to detect edges, colors and textures, by analogy with how the visual system in animals processes its input. In particular, the automatic design of visual features such as those obtained by sparse coding, remained an open challenge until the advent of modern CNNs. It was not until a group of researcher led by Dean that the idea of generating features from image data automatically gained significant traction. 
+Some other researchers believed that features themselves ought to be learned. Moreover, they believed that to be reasonably complex, the features ought to be hierarchically composed of multiple jointly learned layers, each with learnable parameters. In the case of an image, the lowest layers might come to detect edges, colors and textures, by analogy with how the visual system in animals processes its input. In particular, the automatic design of visual features such as those obtained by sparse coding, remained an open challenge until the advent of modern CNNs. The idea of learning features from image data automatically only gained significant traction in 2012, when AlexNet (Krizhevsky, Sutskever and Hinton), a deep CNN trained on GPUs, won the ImageNet challenge by a large margin. 
 
 \section{Introduction to Convolutional Neural Network}
 
-In the previous chapter, we discussed about MLP as a way to learn the approximating functions given the vector $x \in \mathbb{R} ^ n$ to outputs. In this chapter, we extend this to the case where the input $x$ has 2-D spatial structure (Similar intuition apply to 1-D temporal structure or 3D-spatio temporal structure). 
+Earlier we discussed MLPs as a way to learn functions from a vector $x \in \mathbb{R} ^ n$ to outputs. Here we extend this to the case where the input $x$ has 2-D spatial structure (similar ideas apply to 1-D temporal structure and 3-D spatio-temporal structure). 
 
 To understand why it is not a good idea in general to use MLP for image data, recall that the core operation in an MLP at each hidden layer is computing the activation function $z = \varphi(Wx)$, where $x$ is the input to a layer, $W$ is the weights and $\varphi$ is the non-linear activation function. Thus the $j$th element of the hidden layer has the value of $z_j=\varphi(w_j^Tx)$. We can think of this inner product operation as comparing the input $x$ to a learned template of pattern $w_j$; if the match is good (large positive inner product), the activation of that unit will be large (assuming that ReLU non-linearity applied), signaling that the $j$th pattern is present in the input. 
 
-However, this does not work well if the input size is a variable-size image, $x \in \mathbb{R} ^ {WHC}$ where $W$ is the width, $H$ is the height and $C$ is the number of input channels (e.g., $C = 3$ for RGB color). The problem is that we need to learn a different-sized weight matrix $W$ for every size of input image. In addition, even if the input was fixed size, the number of parameters needed would be prohibitive for a reasonably-sized images, since the weight matrix would have the size $W \times H \times C \times D$ where $D$ is the number of outputs (hidden units). The final problem is that a pattern that occurs in one location may not be recognize when it occurs in a different location (even if we slightly shift the position of the object) - that is, the model may not exhibit \textbf{translation  invariance}, because the weights are not shared across locations 
+However, this does not work well if the input size is a variable-size image, $x \in \mathbb{R} ^ {WHC}$ where $W$ is the width, $H$ is the height and $C$ is the number of input channels (e.g., $C = 3$ for RGB color). The problem is that we need to learn a different-sized weight matrix $W$ for every size of input image. In addition, even if the input was fixed size, the number of parameters needed would be prohibitive for a reasonably-sized images, since the weight matrix would have the size $W \times H \times C \times D$ where $D$ is the number of outputs (hidden units). The final problem is that a pattern that occurs in one location may not be recognized when it occurs in a different location (even if we slightly shift the position of the object) - that is, the model may not exhibit \textbf{translation invariance}, because the weights are not shared across locations. 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.20\textwidth]{Example17.png}
 \end{figure}
 
-To solve these problems, we will use \textbf{convolution neural networks (CNNs)}, in which we replace matrix multiplication with a convolution operation. The basic idea is to divide the input into overlapping $2d$ image patches, and to compare each path with a set of small weight matrices, or filters, which represents parts of an object. We can think of this as a form of \textbf{template matching}. We will learn these pattern template from the data. Because the template are small (often just $3\times 3$ or $5 \times 5$, the number of parameters is significantly reduced, hence allow more efficient computation. And because we use convolution to do the template matching, instead of matrix multiplication, the model will be translation invariant. This is extremely useful for tasks such as image classification, where the goal is to classify if an object is present, regardless of its location.  \\ 
+To solve these problems, we will use \textbf{convolution neural networks (CNNs)}, in which we replace matrix multiplication with a convolution operation. The basic idea is to divide the input into overlapping $2d$ image patches, and to compare each patch with a set of small weight matrices, or filters, which represent parts of an object. We can think of this as a form of \textbf{template matching}. We will learn these templates from the data. Because the templates are small (often just $3\times 3$ or $5 \times 5$), the number of parameters is significantly reduced, which also allows more efficient computation. And because we use convolution to do the template matching, instead of matrix multiplication, the model is translation \emph{equivariant}: shifting the input shifts the output; combined with pooling it becomes approximately translation invariant. This is extremely useful for tasks such as image classification, where the goal is to classify if an object is present, regardless of its location.  \\ 
 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.20\textwidth]{Example18.png}
 \end{figure}
-CNNs\ have many other applications besides image classification. They can also be applied to $1d$ inputs and $3d$ inputs. 
+CNNs have many other applications besides image classification. They can also be applied to $1d$ inputs and $3d$ inputs. 
 
 
 \section{Convolution Neural Network Basic} 
-We start by describing the basics of $1d$, then $2d$ and then describe how they are used a key component of CNNs. 
+We start by describing the basics of $1d$, then $2d$ and then describe how they are used as a key component of CNNs. 
 \subsection{Convolution in 1d} 
 The convolution between two functions, say $f, g : \mathbb{R} ^ D \to \mathbb{R}$, is defined as 
 \[
@@ -42,12 +42,12 @@ We see that we flip the weight vector $w$ (since the indices of $w$ are reversed
     \includegraphics[width=1.1\textwidth]{Example19.png}
 \end{figure}
 
-There is a a very closely related operation, in which we do not flip w first : \[
+There is a very closely related operation, in which we do not flip w first : \[
 [w *x](i) = w_{-L}x_{i - L} + \cdots w_{-1}x_{i-1} + \cdots w_{L}x_{i + L}
 \]
-This is called \textbf{cross correlation}. If the weight vector is symmetric, as is often the case, then the cross correlation and convolution is the same. In deep learning literature, the term convolution is usually used to mean cross correlation, we will follow this convention. 
+This is called \textbf{cross correlation}. If the weight vector is symmetric, then cross-correlation and convolution are the same. In the deep learning literature, the term convolution is usually used to mean cross-correlation (since the filters are learned, the flip makes no difference), and we follow this convention. 
 
-We can also evaluate the weights $w$ on domain $\{0, 1, \cdots, L - 1\}$ and the features $x$ on domain $\{0, 1, \cdot, N - 1\}$ to get rid of negative indices. Then the above equation becomes 
+We can also evaluate the weights $w$ on domain $\{0, 1, \cdots, L - 1\}$ and the features $x$ on domain $\{0, 1, \cdots, N - 1\}$ to get rid of negative indices. Then the cross-correlation becomes 
 \[
  [w \odot x](i) = \sum_{u = 0} ^ {L - 1}w_ux_{i + u}
 \]
@@ -60,16 +60,16 @@ See the image below for better illustration
 
 \subsection{Convolution in 2d}
 In 2d, the equation becomes \[ 
- [W \odot X](i, j) = \sum_{u = 0}^{H - 1}\sum_{v = 0}^{W - 1} w_{u,v}w_{i + u, j + v} 
+ [W \odot X](i, j) = \sum_{u = 0}^{H - 1}\sum_{v = 0}^{W - 1} w_{u,v}x_{i + u, j + v} 
 \]
 where the 2d filter \textbf{W} has size $H \times W$. For example 
-consider convolving a $3 \times 3$ input X with a $2 \times 2$ kernel \textbf{W} to compute a $2 \times 2$ output \textbf{Y}. See the image below for visulization of this process. 
+consider convolving a $3 \times 3$ input X with a $2 \times 2$ kernel \textbf{W} to compute a $2 \times 2$ output \textbf{Y}. See the image below for a visualization of this process. 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.0\textwidth]{Example21.png}
 \end{figure}
 
-We can think $2d$ convolution as \textbf{template matching}, since the output at a point $(i,j)$ will be large if the corresponding image patch centered on $(i,j)$ is similar to $W$. If the template $W$ corresponds to an oriented edge, then convolving with it will cause the output \textbf{heat map} to light up in regions that contain edges that match that orientation. More generally, we can think of convolution as a form of feature detection. The resulting output $Y = W \odot X$ is therefore called a feature map. 
+We can think of $2d$ convolution as \textbf{template matching}, since the output at a point $(i,j)$ will be large if the corresponding image patch (with top-left corner at $(i,j)$ in this indexing) is similar to $W$. If the template $W$ corresponds to an oriented edge, then convolving with it will cause the output \textbf{heat map} to light up in regions that contain edges that match that orientation. More generally, we can think of convolution as a form of feature detection. The resulting output $Y = W \odot X$ is therefore called a feature map. 
 
 \begin{figure}[h!]
     \centering
@@ -87,16 +87,16 @@ Thus, CNNs can be viewed as MLPs in which the weight matrices have a special spa
 
 
 \subsection{Boundary conditions and padding} 
-In the previous example, we observe that convolving a $3\times 3$ image with a $2\times 2$ filter resulted in a $2\times 2$ output. In general, convolving a $f_h \times f_w$ filter over an image of size $x_h \times x_w$ produces an output of size $(x_h - f_h + 1) \times (x_w-f_w+1)$; this called valid convolution; since we only apply the filter to valid parts of the input. If we want the output to have the same size as the input then, we can use \textbf{zero-padding}, which means we add a border of $0s$ to the image. This is called \textbf{same convolution}
+In the previous example, we observe that convolving a $3\times 3$ image with a $2\times 2$ filter resulted in a $2\times 2$ output. In general, convolving a $f_h \times f_w$ filter over an image of size $x_h \times x_w$ produces an output of size $(x_h - f_h + 1) \times (x_w-f_w+1)$; this is called \textbf{valid convolution}, since we only apply the filter to valid parts of the input. If we want the output to have the same size as the input, we can use \textbf{zero-padding}, which means we add a border of $0s$ to the image. This is called \textbf{same convolution}
 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.2\textwidth]{Example24.png}
 \end{figure}
 In general, if the input size is $x_h \times x_w$, we use the kernel size $f_h \times f_w$, we use zero padding on each side of $p_h$ and $p_w$, then the output has the following size : \[
-  (x_h + 2 * p_h - f_h + 1 ) \times (x_w + 2 * pw_w -f_w + 1) 
+  (x_h + 2 p_h - f_h + 1 ) \times (x_w + 2 p_w -f_w + 1) 
 \]
-Setting up $2 * p = f -1$, then the output will have the same size as the input 
+Setting $2 p = f -1$ (for odd $f$), the output has the same size as the input. 
 
 \subsection{Strided Convolution} 
 Since each output pixel is generated by a weighted combination of inputs in its \textbf{receptive field} (based on the size of the filter), neighboring outputs will be very similar in value, since their inputs are overlapping. We can reduce this redundancy and as a result, speed up the computation by skipping every s'th input. This is called \textbf{Strided Convolution}. In general, if the input has the size $x_h \times x_w$, we use a kernel of size $f_h \times f_w$, we use zero padding on each side of size $p_h$ and $p_w$, and we use the stride of size $s_h$ and $s_w$, the output would have the following size : \[
@@ -121,29 +121,29 @@ where $s$ is the stride (which we assume to be the same for both height and widt
 each vertical cylindrical column denotes the set of output features at a given location, $z_{i, j, 1:D}$, this is called a $hypercolumn$. Each element is a different weight combination of $C$ features in the receptive field of each of the feature maps in the layer below. 
 
 \subsection{Point-wise convolution} 
-Sometimes we just want to take a weighted combination of features at a given location, rather than across locations. This can be done using $1\times 1$ convolution, also called \textbf{point-wise convolution}. This operation changes the number of channels from $C$ to $D$, without changing the dimensionality \[
+Sometimes we just want to take a weighted combination of features at a given location, rather than across locations. This can be done using $1\times 1$ convolution, also called \textbf{point-wise convolution}. This operation changes the number of channels from $C$ to $D$, without changing the spatial dimensions \[
  z_{i,j,d} = b_d + \sum_{c = 0} ^ {C - 1}x_{i, j, c} w_{0, 0, c, d}
 \]
-This can be thought of as a single layer MLP applied top each feature column in parallel. 
+This can be thought of as a single-layer MLP applied to each feature column in parallel. 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.0\textwidth]{Example27.png}
 \end{figure}
 
 \subsection{Pooling Layers} 
-Convolution will preserve information about the location of input features (modulo reduced resolution), a property known as \textbf{equi-variance}. In some case we want to be invariant to the location. For example, when performing image classification task, we may just want to know if an object of interest is present anywhere in the image. 
+Convolution will preserve information about the location of input features (modulo reduced resolution), a property known as \textbf{equivariance}. In some cases we want to be invariant to the location. For example, when performing image classification task, we may just want to know if an object of interest is present anywhere in the image. 
 
-One simple way to achieve this goal is \textbf{max pooling}, which just computes the maximum over its incoming values. An alternative is to use \textbf{average pooling}, which replaces the max by the average. In either case, the output neuron has the same response no matter where the input pattern occurs within its repetitive field (Note that we apply pooling to each feature channel independently). 
+One simple way to achieve this goal is \textbf{max pooling}, which just computes the maximum over its incoming values. An alternative is to use \textbf{average pooling}, which replaces the max by the average. In either case, the output neuron has the same response no matter where the input pattern occurs within its receptive field (Note that we apply pooling to each feature channel independently). 
 
-If we average over all the locations in a feature map, the method is called \textbf{global average pooling}. Thus, we can convert a $H \times W \times D$ feature map into a $1 \times 1\times D$ dimensional feature map, this operation would reshape the feature map into a $D$-dimensional vector before we passing into a soft-max output. The use of global average pooling means we can apply the classifier to an image of any size, since the final feature map will always be convert into a fixed $D$-dimensional vector before being mapped to a distribution over the $C$ classes.  
+If we average over all the locations in a feature map, the method is called \textbf{global average pooling}. Thus, we can convert a $H \times W \times D$ feature map into a $1 \times 1\times D$ dimensional feature map, which is reshaped into a $D$-dimensional vector before being passed to a softmax output layer. The use of global average pooling means we can apply the classifier to an image of any size, since the final feature map will always be converted into a fixed $D$-dimensional vector before being mapped to a distribution over the $C$ classes.  
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.0\textwidth]{Example28.png}
 \end{figure}
-Pooling methods help reduce the number of parameters while still maintaining representative information; however, a key caveat when applying these layers is that they may discard (or clip) useful fine-grained information from the input, potentially leading to a loss of spatial or temporal detail that can be important for precise predictions.
+Pooling layers have no parameters of their own; they reduce the spatial size of the representation (and hence the computation, and the parameters of any later dense layers) while keeping the most salient information; however, a key caveat when applying these layers is that they may discard (or clip) useful fine-grained information from the input, potentially leading to a loss of spatial or temporal detail that can be important for precise predictions.
 
 \subsection{Normalization Layers}
-The basic design such as \textbf{LeNet} works well for shallow CNNs, but it can be difficult to scale it to deeper mode, due to the problem of vanishing or exploding gradients. A common solution to this problem is to add extra layers to the model, to standardize the statistics of the hidden units (to ensure they follow standard normal distribution, zero-mean and unit variance. 
+The basic design such as \textbf{LeNet} works well for shallow CNNs, but it can be difficult to scale it to deeper models, due to the problem of vanishing or exploding gradients. A common solution to this problem is to add extra layers to the model that standardize the statistics of the hidden units (to zero mean and unit variance). 
 Several types of normalization layers include : 
 \begin{itemize}
     \item \textbf{Batch Normalization} \\
@@ -161,20 +161,20 @@ Several types of normalization layers include :
     \bar{z_n} = \gamma \odot \hat{z_n} + \beta' 
     \] 
     where $\beta$ is the mini-batch containing example n, $\mu_{\beta}$ is the mean of the activations for this batch, $\sigma_{\beta}^2$ is the corresponding variance, $\hat{z_n}$ is the standardized activation vector,
-    $\bar{z_n}$ is the shifted and scaled version, $\beta'$ and $\gamma$ are learnable parameters for this layer, and $\epsilon > 0$ is used to avoid the case that the denominator hit $0$. Since the transformation is differentiable, we can easily pass gradients back to the input layer and to the Batch Norm parameters $\beta'$ and $\gamma$. 
-    When applied to the input layer, batch normalization is equivalent to the usual standardization procedure. Note that the mean and variance for the input layer can be computed once, since the data is static. However, the empirical means and variances of the internal keeps changing since they are learnable parameters. 
+    $\bar{z_n}$ is the shifted and scaled version, $\beta'$ and $\gamma$ are learnable parameters for this layer, and $\epsilon > 0$ is a small constant that avoids division by zero. Since the transformation is differentiable, we can easily pass gradients back to the input layer and to the Batch Norm parameters $\beta'$ and $\gamma$. 
+    When applied to the input layer, batch normalization is equivalent to the usual standardization procedure. Note that the mean and variance for the input layer can be computed once, since the data is static. However, the empirical means and variances of the internal layers keep changing, since the parameters of the earlier layers are being learned. 
 
-    At test time, we may have a single input, so we cannot compute batch statistic. The standard solution is as follows, after training, compute $\mu_l$ and $\sigma_l^2$ for layer $l$ across all the examples in the training set (using the full batch), and then freeze these parameters and add them to the list of other parameters for the layer, i.e. $\mu_{l}$ and $\sigma_l^2$. In the test time, we would use the frozen training values for $\mu_l$ and  $\sigma_l^2$, rather than computing statistic from the testing batch. Hence for batch norm layer, we should specify in the forward phase that we are using it for inference or training. 
+    At test time, we may have a single input, so we cannot compute batch statistic. The standard solution is as follows, after training, compute $\mu_l$ and $\sigma_l^2$ for layer $l$ across all the examples in the training set (using the full batch), and then freeze them and add them to the layer's other parameters. (In practice, exponential moving averages of the mini-batch statistics are accumulated during training instead.) At test time, we use these frozen values of $\mu_l$ and $\sigma_l^2$, rather than computing statistics from the test batch. Hence for batch norm layer, we should specify in the forward phase that we are using it for inference or training. 
 
-    The benefit of batch normalization (in terms of training speed and numerical stability) can be quite dramatic, especially for deep CNNs. The exact reason is still unclear, but batch-norm in practice, tends to make the optimization landscape significantly smoother. It also reduces the sensitivity to the learning rate. In addition to computational advantages, there are also statistical advantages. In particular, Batch Norm acts like a regularizer; it can be shown to be equivalent to a form of approximate Bayesian inference. 
+    The benefit of batch normalization (in terms of training speed and numerical stability) can be quite dramatic, especially for deep CNNs. The exact reason is still unclear, but batch-norm in practice, tends to make the optimization landscape significantly smoother. It also reduces the sensitivity to the learning rate. In addition to computational advantages, there are also statistical advantages. In particular, batch norm acts like a regularizer (the mini-batch statistics add noise), and it has been argued to correspond to a form of approximate Bayesian inference. 
 
-    However, there are some drawbacks. In particular, it can result in unstable estimates of the parameters when training with small batch sizes, although a more recent version of the method, which is \textbf{batch-renormalization} address this.
+    However, there are some drawbacks. In particular, it can result in unstable estimates of the parameters when training with small batch sizes, although a more recent version of the method, which is \textbf{batch renormalization}, addresses this.
 
-    \item\ \textbf{Batch Normalization Layers in Deep Learning Model}
+    \item \textbf{Batch Normalization Layers in Deep Learning Models}
     
-    In this section, we discuss about batch normalization at the implementation level. The implementation of batch-normalization for fully connected layers and convolutional layers are slightly different. One key difference between batch normalization and other layers is that because the former operates on a full mini-batch at a time, we cannot just ignore the batch dimension as we did when introducing other layers. 
+    We now discuss batch normalization at the implementation level. The implementation of batch-normalization for fully connected layers and convolutional layers are slightly different. One key difference between batch normalization and other layers is that because the former operates on a full mini-batch at a time, we cannot just ignore the batch dimension as we did when introducing other layers. 
 
-    When applying batch normalization layer to fully connected layers, the authors in the original papers inserted batch normalization after the affine transformation and before the non-linear activation. Later applications experimented with inserting batch normalization right after activation functions. Denoting the input to the fully connected layer by $x$, the affine transformation by $Wx + b$ (the weight matrix $W$ and parameter $b$), and the activation function $\phi$, we can express the computation of a batch normalization\ enabled, fully connected layer output $h$ as follow : \[
+    When applying batch normalization layer to fully connected layers, the authors in the original papers inserted batch normalization after the affine transformation and before the non-linear activation. Later applications experimented with inserting batch normalization right after activation functions. Denoting the input to the fully connected layer by $x$, the affine transformation by $Wx + b$ (the weight matrix $W$ and parameter $b$), and the activation function $\phi$, we can express the computation of a batch-normalization-enabled fully connected layer output $h$ as follows: \[
       h = \phi(BN(Wx+b))
     \]
 
@@ -189,17 +189,17 @@ This design is compatible with the translation invariance assumption underlying 
 
     \item \textbf{Discussion about Batch Normalization} 
     
-    Intuitively, batch normalization is thought to make optimization landscape smoother. However, we should be careful to distinguish speculative intuitions and true explanations for the phenomena we observe when training deep learning models. Recall that we donot even know why simpler deep neural network (MLPs and conventional CNNs) generalize well in the first place. Even with dropout and wei ght decay, they remain so flexible that their ability to generalize to unseen data likely significantly more refined learning-theoretic generalization guarantees. 
+    Intuitively, batch normalization is thought to make optimization landscape smoother. However, we should be careful to distinguish speculative intuitions and true explanations for the phenomena we observe when training deep learning models. Recall that we do not even know why simpler deep neural networks (MLPs and conventional CNNs) generalize well in the first place. Even with dropout and weight decay, they remain so flexible that explaining their ability to generalize to unseen data likely needs significantly more refined learning-theoretic generalization guarantees. 
 
-    The original paper that introduces batch normalization offered an explanation for why it works : by reducing the \textbf{internal covariate shift}. Presumably by \textbf{internal covariate shift}, they mean something like the notion that the distribution of variable values changes over the course of training so we need to stablize it. But why this method works are still an open problem waiting for a rigorous explanation.  
+    The original paper that introduces batch normalization offered an explanation for why it works : by reducing the \textbf{internal covariate shift}. Presumably by \textbf{internal covariate shift}, they mean something like the notion that the distribution of variable values changes over the course of training so we need to stabilize it. Why the method works remains an open problem.  
 
-    Some practical aspect of batch normalization that worth remembering about :\
+    Some practical aspects of batch normalization worth remembering:
     \begin{itemize}
-        \item During model training, batch normalization continuosly adjusts the intermediate output of the network by using the mean and standard deviation of the minibatch, so that the values of the intermediate output in each layer through the network are more stable (scale to an appropriate range, make training faster and likely reducing the probability of vanishing and exploding gradient occur ). 
+        \item During model training, batch normalization continuously adjusts the intermediate output of the network by using the mean and standard deviation of the minibatch, so that the values of the intermediate output in each layer through the network are more stable (scaled to an appropriate range, which makes training faster and reduces the chance of vanishing and exploding gradients). 
         \item Batch Norm Layer are implemented differently when applied after the fully connected layer and the convolutional layer 
         \item Like dropout layer, batch normalization layers have different behaviors in training mode and prediction mode (aggregate out the result from training data and utilize which at the testing phase).
         \item Batch normalization is useful for regularization and improving convergence in optimization. By contrast, the original motivation of reducing internal covariate shift seems not to be a valid explanation.  
-        \item For more robust model that are less senstive to input perturbations, consider removing batch normalization layer. 
+        \item For more robust models that are less sensitive to input perturbations, consider removing batch normalization layer. 
     \end{itemize}
     
     \item \textbf{Other kinds of normalization layers} 
@@ -208,21 +208,21 @@ This design is compatible with the translation invariance assumption underlying 
     \centering
     \includegraphics[width=1.0\textwidth]{Example29.png}
 \end{figure}
-    In the previous part, we discussed batch normalization, which standardizes all the activations within a given feature channel to be zero mean and unit variance. This significantly help with training, and allow for a larger learning rate.
+    In the previous part, we discussed batch normalization, which standardizes all the activations within a given feature channel to be zero mean and unit variance. This significantly helps with training and allows a larger learning rate.
 
-    Although batch normalization works well, it struggles when batch size is small, since the estimated mean and variance parameters can be unreliable (Central Limit Theorem does not work since the number of samples is small). One solution is to compute the mean and variance by pooling statistics across other dimensions of the tensor, but not across the examples in the batch. In detail, let $z_i$ refer to the $i$th element of a tensor; in the case of $2$d images, the index $i$ has $4$ components, indicating the batch number, height, width, channel, $i = (i_N, i_H, i_W, i_C)$. We compute the mean and standard deviation for each index $z_i$ as follows : \[
-      \mu_{i} = \frac{1}{|S_i|}\sum_{k \in S_i} z_k, \sigma_i = \sqrt{\frac{1}{|S_i|}\sum_{k \in S_i}(z_k - u_i) ^2 + \epsilon}
+    Although batch normalization works well, it struggles when batch size is small, since the estimated mean and variance can be unreliable when computed from only a few samples. One solution is to compute the mean and variance by pooling statistics across other dimensions of the tensor, but not across the examples in the batch. In detail, let $z_i$ refer to the $i$th element of a tensor; in the case of $2$d images, the index $i$ has $4$ components, indicating the batch number, height, width, channel, $i = (i_N, i_H, i_W, i_C)$. We compute the mean and standard deviation for each index $z_i$ as follows : \[
+      \mu_{i} = \frac{1}{|S_i|}\sum_{k \in S_i} z_k, \sigma_i = \sqrt{\frac{1}{|S_i|}\sum_{k \in S_i}(z_k - \mu_i) ^2 + \epsilon}
     \]
-    where $S_i$ is the set of elements we average over. We then compute $\hat{z_i} = (z_i - u_i) / \sigma_i$ and $\bar{z_i} = \gamma_c\hat{z_i} + \beta_c$ where $c$ is the channel corresponding to index $i$. 
-    In batch norm, we pool over batch, height, width, so $S_i$ is the set of all location in the tensor that match the channel of index $i$ (so each channel's parameter will learn an independent distribution). To avoid the problem with small batches, we can instead pool over channel height and width, but match on the batch index (so independent distribution for each batch). Alternatively, we can have separate normalization parameters for each example in the batch and for each channel. This is known as \textbf{instance normalization}. 
+    where $S_i$ is the set of elements we average over. We then compute $\hat{z}_i = (z_i - \mu_i) / \sigma_i$ and $\bar{z_i} = \gamma_c\hat{z_i} + \beta_c$ where $c$ is the channel corresponding to index $i$. 
+    In batch norm, we pool over batch, height, width, so $S_i$ is the set of all location in the tensor that match the channel of index $i$ (so each channel's parameter will learn an independent distribution). To avoid the problem with small batches, we can instead pool over channel, height and width, but match on the batch index (so each example is normalized independently); this is \textbf{layer normalization}. Alternatively, we can pool over height and width only, matching on both the batch index and the channel, so each example and channel is normalized separately; this is \textbf{instance normalization}. 
 
-    A natural generalization of the above method is known as \textbf{group normalization}, where we pool over all locations whose channel is the same group as $i$. Layer normalization is a special case in which there is a single group, containing all the channels. \textbf{Instance normalization} is a special case in which there are $C$ groups, one per channel. It was shown that it can better in terms of training speed, as well as training and test accuracies to use groups that are larger than individual channels, but smaller than all the channels. 
+    A natural generalization of the above method is known as \textbf{group normalization}, where we pool over all locations of the same example whose channel is in the same group as $i$. Layer normalization is a special case in which there is a single group, containing all the channels. \textbf{Instance normalization} is a special case in which there are $C$ groups, one per channel. Wu and He (2018) showed that it can be better, in terms of training speed and of training and test accuracy, to use groups that are larger than individual channels but smaller than all the channels. 
 
    
 
 
-    More recently, it has been shown that \textbf{filter response normalization} which is an alternative to batch norm that works well even with a mini-batch of size  1. The idea is to define each group as all locations with a single channel and batch sample (as in instance normalization), but then to just divide by the mean squared norm instead of standardizing. That is, if the input (for a given channel and batch entry) is $Z_{b,:,:, c} \in \mathbb{R} ^ N$, we compute $\hat{z} = z / \sqrt{v^2 + \epsilon}$ where $v^2$ = $\sum_{ij}z^2_{bijc}/ N$ and then $\bar{z} = \gamma_c\hat{z} + \beta_c$. Since there is no mean centering, the activations can drift away from 0, which can have detrimental effects, especially with ReLU activations. To compensate for this, the group of authors propose to add a \textbf{threshold linear unit} at the output. This has the form $y = max(x, \tau)$, where $\tau$ is a learnable offset. The combination of \textbf{filter response normalization} and \textbf{threshold linear unit} results in a good performance on image classification and object detection even with a batch size of 1. 
-   \item \textbf{Normalizer-free networks} has been release recently, which is a way to train deep residual networks without using batch-norm or any other form of normalization layer. The key is to replace it with adaptive gradient clipping, as an alternative to avoid training instabilities. That is we use the equation $g' = min(1, \frac{c}{||g||})g$, but adapt the clipping strength dynamically. The resulting model is faster to train and more accurate, than other competitive model trained using batch normalization. 
+    More recently, \textbf{filter response normalization} (Singh and Krishnan, 2020) was proposed as an alternative to batch norm that works well even with a mini-batch of size 1. The idea is to define each group as all locations with a single channel and batch sample (as in instance normalization), but then to just divide by the mean squared norm instead of standardizing. That is, if the input (for a given channel and batch entry) is $Z_{b,:,:, c} \in \mathbb{R} ^ N$, we compute $\hat{z} = z / \sqrt{v^2 + \epsilon}$ where $v^2$ = $\sum_{ij}z^2_{bijc}/ N$ and then $\bar{z} = \gamma_c\hat{z} + \beta_c$. Since there is no mean centering, the activations can drift away from 0, which can have detrimental effects, especially with ReLU activations. To compensate for this, the authors propose to add a \textbf{thresholded linear unit} at the output. This has the form $y = \max(x, \tau)$, where $\tau$ is a learnable offset. The combination of \textbf{filter response normalization} and \textbf{threshold linear unit} results in a good performance on image classification and object detection even with a batch size of 1. 
+   \item \textbf{Normalizer-free networks} (Brock et al., 2021) are a way to train deep residual networks without batch norm or any other normalization layer. The key is to replace it with \emph{adaptive gradient clipping}, which avoids training instabilities: instead of clipping by a fixed threshold as in $g' = \min(1, \frac{c}{\|g\|})g$, each unit's gradient $G$ is rescaled to $\lambda \frac{\|W\|}{\|G\|} G$ whenever the ratio $\|G\| / \|W\|$ of gradient norm to weight norm exceeds $\lambda$. The resulting models are faster to train and more accurate than competitive models trained with batch normalization. 
 
 
 \end{itemize}
@@ -230,7 +230,7 @@ This design is compatible with the translation invariance assumption underlying 
 \subsection{Common architectures for image classification}
 \begin{itemize}
     \item \textbf{LeNet}
-    One of the earliest CNNs, is known as \textbf{LeNet}, named after \textbf{Yann Lecun}. It was designed to classify image with hand-written digits and was trained on the MNIST dataset. \textbf{LeNet} achieved $96\%$ accuracy right on the first epoch training on MNIST while usual MLP achieves $65\%$ after 10 epochs. 
+    One of the earliest CNNs, is known as \textbf{LeNet}, named after \textbf{Yann Lecun}. It was designed to classify images of hand-written digits and was trained on the MNIST dataset; LeNet-5 reached a test error of about $0.95\%$ (LeCun et al., 1998). 
 
     \begin{figure}[h!]
     \centering
@@ -239,9 +239,9 @@ This design is compatible with the translation invariance assumption underlying 
     \end{figure}
     
     \item \textbf{AlexNet}
-    In the paper, authors showed how to reduce the error rate on the ImageNet challenge from the previous best $26\%$ to $15\%$, which was a dramatic improvement at that time. This model become known as $AlexNet$, named after the author \textbf{Alex Krizhevsky}. 
+    Krizhevsky, Sutskever and Hinton (2012) reduced the top-5 error rate on the ImageNet challenge from the previous best of about $26\%$ to about $15\%$, a dramatic improvement at the time. This model became known as AlexNet, named after the author \textbf{Alex Krizhevsky}. 
 
-     The architecture of AlexNet is very similar to $LeNet$, with the following differences, it is much deeper, the group of authors replaced $tanh$ activation function with $ReLU$ activation function and use dropout for regularizations instead of weight decay; and it stacks several convolutional layers on top of each other, rather than strictly alternating between convolution and pooling. Stacking multiple convolutional layers together has the advantage that the receptive fields become larger as the output of one layer is fed into one another (for example, three $3 \times 3$ filters in a row will have a receptive field of $7\times 7$. This is better than using a layer with a larger receptive field, since multiple layers also have non-linearity in between. Also three $3 \times 3$ filters has fewer  parameters than one $7 \times 7$. 
+     The architecture of AlexNet is very similar to $LeNet$, with the following differences, it is much deeper; it replaced the $\tanh$ activation function with ReLU; it used dropout for regularization (in addition to weight decay); and it stacks several convolutional layers on top of each other, rather than strictly alternating between convolution and pooling. Stacking multiple convolutional layers together has the advantage that the receptive fields become larger as the output of one layer is fed into one another (for example, three $3 \times 3$ filters in a row have a receptive field of $7\times 7$). This is better than using a layer with a larger receptive field, since multiple layers also have non-linearity in between. Also, three $3 \times 3$ filters have fewer parameters than one $7 \times 7$ filter ($27C^2$ versus $49C^2$ for $C$ channels in and out). 
 
         \begin{figure}[h!]
     \centering
@@ -249,16 +249,16 @@ This design is compatible with the translation invariance assumption underlying 
     \caption{Alex architecture}
     \end{figure}
 
-    Interestingly, in the lowest layer of AlexNet, the model learned the feature extractors that resembled some traditional filters. Higher layer in the network might build upon these representations to represent larger structures, like eyes, noses, blades of grass, and so on. Even higher layers might represent object like people, airplanes, dogs and frisbees. Ultimately, the final hidden state learns a compact representation of the image that summarizes its contents such that data belonging to different categories can be easily separated. 
+    Interestingly, in the lowest layer of AlexNet, the model learned the feature extractors that resembled some traditional filters. Higher layers in the network might build upon these representations to represent larger structures, like eyes, noses, blades of grass, and so on. Even higher layers might represent object like people, airplanes, dogs and frisbees. Ultimately, the final hidden state learns a compact representation of the image that summarizes its contents such that data belonging to different categories can be easily separated. 
        \begin{figure}[h!]
     \centering
     \includegraphics[width=0.5\textwidth]{Example32.png}
     \caption{Alex learned features in lower layer}
     \end{figure}
-    \item \textbf{GoogLeNet}, was developed by Google. The main difference from earlier models is that GoogleNet used a new kind of block, known as an \textbf{inception block}, that employs multiple parallel pathways, each of which has a convolutional filter of different size. This lets the model learn what the optimal filter size should be at each level. The overall model consists of 9 inception blocks followed by global average pooling. Since this model first came out, various extensions were proposed. In simple term, the inception blocks are the combination of NiN, repeated blocks and a cocktail of convolution kernels. It was arguably also the first network that exhibited a clear distinction among them stem (data digest), body (data processing), and head (prediction) in a CNN. This design pattern has persisted ever since the design of deep neural networks. The stem is given by the first two or three convolutions that operate on the image. They extract low-level features from the underlying images. This is followed by a body of convolutional blocks. Finally, the head maps the features obtained so fart to the required classification, segmentation, detection or tracking problem at hand. 
+    \item \textbf{GoogLeNet}, was developed by Google. The main difference from earlier models is that GoogleNet used a new kind of block, known as an \textbf{inception block}, that employs multiple parallel pathways, each of which has a convolutional filter of different size. This lets the model learn what the optimal filter size should be at each level. The overall model consists of 9 inception blocks followed by global average pooling. Since this model first came out, various extensions were proposed. In simple term, the inception blocks are the combination of NiN, repeated blocks and a cocktail of convolution kernels. It was arguably also the first network that exhibited a clear distinction among the stem (data ingest), body (data processing), and head (prediction) in a CNN. This design pattern has persisted ever since the design of deep neural networks. The stem is given by the first two or three convolutions that operate on the image. They extract low-level features from the underlying images. This is followed by a body of convolutional blocks. Finally, the head maps the features obtained so far to the required classification, segmentation, detection or tracking problem at hand. 
 
-    The key contribution in GooogleNet was the design of network body. It solved the problem of selecting convolution kernels in an ingenious way. 
-   While other works tried to identify which convolution,m ranging from $1 \times 1$ to $11 \times 11$ would be the best, it simply concatenated multi-branch convolutions. 
+    The key contribution of GoogLeNet was the design of the network body. It solved the problem of selecting convolution kernels in an ingenious way. 
+   While other works tried to identify which convolution, ranging from $1 \times 1$ to $11 \times 11$ would be the best, it simply concatenated multi-branch convolutions. 
 
    The basic convolution block in GoogleNet is called an \textbf{Inception block}, stemming from the meme "we need to go deeper" from the movie Inception. 
        \begin{figure}[h!]
@@ -269,7 +269,7 @@ This design is compatible with the translation invariance assumption underlying 
 
    
 
-   As described, the inception block consists of four parallel branches. The first three branches use convolutional layers with window sizes of $1\times1, 3\times3, 5\times5$ to extract information from differenent spatial sizes. The middle two branches also add a $1\times1$ convolution of the input to reduce the number of channels, reducing model's complexity. The fourth branch uses a $3 \times 3$ nmax pooling layer, followed by a $1\times1$ convolutional layer to change the number of channels. The four branches all use appropriate padding to give the input and output the same height and width. Finally, the output along each branch are concatenated along the channel dimension and comprise the block's output. The commonly-tuned hyperparameters of the Inception block are the number of output channels per layer, i.e., how to allocate capacity among convolutions of different size. 
+   As described, the inception block consists of four parallel branches. The first three branches use convolutional layers with window sizes of $1\times1, 3\times3, 5\times5$ to extract information at different spatial sizes. The middle two branches also add a $1\times1$ convolution of the input to reduce the number of channels, reducing model's complexity. The fourth branch uses a $3 \times 3$ max pooling layer, followed by a $1\times1$ convolutional layer to change the number of channels. The four branches all use appropriate padding to give the input and output the same height and width. Finally, the outputs of the branches are concatenated along the channel dimension and comprise the block's output. The commonly-tuned hyperparameters of the Inception block are the number of output channels per layer, i.e., how to allocate capacity among convolutions of different size. 
    
     \item \textbf{ResNet}
     The winner of the 2015 ImageNet classification challenge was a team at Microsoft, who proposed a model known as ResNet. The key idea is to replace $x_{l + 1} = F_l(x_l)$ with \[
@@ -277,20 +277,20 @@ This design is compatible with the translation invariance assumption underlying 
     \]
     This is known as \textbf{residual block}, since $F_l$ only needs to learn the residual, or difference (perturbation), between the input and the output layer (we trained the parameters to get the desired output), which is a simpler task. In the paper, $F$ has the form conv-BN-relu-conv-BN, where conv is a convolutional layer, and BN is the batch norm layer. 
 
-    We can ensure the spatial dimensions of the output $F_l(x_l)$ of the convolutional layer match thosae of the input $x_l$ by using padding. However, if we want to allow for the output of the convolutional layer to have a different number of channels, we need to add $1\times1$ convolution skip connection on $x_l$. 
+    We can ensure the spatial dimensions of the output $F_l(x_l)$ of the convolutional layer match those of the input $x_l$ by using padding. However, if we want to allow for the output of the convolutional layer to have a different number of channels, we need to add a $1\times1$ convolution on the skip connection. 
 
-    The use of residual blocks allows us to train very deep models. The reason is, this is possible that gradient can flow directly from the output to earlier layers (see the explanation above about residual blocks, the gradient from the output players does contribute to the gradient of the earlier layer), via the skip connections. 
+    The use of residual blocks allows us to train very deep models. This is possible because the gradient can flow directly from the output to earlier layers via the skip connections (see the explanation of residual connections in the Model Training chapter: the gradient at the output contributes directly to the gradient of each earlier layer). 
 
     In the original paper, they trained a 152 layer ResNet on ImageNet. However, it is common to use shallower models. For example, $ResNet$-18, which has 18 trainable layers : there are 2 $3\times3$ conv layers in each residual block, and there are 8 such blocks, with an initial $7\times7$ conv (stride 2) and a final fully connected layer. Symbolically, we can define the model as follows : \[ 
      (Conv \to Bn \to MaxPool) \to (Res \to Res) \to (Res' \to Res) \to 
      (Res' \to Res) \to (Res' \to Res) \to Avg \to FC
      \]
-     where $Res$ is the residual block and\ $Res'$ is a residual block with skip connection (due to change in the number of channels) with stride 2, FC is fully connected (dense) layer. 
+     where $Res$ is a residual block and $Res'$ is a residual block with a $1\times1$ convolution on the skip connection (because the number of channels changes) and stride 2, FC is fully connected (dense) layer. 
 
-     In the paper, they showed a small modification of the above scheme that allow training models with up to 1001 layers. The key insight is that the signal on the skip connections is still being attenuated due to the use of the non-liner activation function after the addition step, $x_{l+1} = \varphi(x_l + F(x_l))$. They showed that, it is better to use \[ 
+     In a follow-up paper (He et al., 2016, \emph{Identity Mappings in Deep Residual Networks}), the authors showed a small modification of the above scheme that allows training models with up to 1001 layers. The key insight is that the signal on the skip connections is still being attenuated due to the use of the non-linear activation function after the addition step, $x_{l+1} = \varphi(x_l + F(x_l))$. They showed that, it is better to use \[ 
        x_{l + 1} = x_{l} + \varphi(F_l(x_l))    
     \] 
-    This is called \textbf{preactivation resnet} or \textbf{PreResNet}. Now it is very for the network to learn the identity function at a given layer, if we use ReLU activations, we just need to ensure that $F_l(x_l) = 0$, which we can do by setting weights and biases to 0. 
+    This is called \textbf{preactivation resnet} or \textbf{PreResNet}. Now it is very easy for the network to learn the identity function at a given layer: if we use ReLU activations, we just need to ensure that $F_l(x_l) = 0$, which we can do by setting weights and biases to 0. 
 
     
     
@@ -300,6 +300,9 @@ This design is compatible with the translation invariance assumption underlying 
     \item \textbf{NiN}
     \item \textbf{DenseNet}
     \item \textbf{Neural Architecture Search} 
+\end{itemize}
+\planned{VGG, NiN, DenseNet and neural architecture search.}
+\begin{itemize}
 
 
 \end{itemize}
@@ -308,11 +311,11 @@ This design is compatible with the translation invariance assumption underlying 
 
 
 \section{Object Detection} 
-The task of \textbf{image classification} studied in the previous section works great for image of single objects. We could also imagine a task where we cropped the image around the single object within it, called \textbf{localization}, to make the subject of classification more precisely cropped. But most scenes contain more than one object. \textbf{Object Detection} is the task of finding multiple objects in an image by placing a bounding box around each object found and assigning a label to that bounding box. An even more detailed detection and localization task, called \textbf{image segmentation}. 
+The task of \textbf{image classification} studied in the previous section works well for images of single objects. We could also imagine a task where we cropped the image around the single object within it, called \textbf{localization}, to make the subject of classification more precisely cropped. But most scenes contain more than one object. \textbf{Object Detection} is the task of finding multiple objects in an image by placing a bounding box around each object found and assigning a label to that bounding box. An even more detailed task is \textbf{image segmentation}, which assigns a label to every pixel. 
 
-More formally, we can define image classification as a task that takes an input of shape $(3, H, W)$ tensor representing a color image and produces a class label from a set of $K$ possible classes. The task is evaluated based on an accuracy metrics, how many image were correctly classified from the hold out test set. The localization ask also takes an image as input but produces box coordinates $(x, y, w,h)$ denoting the top-left coordinate of the object $(x, y) \in [0, W -1] \times [0, H - 1]$, its width $w \in [1, W-x]$ and its height $h\in [1, H -y]$. To avoid having to deal with images of different sizes, the box coordinates are usually normalized to the range between 0 or 1. 
+More formally, we can define image classification as a task that takes an input of shape $(3, H, W)$ tensor representing a color image and produces a class label from a set of $K$ possible classes. The task is evaluated with the accuracy metric: how many images were correctly classified from the hold out test set. The localization task also takes an image as input but produces box coordinates $(x, y, w,h)$ denoting the top-left coordinate of the object $(x, y) \in [0, W -1] \times [0, H - 1]$, its width $w \in [1, W-x]$ and its height $h\in [1, H -y]$. To avoid having to deal with images of different sizes, the box coordinates are usually normalized to the range $[0, 1]$. 
 
-Since localization is regressing to a $d$ dimensional vector (denoting the bounding box coordinates), we cannot simply compare to some exact ground-truth annotation, where a single pixel difference would result in an incorrect prediction. Instead, we use a more forgiving intersection over union metric. The task of object detection, then can be summarized as performing both classification and localization, and is therefore scored based on the accuracy (correct class) and localization (correct bounding box) metrics. Moreover, instead of outputting a single category and bounding box, object detection must return a list of category bounding box pairs, one for each object in the image. 
+Since localization is regressing to a $d$ dimensional vector (denoting the bounding box coordinates), we cannot simply compare to some exact ground-truth annotation, where a single pixel difference would result in an incorrect prediction. Instead, we use the more forgiving intersection over union (IoU) metric. The task of object detection, then can be summarized as performing both classification and localization, and is therefore scored based on the accuracy (correct class) and localization (correct bounding box) metrics. Moreover, instead of outputting a single category and bounding box, object detection must return a list of category bounding box pairs, one for each object in the image. 
 
  \begin{figure}[h!]
     \centering
@@ -322,9 +325,9 @@ Since localization is regressing to a $d$ dimensional vector (denoting the bound
 
 \textbf{Intersection over Union} also called Jaccard index, measures the similarity of two sets. By thinking of bounding boxes as sets of pixels or areas in two-dimensional space, we can use IoU in object detection to determine whether two bounding boxes are close. Given two sets $A$ and $B$, we define the intersection-over-union of the sets as, 
 \[ 
- IoU(A, B) = \frac{A \cap B}{ A \cup B} 
+ \mathrm{IoU}(A, B) = \frac{|A \cap B|}{ |A \cup B|} 
 \]
-Note that this is symmetric in $A$ and $B$, and is one if only if $A, B$ coincide exactly. $IoU$ is zero if the two sets are disjoint. A graphical depiction of intersection over union for two dimensional bounding boxes is shown below  : 
+Note that this is symmetric in $A$ and $B$, and is one if and only if $A$ and $B$ coincide exactly. $IoU$ is zero if the two sets are disjoint. A graphical depiction of intersection over union for two dimensional bounding boxes is shown below  : 
 
  \begin{figure}[h!]
     \centering
@@ -336,23 +339,23 @@ From the image above, we can compute the IoU in terms of the bounding box coordi
 IoU(A, B) = \frac{w_{A\cap B} h_{A\cap B}}{w_Ah_A +w_Bh_B - w_{A\cap B}h_{A \cap B}}
 \]
 where \[ 
-  w_{A \cap B} = max(0, min(x_A + w_A, x_B + w_B)-max(x_A,x_B)
+  w_{A \cap B} = \max\big(0, \min(x_A + w_A, x_B + w_B)-\max(x_A,x_B)\big)
 \]
 \[ 
-  h_{A \cap B} = max(0, min(y_A + h_A, y_B + h_B) - max(y_A, y_B)) 
+  h_{A \cap B} = \max\big(0, \min(y_A + h_A, y_B + h_B) - \max(y_A, y_B)\big) 
 \]
 
 are width and height of the intersection between boxes A and B, respectively. 
 
-For a detection to be considered positive, it must both predict the correct class label, and have IoU greater than a certain threshold $IoU_t$, compared to the ground truth annotation. Typical threshold for object detection are $0.3, 0.5, 0.7$, where $0.3$ is considered quite loose and $0.7$considered quite tight. To prevent multiple detections of the same object, we usually count the highest probability detection matching with a ground-truth bounding box as correct and all other associated are incorrect (even if they have the correct label and the $IoU$ above the designated threshold). 
+For a detection to be considered positive, it must both predict the correct class label, and have IoU greater than a certain threshold $IoU_t$, compared to the ground truth annotation. Typical threshold for object detection are $0.3, 0.5, 0.7$, where $0.3$ is considered quite loose and $0.7$ quite tight. To prevent multiple detections of the same object, we usually count the highest probability detection matching with a ground-truth bounding box as correct and all other associated detections as incorrect (even if they have the correct label and the $IoU$ above the designated threshold). 
 
-In the previous section, we know how to design an image classifier, but the question arises for object detection : \textbf{where do the bounding boxes come from ?}. One older strategy is known as \textbf{sliding window approach}. Let us assume that we have already trained an image classifier. In the sliding window approach, we start by picking some nominal bounding box size and place that bounding box at the corner of the image. We then run our image classifier on the cropped contents of the bounding boxes. The classifier is augmented with a background category, which allows the model to decide that there is no object (or too many objects) within the window. This amounts to $(K + 1)-$way classification for a $K-class$ object detector. 
+In the previous section, we know how to design an image classifier, but the question arises for object detection : \textbf{where do the bounding boxes come from ?}. One older strategy is known as \textbf{sliding window approach}. Let us assume that we have already trained an image classifier. In the sliding window approach, we start by picking some nominal bounding box size and place that bounding box at the corner of the image. We then run our image classifier on the cropped contents of the bounding boxes. The classifier is augmented with a background category, which allows the model to decide that there is no object (or too many objects) within the window. This amounts to $(K + 1)$-way classification for a $K$-class object detector. 
 
 We then slide the bounding box to the next location in the image and repeat until we have evaluated the classifier at every bounding box location (similar to sliding the filter during 2D convolutions). But this only detects objects at a single scale, the scale defined by the nominal bounding box size. So we increase the bounding box dimensions and repeat sliding the newly sized bounding box over the image and running the classifier on the contents at each location. We keep going until we are satisfied that we have evaluated bounding boxes at all scales of interest. 
 
-At the end of the sliding window process, we are left with a set of bounding boxes of different scales that cover the image. Associated with the bounding box is a probability distribution over object classes (and background). The class with highest probability is considered to be the class label for the bounding box. Many boxes overlapping the same object will have high probability (for the same class labels) and these needs to be handled in some way. The simplest approach to first filter out low probability bounding boxes and then apply non-maximal suppression to get rid of multiple overlapping detections of the same objects. Here bounding boxes are sorted from highest probability to lowest probability. If a bounding box overlaps significantly with a bounding box with higher probability (determined by the IoU score) and having the same class label, then the box should be removed from the list. This acts to remove overlapping detections of the same object, but in cases of very crowded scenes may also suppress correct detections of nearby objects. 
+At the end of the sliding window process, we are left with a set of bounding boxes of different scales that cover the image. Associated with the bounding box is a probability distribution over object classes (and background). The class with highest probability is considered to be the class label for the bounding box. Many boxes overlapping the same object will have high probability (for the same class labels) and these need to be handled in some way. The simplest approach is to first filter out low probability bounding boxes and then apply non-maximal suppression to get rid of multiple overlapping detections of the same objects. Here bounding boxes are sorted from highest probability to lowest probability. If a bounding box overlaps significantly with a bounding box with higher probability (determined by the IoU score) and having the same class label, then the box should be removed from the list. This acts to remove overlapping detections of the same object, but in cases of very crowded scenes may also suppress correct detections of nearby objects. 
 
-Non-max suppression does not get rid of false-positives. Missed detections also cannot be recovered from the filtering and non-maximal suppression algorithm. Mean average algorithm (\textbf{mAP}) based on some $IoU$ threshold with ground-truth annotations is then calculated on the list of remaining bounding boxes to determined the performance of the detector. Repeated detections of the same object are also counted as false-positives, meaning that the highest probability dectection (that meets the $IoU$ requirements) is determined as correct and the rest are incorrect. 
+Non-max suppression does not get rid of false-positives. Missed detections also cannot be recovered from the filtering and non-maximal suppression algorithm. Mean average precision (\textbf{mAP}), based on some IoU threshold with the ground-truth annotations, is then calculated on the list of remaining bounding boxes to determine the performance of the detector. Repeated detections of the same object are counted as false positives, meaning that the highest-probability detection (that meets the $IoU$ requirements) is determined as correct and the rest are incorrect. 
 
  \begin{figure}[h!]
     \centering
@@ -362,61 +365,61 @@ Non-max suppression does not get rid of false-positives. Missed detections also 
 While the sliding window approach is simple, it is very costly due to the large number of times we need to evaluate the image classifier, i.e., once per bounding box. It is fairly straightforward calculation to count the number of unique bounding boxes of any possible size and placed at any possible location within an $H \times W$ image. Specifically, the top-left of the box can be anywhere from $x = 0 \to W - 1$ and $y = 0 \to H - 1$. And the width and height of the box can be anywhere from $w = 1 \to W - x$ and $h = 1 \to H- y $. Therefore we have, 
 \[
 \#boxes = \sum_{x = 0} ^ {W - 1} \sum_{y = 0} ^ {H - 1} (W -x ) (H-y) 
-        = W (W + 1) H (H + 1) / 4 = \frac{1}{4}(\# pixels) ^ 2
+        = W (W + 1) H (H + 1) / 4 \approx \frac{1}{4}(\# \text{pixels}) ^ 2
 \]
 
 So, as for an example, for a $1280 \times 720$ image then there are $212 * 10 ^ 9$ unique boxes. Clearly we need to find a better way. 
 
-The \textbf{selective search} algorithm proposed by Uijlings finds a small set of candidate boxes that are likely to contain objects. The algorithm performs a bottom-up over-segmentation and then uses agglomerative clustering to merge similar segments. The result is 2000 class-agnostic \textbf{bounding box proposals} per image independent of the image size. This is far fewer than the sliding window approach. However, since the bounding boxes were found in a class-agnostic way using low level features, they may not align the best for each detected object. We can fix this with a trained bounding box alignment model. 
+The \textbf{selective search} algorithm (Uijlings et al., 2013) finds a small set of candidate boxes that are likely to contain objects. The algorithm performs a bottom-up over-segmentation and then uses agglomerative clustering to merge similar segments. The result is about 2000 class-agnostic \textbf{bounding box proposals} per image, independent of the image size. This is far fewer than the sliding window approach. However, since the bounding boxes were found in a class-agnostic way using low level features, they may not align the best for each detected object. We can fix this with a trained bounding box alignment model. 
 
-When performing object detection on an image, we take the bounding boxes within the image, crop out the region enclosed by the bounding box, resize it, and feed the resized cropped image into a CNN classifier as if we were performing image classification. At the same time we can perform regression on the bounding box coordinates to improve (i.e. tightens) its localization of the object. A common convolutional neural network backbone computes a feature representation of the cropped image (act as a feature extractor). This representation is then fed into two separate branch. The first branch completes the standard image classification pipeline by passing the features into
-a multilayer perceptron followed by a softmax classifier. The second branch passes the features through a different multi-layer perceptron that predicts the redefined (4-dimensional) bounding box coordinates. 
+When performing object detection on an image, we take the bounding boxes within the image, crop out the region enclosed by the bounding box, resize it, and feed the resized cropped image into a CNN classifier as if we were performing image classification. At the same time we can perform regression on the bounding box coordinates to improve (i.e. tightens) its localization of the object. A common convolutional neural network backbone computes a feature representation of the cropped image (act as a feature extractor). This representation is then fed into two separate branches. The first branch completes the standard image classification pipeline by passing the features into
+a multilayer perceptron followed by a softmax classifier. The second branch passes the features through a different multi-layer perceptron that predicts the refined (4-dimensional) bounding box coordinates. 
 
 \begin{figure}[h!]
       \centering
       \includegraphics[width=1.25\textwidth]{Example58.png}  
 \end{figure}
 
-The model is trained end-to-end through the multi-layer perceptrons and shared backbone using a combination of two loss functions. To train the classifier branch, we use cross-entropy loss on true label, $y_i$, where as to train the bounding boxes regressor, we use a mean-squared error (MSE) loss on the bounding box, $b^{(i)}$. Here, the bounding boxes are adjusted to be relative to the cropped-region (which is what the network sees). The second loss is only applied to non-background boxes (determined by IoU with ground-truth). The training loss over a batch of crops $D = (x^{(i)}, y^{(i)}, b^{(i)})_{i = 1} ^ N$ is then a weighted combination of the CE and MSE losses, \[ 
- L(\theta, D) = \sum_{i = 1} ^ N - log(p(y^{(i)} | x ^{(i)}; \theta) + \frac{\lambda}{2} ||bbox(x^{(i)}; \theta) - b ^ {(i)}||^ 2 \mathbb{I}(y^{(i)} \neq background)
+The model is trained end-to-end through the multi-layer perceptrons and shared backbone using a combination of two loss functions. To train the classifier branch, we use a cross-entropy loss on the true label, $y^{(i)}$, whereas to train the bounding boxes regressor, we use a mean-squared error (MSE) loss on the bounding box, $b^{(i)}$. Here, the bounding boxes are adjusted to be relative to the cropped-region (which is what the network sees). The second loss is only applied to non-background boxes (determined by IoU with ground-truth). The training loss over a batch of crops $D = (x^{(i)}, y^{(i)}, b^{(i)})_{i = 1} ^ N$ is then a weighted combination of the CE and MSE losses, \[ 
+ L(\theta, D) = \sum_{i = 1} ^ N \Big[- \log p(y^{(i)} \mid x ^{(i)}; \theta) + \frac{\lambda}{2} \|\mathrm{bbox}(x^{(i)}; \theta) - b ^ {(i)}\|^ 2 \,\mathbb{I}(y^{(i)} \neq \text{background})\Big]
 \]
-Note that background refers to the region that possess no particular interest. In the formula above, $p$ represents the probability distribution estimated by the classifier branch and $\theta$ represent the combined parameters of the model, including the parameters of the two two multilayer perceptrons and the backbone convolutional neural network. Here $\lambda$ is a hyperparameter that controls the trade-off between lower cross-entropy for classification and lower mean squared error for better localization, though the two need not to be in the competition in that tuning the backbone network parameters to reduce one may also help with reduce other as they shared the backbone. Note that the parameters of the multi-layer perceptrons in the classifier and the bounding box branches are only affected by the loss applied to their branch, cross-entropy and mean-squared error, respectively. The backbone network parameters are affected by both loss. 
+Note that background refers to the region that possess no particular interest. In the formula above, $p$ represents the probability distribution estimated by the classifier branch and $\theta$ represent the combined parameters of the model, including the parameters of the two multilayer perceptrons and the backbone convolutional neural network. Here $\lambda$ is a hyperparameter that controls the trade-off between lower cross-entropy for classification and lower mean squared error for better localization, though the two need not to be in the competition in that tuning the backbone network parameters to reduce one may also help reduce the other, as they share the backbone. Note that the parameters of the multi-layer perceptrons in the classifier and the bounding box branches are only affected by the loss applied to their branch, cross-entropy and mean-squared error, respectively. The backbone network parameters are affected by both losses. 
 
-Training data for the detector comes from manually annotated ground truth, where a human has gone through and drawn a bounding box around every object in the set of training images and provided the label for each box. Crops of these bounding boxes together with crops of proposed bounding boxes obtained from selective search. Any proposed bounding box with sufficiently high $IoU$ with a ground-truth bounding box takes that ground-truth label. Multiple bounding boxes for the same object (i.e., duplicated detection) are allowed during training as these form a type of data augmentation, making the learned model more robust.  
+Training data for the detector comes from manually annotated ground truth, where a human has gone through and drawn a bounding box around every object in the set of training images and provided the label for each box. Crops of these bounding boxes are used together with crops of proposed bounding boxes obtained from selective search. Any proposed bounding box with sufficiently high $IoU$ with a ground-truth bounding box takes that ground-truth label. Multiple bounding boxes for the same object (i.e., duplicated detection) are allowed during training as these form a type of data augmentation, making the learned model more robust.  
 
 
 \subsection{Region-CNN Family of Detectors}
-The first successful neural network object detector was the $R-CNN$ model, although it was only partially end-to-end trainable The model comprises of a CNN backbone that is pretrained ImageNet dataset for image classification. Selective search is used to propose rectangular regions and image crops are then resize to 227 by 22 pixels independent of the bounding box aspect ratio, and processed by the CNN backbone to obtain a $4096$ dimensional feature vector per crop. Linear classification (SVM) and bounding box regression branches operate on this feature representation of the image crop. 
+The first successful neural network object detector was the $R-CNN$ model, although it was only partially end-to-end trainable. The model comprises a CNN backbone pretrained on ImageNet for image classification. Selective search is used to propose rectangular regions, and the image crops are then resized to 227 by 227 pixels independent of the bounding box aspect ratio, and processed by the CNN backbone to obtain a $4096$ dimensional feature vector per crop. Linear classification (SVM) and bounding box regression branches operate on this feature representation of the image crop. 
 
 To obtain good results, the bounding box branch predicts a transformation $(\Delta x, \Delta y, \Delta w, \Delta h)$ of the proposed region $b = (x, y, w, h)$ as \[
-\hat{b} = (x + w\Delta x, y + h\Delta h, w e^{\Delta w}, h e ^ {\Delta h})
+\hat{b} = (x + w\Delta x, y + h\Delta y, w e^{\Delta w}, h e ^ {\Delta h})
 \]
 
-where the translation $(\Delta x,\Delta y)$ is proportional to the box size $(w, h)$ and the scale transformation $(\Delta w, \Delta h)$ is in log-space. This makes the transformation invariant to re-scaling of the image. 
+where the translation $(\Delta x,\Delta y)$ is proportional to the box size $(w, h)$ and the scale transformation $(\Delta w, \Delta h)$ is in log-space. Here $(x, y)$ is best taken as the box centre. This makes the transformation invariant to re-scaling of the image. 
 
-One of the drawbacks of the R-CNN model is that the convolutional neural network backbone is repeatedly applied to every single proposed bounding box. This is computationally wasteful, especially to the proposed bounding boxes that are overlapping. A successor of $R-CNN$ called \textbf{Fast R-CNN} solves this problem by introducing \textbf{region of interest (ROI) pooling}. The idea is to first process the full image through the CNN backbone to obtain a $7 \times 7$ feature map. Bounding box proposals are projected onto the feature map and pooling performed per projected box proposal to obtain the region's feature vector representation, which is then passed to the classification and bounding box regression branches as before. 
+One of the drawbacks of the R-CNN model is that the convolutional neural network backbone is repeatedly applied to every single proposed bounding box. This is computationally wasteful, especially to the proposed bounding boxes that are overlapping. A successor of $R-CNN$ called \textbf{Fast R-CNN} solves this problem by introducing \textbf{region of interest (ROI) pooling}. The idea is to first process the full image through the CNN backbone once to obtain a feature map. Bounding box proposals are projected onto the feature map, and pooling is performed per projected box proposal to obtain a fixed-size (e.g.\ $7 \times 7$) feature representation of the region, which is then passed to the classification and bounding box regression branches as before. 
 
-Just one problem remains : the model requires pre-processing of the image to obtain bounding box proposals, which is a computational bottleneck. The \textbf{Faster R-CNN} model in corporates a \textbf{region proposal network (RPN)} that operates on the convolutional neural network feature map to do away with selective search pre-processing. This network predicts and scores bounding box proposals as it processes the image. Importantly, it uses the same CNN backbone allowing the computation to be shared between region proposals and region classification
+Just one problem remains : the model requires pre-processing of the image to obtain bounding box proposals, which is a computational bottleneck. The \textbf{Faster R-CNN} model incorporates a \textbf{region proposal network (RPN)} that operates on the convolutional neural network feature map to do away with selective search pre-processing. This network predicts and scores bounding box proposals as it processes the image. Importantly, it uses the same CNN backbone allowing the computation to be shared between region proposals and region classification.
 
 \begin{figure}[h!]
       \centering
       \includegraphics[width=1.25\textwidth]{Example59.png}  
 \end{figure}
 
-\textbf{RoiPool} and \textbf{RoiAlign} are operations that allow feature maps computed by the backbone CNN over the entire image to be pooled over an arbitrary rectangular region within it. The proposal regions in image coordinates are first projected onto the feature map. For \textbf{RoiPool}, the projected region is snapped onto the feature map grid, whereas for \textbf{RoiAlign}, the coordinates of the projected bounding box remain fractional and bilinear interpolation is used to align the feature map to the region. Max pooling is then applied over projected sub-regions (with all channels pooled independently). This produces a fixed size output feature map that is independent of the size of the original proposed bounding box, and hence can be used by a downstream multilayer perceptron for classification or bounding box regression. The feature map used in \textbf{Fast R-CNN} is $512 \times 7 \times 7$
+\textbf{RoiPool} and \textbf{RoiAlign} are operations that allow feature maps computed by the backbone CNN over the entire image to be pooled over an arbitrary rectangular region within it. The proposal regions in image coordinates are first projected onto the feature map. For \textbf{RoiPool}, the projected region is snapped onto the feature map grid, whereas for \textbf{RoiAlign}, the coordinates of the projected bounding box remain fractional and bilinear interpolation is used to align the feature map to the region. Max pooling is then applied over projected sub-regions (with all channels pooled independently). This produces a fixed size output feature map that is independent of the size of the original proposed bounding box, and hence can be used by a downstream multilayer perceptron for classification or bounding box regression. In \textbf{Fast R-CNN} with a VGG-16 backbone, the pooled feature map for each region is $512 \times 7 \times 7$.
 
 \begin{figure}[h!]
       \centering
       \includegraphics[width=1.25\textwidth]{Example60.png}  
 \end{figure}
 
-\textbf{Biliniear interpolation} is a general technique for estimating a function value between discretely sampled points. Let us start by considering the simpler problem of linearity interpolating between any two points on a one-dimensional function $f : \mathbb{R} \to \mathbb{R}$. Picking a point $x$ between two points $x_1$ and $x_2$, we have the interpolated value of the function at $x$ as the convex combination of the function values $f(x_1)$ and $f(x_2)$ \[
+\textbf{Bilinear interpolation} is a general technique for estimating a function value between discretely sampled points. Let us start by considering the simpler problem of linearly interpolating between any two points on a one-dimensional function $f : \mathbb{R} \to \mathbb{R}$. Picking a point $x$ between two points $x_1$ and $x_2$, we have the interpolated value of the function at $x$ as the convex combination of the function values $f(x_1)$ and $f(x_2)$ \[
 f^{interp}(x)=\alpha f(x_1) + (1 - \alpha) f(x_2) 
 \]
 where $\alpha = \frac{x_2 -x}{x_2 - x_1}$ is the relative weight assigned to the first point and the remaining for the second point. Note the inverse relationship between the weight and the distance to the points. 
 
 
-We can extend this idea to the case of two-dimensional function $f : \mathbb{R} ^ 2 \to \mathbb{R}$ defined on integer coordinates. Bilinear interpolation allows us to compute function values at fractional coordinates by taking the weighted average of the four neighboring points where nearer points are given proportionally higher weight. Here, we firs linearly interpolating along the $x$-direction to estimate the function at points $(x,y_1) $ and $(x, y_2)$ and linearly interpolate between these two points to get the function value at $(x, y)$. The first interpolation gives, 
+We can extend this idea to the case of two-dimensional function $f : \mathbb{R} ^ 2 \to \mathbb{R}$ defined on integer coordinates. Bilinear interpolation allows us to compute function values at fractional coordinates by taking the weighted average of the four neighboring points where nearer points are given proportionally higher weight. Here, we first linearly interpolate along the $x$-direction to estimate the function at points $(x,y_1) $ and $(x, y_2)$ and linearly interpolate between these two points to get the function value at $(x, y)$. The first interpolation gives, 
 \[
  f^{linear}(x, y_1) = \alpha_2f(x_1, y_1) + \alpha_1 f(x_2, y_1) 
 \]
@@ -424,7 +427,7 @@ We can extend this idea to the case of two-dimensional function $f : \mathbb{R} 
  f ^ {linear}(x, y_2) = \alpha_2f(x_1,y_2) + \alpha_1f(x_2,y_2)
 \]
 
-where $\alpha_1 = \frac{x - x_1}{x_2 -x_1}$ and $\alpha_2 = \frac{x_2 - x}{x_2 -x_1}$. The second interpolation gives, \[
+where $\alpha_1 = \frac{x - x_1}{x_2 -x_1}$ and $\alpha_2 = \frac{x_2 - x}{x_2 -x_1}$. With $\alpha'_1 = \frac{y - y_1}{y_2 - y_1}$ and $\alpha'_2 = \frac{y_2 - y}{y_2 - y_1}$, the second interpolation gives \[
  f^{bilinear}(x, y) = \alpha_2 ^ {'} f^{linear}(x, y_1) + \alpha_1^{'} f ^ {linear} (x, y_2) 
 \]
 Plugging in the previous formula gives \[
@@ -436,7 +439,7 @@ Plugging in the previous formula gives \[
       \includegraphics[width=1.25\textwidth]{Example61.png}  
 \end{figure}
 
-By studying this expression, we can see that bilinear interpolation sums the function values at each corner point weighted by relative area to opposite point. The expression above can be re-written into a succinct matrix form, 
+By studying this expression, we can see that bilinear interpolation sums the function values at the corner points, each weighted by the (relative) area of the rectangle between $(x, y)$ and the opposite corner. The expression above can be re-written into a succinct matrix form, 
 \[
 f_{\text{bilinear}}(x, y)
 =
@@ -454,11 +457,11 @@ y - y_1
 \end{bmatrix}
 \]
 
-for any point $(x, y) \in \mathbb{R} ^2$ lying within a box defined by an integer coordinates $(x_1, y_1)$ an $(x_2, y_2)$ for the bottom left and top right corners, respectively. 
+for any point $(x, y) \in \mathbb{R} ^2$ lying within a box defined by integer coordinates $(x_1, y_1)$ and $(x_2, y_2)$ for the bottom left and top right corners, respectively. 
 
-The \textbf{regional proposal network (RPN)} in Faster RCNN associates \textbf{anchor boxes} with each location in the feature map obtained from the backbone networks. These anchor boxes are of various sizes and aspect ratios, centered on the feature map location. A multilayer perceptron is used to classify each anchor box as either containing an object or not. For positive boxes, a second multilayer perceptron regress the bounding boxes transformation as described above for R-CNN model (learning the changes in proportion). 
+The \textbf{region proposal network (RPN)} in Faster R-CNN associates \textbf{anchor boxes} with each location in the feature map obtained from the backbone networks. These anchor boxes are of various sizes and aspect ratios, centered on the feature map location. A multilayer perceptron is used to classify each anchor box as either containing an object or not. For positive boxes, a second multilayer perceptron regresses the bounding box transformation as described above for R-CNN model (learning the changes in proportion). 
 
-The top-$k$ scoring proposal boxes are fed into $RoIAlign$ (along with the feature map) to produce a feature representation for the corresponding bounding box. The model is trained end-to-end using a weighted combination of four loss components, include a binary cross-entropy loss (detecting object or not), transformation regression loss on anchor boxes, and multiclass-cross-entropy and bounding box regression on proposals. 
+The top-$k$ scoring proposal boxes are fed into $RoIAlign$ (along with the feature map) to produce a feature representation for the corresponding bounding box. The model is trained end-to-end using a weighted combination of four loss components, including a binary cross-entropy loss (detecting object or not), transformation regression loss on anchor boxes, and multiclass-cross-entropy and bounding box regression on proposals. 
 
 Putting all of these components together, we get the Faster R-CNN model. The CNN backbone processes the entire image to produce a feature map; the region proposal network generates bounding boxes, each proposed bounding box is fed to $RoIAlign$, which pools over the associated region in the feature map for classification and bounding box regression. 
 
@@ -468,7 +471,7 @@ Putting all of these components together, we get the Faster R-CNN model. The CNN
 \end{figure}
 
 
-Including region proposals into the same deep learning model as bounding box classifier (and regressor) makes a significant difference to inference speed. The time taken by different model in the $R-CNN$ family to process a single image is shown below. Pre-processing the image to obtain selective search bounding box proposals takes approximately two seconds per image. This is a bottleneck in the fast R-CNN model, which alleviated in the Faster R-CNN model. 
+Including region proposals into the same deep learning model as bounding box classifier (and regressor) makes a significant difference to inference speed. The time taken by the different models in the R-CNN family to process a single image is shown below. Pre-processing the image to obtain selective search bounding box proposals takes approximately two seconds per image. This is the bottleneck in the Fast R-CNN model, which is removed in the Faster R-CNN model. 
 
 \begin{figure}[h!]
     \centering

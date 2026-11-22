@@ -6,16 +6,14 @@
 \end{figure}
 
 
-Consider a mapping of the form $o  = f(x)$, where $x \in \mathbb{R}^{m_0}$ and $o \in \mathbb{R}^{m}$. We assume that f is the composition of the following functions :
+Consider a mapping of the form $o  = f(x)$, where $x \in \mathbb{R}^{m_0}$ and $o \in \mathbb{R}^{m}$. We assume that $f$ is the composition of the following functions:
 \[
- f = f_1 \circ f_2 \circ f_3 \circ f_4 
+ f = f_4 \circ f_3 \circ f_2 \circ f_1 
 \]
-where $f_1 : \mathbb{R} ^ {m_0} \to \mathbb{R} ^ {m_1}$, $f_2 : \mathbb{R} ^ {m_1} \to \mathbb{R} ^ {m_2}$, $f_3 : \mathbb{R} ^ {m_2} \to \mathbb{R} ^ {m_3}$, $f_3 : \mathbb{R} ^ {m_3} \to \mathbb{R} ^ {m}$. The intermediate step of these process of computing $o = f(x)$ involves computing $x_2 = f_1(x)$, $x_3 = f_2(x_2)$, $x_4 = f_3(x_3)$, $o = f_4(x_4)$. We compute the Jacobian matrix $J_f(x) = \frac{\partial o} {\partial x} \in \mathbb{R}^{m_0 \times  m}$ using the chain rule : 
+where $f_1 : \mathbb{R} ^ {m_0} \to \mathbb{R} ^ {m_1}$, $f_2 : \mathbb{R} ^ {m_1} \to \mathbb{R} ^ {m_2}$, $f_3 : \mathbb{R} ^ {m_2} \to \mathbb{R} ^ {m_3}$, $f_4 : \mathbb{R} ^ {m_3} \to \mathbb{R} ^ {m}$. The intermediate steps of the process of computing $o = f(x)$ involves computing $x_2 = f_1(x)$, $x_3 = f_2(x_2)$, $x_4 = f_3(x_3)$, $o = f_4(x_4)$. We compute the Jacobian matrix $J_f(x) = \frac{\partial o} {\partial x} \in \mathbb{R}^{m \times  m_0}$ using the chain rule: 
 \[
  \frac{\partial o}{\partial x} = \frac{\partial o}{\partial x_4} 
-\]
-\[
- = \frac{\partial x_4}{\partial x_3} \frac{\partial x_3}{\partial x_2} 
+ \frac{\partial x_4}{\partial x_3} \frac{\partial x_3}{\partial x_2} 
  \frac{\partial x_2}{\partial x} 
 \] 
  \[= \frac{\partial f_4(x_4)}{\partial x_4} \frac{\partial f_3(x_3)}{\partial x_3} \frac{\partial f_2(x_2)}{\partial x_2} \frac{\partial f_1(x)}{\partial x}
@@ -29,8 +27,8 @@ where $f_1 : \mathbb{R} ^ {m_0} \to \mathbb{R} ^ {m_1}$, $f_2 : \mathbb{R} ^ {m_
     \includegraphics[width=1.1\textwidth]{Example3.png}
 \end{figure}
 
-where $\nabla f_i(x) ^ T \in \mathbb{R} ^ {1 \times n} $
-is the ith row (for i = 1:m) and $\frac{\partial f}{\partial x_j} \in \mathbb{R} ^ {m}$ is the jth column (for j 1 : n). We can extract the ith row from $J_f(x)$ by using a vector Jacobian product (VJP) of the form $e_i^{T} J_f(x)$ where $e_i \in \mathbb{R ^{m}}$ is the unit basis vector. Similarly, get can extract the jth column by using VJP with vector $e_j$ by $J_f(x) * e_j$ where $e^{j} \in \mathbb{R ^ {n}}$. Depends on the value of n and m, it may be more efficient to compute gradient from left to right or from right to left. 
+For a general $f : \mathbb{R}^n \to \mathbb{R}^m$ (as in the figure), $\nabla f_i(x) ^ T \in \mathbb{R} ^ {1 \times n} $
+is the $i$-th row of $J_f(x)$ (for $i = 1, \ldots, m$) and $\frac{\partial f}{\partial x_j} \in \mathbb{R} ^ {m}$ is the $j$-th column (for $j = 1, \ldots, n$). We can extract the $i$-th row from $J_f(x)$ with a vector-Jacobian product (VJP) $e_i^{T} J_f(x)$, where $e_i \in \mathbb{R}^{m}$ is the $i$-th unit basis vector. Similarly, we can extract the $j$-th column with a Jacobian-vector product (JVP) $J_f(x)\, e_j$, where $e_j \in \mathbb{R}^{n}$. Depending on $n$ and $m$, it is more efficient to multiply the chain of Jacobians from the left (reverse mode, VJPs: $m$ passes, best when $m < n$) or from the right (forward mode, JVPs: $n$ passes, best when $n < m$). 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=0.75\textwidth]{Example4.png}
@@ -61,10 +59,10 @@ We can represent this as the following feed forward model :
 \[
  L = f_4(x_4, y) = \frac{1}{2}||x_4 - y||^2_2
 \]
-We use the notation $f_k(x_k, \theta_k)$ to denote the function at layer k, where $x_k$ is the previous output and $\theta_k$ are optional layers for this layer. \\ 
-In this example, the final layer returns a scalar, since it corresponds to the loss function $L \in R$. Therefore, it is more efficient to use reverse mode differentiation to compute the gradient vectors. We first discuss how to compute the gradient with respect to the predictions in the final layer $\frac{\partial L}{\partial x_4}$. For the gradient with respect to the parameters in the earlier layer, we can use to get : 
+We use the notation $f_k(x_k, \theta_k)$ to denote the function at layer k, where $x_k$ is the previous output and $\theta_k$ are the optional parameters of this layer. \\ 
+In this example, the final layer returns a scalar, since it corresponds to the loss function $L \in R$. Therefore, it is more efficient to use reverse mode differentiation to compute the gradient vectors. We first discuss how to compute the gradient with respect to the predictions in the final layer $\frac{\partial L}{\partial x_4}$. For the gradients with respect to the parameters in the earlier layers, we use the chain rule: 
 \[
-\frac{\partial L}{\partial \theta_3} = \frac{\partial L}{\partial x_4} \frac{\partial x_4}{\theta_3}
+\frac{\partial L}{\partial \theta_3} = \frac{\partial L}{\partial x_4} \frac{\partial x_4}{\partial \theta_3}
 \]
 \[
 \frac{\partial L}{\partial \theta_2} = \frac{\partial L}{\partial x_4} \frac{\partial x_4}{\partial x_3} \frac{\partial x_3}{\partial \theta_2}
@@ -72,10 +70,10 @@ In this example, the final layer returns a scalar, since it corresponds to the l
 \[
 \frac{\partial L}{\partial \theta_1} = \frac{\partial L}{\partial x_4} \frac{\partial x_4}{\partial x_3} \frac{\partial x_3}{\partial x_2} \frac{\partial x_2}{\partial \theta_1}
 \]
-where each $\frac{\partial L}{\partial \theta_k} = (\nabla_{\theta_k} L) ^ T$ is a $d_k$ dimension gradient row vector, where $d_k$ is the number of parameters in layer k. We see that this can be compute recursively, by multiplying the gradient row vector at layer $k$ by the Jacobian $\frac{\partial x_k}{\partial x_{k -1}}$, which is an $n_k \times n_{k - 1}$ matrix, where $n_k$ is the number of hidden units in layer k. 
+where each $\frac{\partial L}{\partial \theta_k} = (\nabla_{\theta_k} L) ^ T$ is a $d_k$ dimension gradient row vector, where $d_k$ is the number of parameters in layer k. We see that this can be computed recursively, by multiplying the gradient row vector at layer $k$ by the Jacobian $\frac{\partial x_k}{\partial x_{k -1}}$, which is an $n_k \times n_{k - 1}$ matrix, where $n_k$ is the number of hidden units in layer k. 
 
 \subsection{Vector-Jacobian Product for common layers} 
-Recall that the Jacobian Product for a layer of the form $f : \mathbb{R} ^ n \to \mathbb{R} ^ m$, is defined by 
+Recall that the Jacobian for a layer of the form $f : \mathbb{R} ^ n \to \mathbb{R} ^ m$ is 
 \begin{figure}[h!]
     \centering
     \includegraphics[width=1.1\textwidth]{Example3.png}
@@ -89,36 +87,35 @@ is the ith row (for i = 1:m) and $\frac{\partial f}{\partial x_j} \in \mathbb{R}
 \end{figure}
 \subsection{Cross Entropy Layer}
 Consider a cross entropy loss layer taking logits $x$ and target label $y$ as the input, and returning the scalar : \[
-z = f(x) = CrossEntropyWithLogits(y, x) = -\sum_c y_c  log(softmax(x)_c) = -\sum_{c} y_clog(p_c) 
+z = f(x) = \mathrm{CrossEntropyWithLogits}(y, x) = -\sum_c y_c  \log(\mathrm{softmax}(x)_c) = -\sum_{c} y_c\log p_c 
 \]
-where $p = softmax(x) = \frac{e^{x_c}}{\sum_{c' = 1} ^ C e^{x_{c'}}} $ are predicted class probabilities vector, and $y$ is the true distribution over labels (often a one-hot vector). The Jacobian with respect to the input is \[
+where $p_c = \mathrm{softmax}(x)_c = \frac{e^{x_c}}{\sum_{c' = 1} ^ C e^{x_{c'}}} $ are the predicted class probabilities, and $y$ is the true distribution over labels (often a one-hot vector). The Jacobian with respect to the input is \[
  J = \frac{\partial z }{\partial x} = (p -y) ^T  \in \mathbb{R} ^ {1 \times C}
 \]
-To show this, let the target label is class c. We have \[
-z= f(x) = -log(p_c) = -log(\frac{e^{x_c}}{\sum_{c'= 1}^C e^{x_{c'}} }) 
-= log(\sum_{c'=1}^C e ^{x_{c'}}) - log(e^{x_c}) 
+To show this, let the target label be class $c$. We have \[
+z= f(x) = -\log(p_c) = -\log\Big(\frac{e^{x_c}}{\sum_{c'= 1}^C e^{x_{c'}} }\Big) 
+= \log\Big(\sum_{c'=1}^C e ^{x_{c'}}\Big) - x_c 
 \]
 Hence, \[
-\frac{\partial z}{\partial x_i} = \frac{\partial}{\partial x_i} log\sum_j e ^{x_j} - \frac{\partial}{\partial x_i} x_c = \frac{e ^ {x_j}}{\sum_j e ^{x_j}} = p_i - \mathbb{I}(i = c)  
+\frac{\partial z}{\partial x_i} = \frac{\partial}{\partial x_i} \log\sum_j e ^{x_j} - \frac{\partial}{\partial x_i} x_c = \frac{e ^ {x_i}}{\sum_j e ^{x_j}} - \mathbb{I}(i = c) = p_i - \mathbb{I}(i = c)  
 \]
 
-If we define $y = [\mathbb{I}(i=c)]$, we get the aforementioned equation. Note that the Jacobian of this matrix is a row vector since the output is scalar. 
+If we define $y = [\mathbb{I}(i=c)]$, we get the aforementioned equation. Note that the Jacobian of this layer is a row vector, since the output is a scalar. 
 
 \subsection{Element-wise Non-linearity} 
 Consider the layer that applies an element-wise non-linearity, $z = f(x) = \varphi(x)$, so $z_i = \varphi(x_i)$. The $(i, j)$ element of the Jacobian can be computed by \[
  \frac{\partial z_i}{\partial x_j} = \varphi'(x_i) 
-\] iff i = j, otherwise it would be 0. 
-where $\varphi(a)' = \frac{d}{da} \varphi(a)$. In other words, the Jacobian with respect to the input is \[
-J = \frac{\partial f}{\partial x} = diag(\varphi'(x))
+\] if $i = j$, and 0 otherwise, where $\varphi'(a) = \frac{d}{da} \varphi(a)$. In other words, the Jacobian with respect to the input is \[
+J = \frac{\partial f}{\partial x} = \mathrm{diag}(\varphi'(x))
 \]
 For an arbitrary vector $u$, we can compute $u^T J$ by element-wise multiplication of the diagonal elements of $J$ with $u$. For example, if \[
-\varphi(a) = ReLU(a) = max(a, 0) 
+\varphi(a) = \mathrm{ReLU}(a) = \max(a, 0) 
 \]
 we have $
 \varphi(a)' = 0 \text{  when } a < 0  \text{ and }\varphi(a)' = 1 \text{ when } a > 0  
 $ 
 \subsection{Linear Layer}
-Now consider a linear layer, $z = f(x, W) = Wx$ where $W \in \mathbb{R} ^ {m \times n}$, so $x \in \mathbb{R} ^ n$ and $z \in \mathbb{R} ^ m$. We can compute the Jacobian with respect to the input vector as follow, $J = \frac{\partial z}{\partial x} \in \mathbb{R} ^ {m \times n}$ as follows. Note that, \[
+Now consider a linear layer, $z = f(x, W) = Wx$ where $W \in \mathbb{R} ^ {m \times n}$, so $x \in \mathbb{R} ^ n$ and $z \in \mathbb{R} ^ m$. We can compute the Jacobian with respect to the input vector, $J = \frac{\partial z}{\partial x} \in \mathbb{R} ^ {m \times n}$, as follows. Note that \[
 z_i = \sum_{k = 1}^ n W_{i, k} x_k
 \]
 So the $(i, j)$ entry of the Jacobian will be \[
@@ -136,21 +133,22 @@ Now consider the Jacobian with respect to the weight matrix $J = \frac{\partial 
  z_k = \sum_{l = 1}^n W_{k, l} x_l
 \]
 \[
-\frac{\partial z_k}{\partial W_{i, j}} = \frac{\partial(\sum_{l = 1}^nW_{k, l} x_l)}{\partial W_{i, j}} = x_l \mathbb{I}(i = k \text{ and } j = l). 
+\frac{\partial z_k}{\partial W_{i, j}} = \frac{\partial(\sum_{l = 1}^nW_{k, l} x_l)}{\partial W_{i, j}} = \sum_{l=1}^n x_l\, \mathbb{I}(i = k \text{ and } j = l) = x_j\, \mathbb{I}(k = i). 
 \]
 \[
  \longrightarrow \frac{\partial z}{\partial W_{i,j}} = (0 \cdots  x_j \cdots0) ^ T 
 \]
 where the non-zero entry occurs in location i. The VJP between $u ^ T \in \mathbb{R} ^ {1 \times m}$ and $\frac{\partial z}{ \partial W} \in \mathbb{R} ^ {m \times (m \times n)}$ can be represented as a matrix of shape $1 \times (m \times  n)$. Note that, 
 \[
- u ^ T \frac{\partial z}{\partial W{i, j}} = \sum_{k = 1} ^ m u_k \frac{\partial z_k}{\partial W_{i, j}} = u_i x_j
+ u ^ T \frac{\partial z}{\partial W_{i, j}} = \sum_{k = 1} ^ m u_k \frac{\partial z_k}{\partial W_{i, j}} = u_i x_j
 \]
 Therefore, 
 \[
- [u ^T \frac{\partial z}{\partial W}]_{1, :} = u x ^ T \in \mathbb{R}
+ u ^T \frac{\partial z}{\partial W} = u x ^ T \in \mathbb{R}
  ^ {m \times n} \]
+(reshaped as a matrix: entry $(i, j)$ is $u_i x_j$).
 \section{Computation Graphs} 
-MLPs are a simple kind of Deep Neural Network in which each layers feeds directly into the next, forming a chain of structure. However, modern DNNs can combine differentiable components in a much more complex ways, to create a computational graph, analogous to how programmers combine elementary function to come up with a more complex one. The only restriction is that the resulting computational graph corresponds to a DAG, where each node is a differentiable function of all its inputs. For example, consider the function \[
+MLPs are a simple kind of deep neural network in which each layer feeds directly into the next, forming a chain structure. However, modern DNNs can combine differentiable components in much more complex ways, to create a computational graph, analogous to how programmers combine elementary function to come up with a more complex one. The only restriction is that the resulting computational graph corresponds to a DAG, where each node is a differentiable function of all its inputs. For example, consider the function \[
  f(x_1,x_2) = x_2e^{x_1}\sqrt{x_1 + x_2 e ^ {x_1}}
 \]
 We can turn this function in a computational graph as follow :
@@ -163,18 +161,18 @@ We can turn this function in a computational graph as follow :
 x_3 = f_3(x_1) = e ^{x_1}
 \]
 \[
-x_4 = f(x_2, x_3) = x_2x_3
+x_4 = f_4(x_2, x_3) = x_2x_3
 \]
 \[
 x_5 = f_5(x_1, x_4) = x_1 + x_4
 \]
 \[
-x_6 = f_6(x_5) = \sqrt x_5
+x_6 = f_6(x_5) = \sqrt{x_5}
 \]
 \[
 x_7 = f_7(x_4, x_6) = x_4x_6
 \]
-Now if we numbered the nodes in the topological order, then during the backward pass, since the graph is no longer a chain, we may need to sum up the gradients among multiple paths. 
+If we number the nodes in topological order, then during the backward pass, since the graph is no longer a chain, we may need to sum the gradients along multiple paths. For example, $x_4$ feeds into both $x_5$ and $x_7$, so 
 \[
  \frac{\partial o}{\partial x_4} = \frac{\partial o}{\partial x_7} \frac{\partial x_7}{\partial x_4} + \frac{\partial o}{\partial x_5} \frac{\partial x_5}{\partial x_4} 
 \]
@@ -188,21 +186,21 @@ We can avoid repetition in computation by using dynamic programming to cache the
 \end{figure}
 
 \section{Training the Neural Networks}
-In this section, we discuss about fitting the input data into DNN. The standard approach is to use maximum likelihood estimation, by minimizing the NLL : \[
-L(\theta) = - log(p(D|\theta) = -\sum_{n = 1}^N log(p(y_n | x_n; \theta))
+In this section, we discuss fitting DNNs to data. The standard approach is maximum likelihood estimation, i.e.\ minimizing the negative log likelihood (NLL): \[
+L(\theta) = - \log p(\mathcal{D}\mid\theta) = -\sum_{n = 1}^N \log p(y_n \mid x_n; \theta)
 \]
-It is highly recommended to use some sort of regularization such as Ridge or Lasso to reduce overfitting. In principle, we can just use the back-prop algorithm to compute the gradient of this loss and pass it to an optimizer, such as $ADAM$, which is quite a popular choice, due to the ability to scale to large datasets, and to converge fairly quickly (by virtue of using diagonal pre-conditioning and momentum). However, in practice, this sometimes may not work as well. In this section, we list up few problems and their solutions. 
+It is highly recommended to add some regularization, such as an $\ell_2$ (ridge, weight decay) or $\ell_1$ (lasso) penalty, to reduce overfitting. In principle, we can just use the back-prop algorithm to compute the gradient of this loss and pass it to an optimizer, such as $ADAM$, which is quite a popular choice, due to the ability to scale to large datasets, and to converge fairly quickly (by virtue of using diagonal pre-conditioning and momentum). However, in practice this does not always work well. Below we list a few common problems and their solutions. 
 \begin{itemize}
-    \item \textbf{Tuning the learning rate}, this is an extremely important phase in training a deep neural network, as a good learning rate would help DNN converges to a solution faster, but this is quite tricky to find since a high learning rate would cause DNN to oscillate around the solution but never converge to it while a low learning rate slowing down the convergence speed.
-    \item \textbf{Vanishing and exploding gradients}, while training very deep models, the gradient tends to become very small (this is called the \textbf{vanishing gradient problem} or very large (this is called the \textbf{exploding gradient problem}), because the error signal is being passed through a series of layers which either amplify or diminish it. These types of problems are particularly bad because exploding gradient causes the model weights to change significantly, making the performance of DNN worst as we increasing the training epochs while vanishing gradient prevents model from learning the data as the signal cannot be sent to the shallow layers, which makes these parameters exhibit no change.  In more technical context, consider the gradient of the loss with respect to a node at layer l : \[
+    \item \textbf{Tuning the learning rate}, this is an extremely important phase in training a deep neural network, as a good learning rate helps the DNN converge faster, but it is tricky to find: a learning rate that is too high makes training oscillate around (or diverge from) a solution, while one that is too low slows convergence. Learning-rate schedules (warm-up followed by decay) are commonly used.
+    \item \textbf{Vanishing and exploding gradients}, while training very deep models, the gradient tends to become very small (the \textbf{vanishing gradient problem}) or very large (this is called the \textbf{exploding gradient problem}), because the error signal is being passed through a series of layers which either amplify or diminish it. These types of problems are particularly bad because exploding gradient causes the model weights to change significantly, making training unstable, while vanishing gradients prevent the model from learning because the error signal does not reach the early layers, which makes these parameters exhibit no change.  In more technical context, consider the gradient of the loss with respect to a node at layer l : \[
       \frac{\partial L}{\partial z_l} = \frac{\partial L}{\partial z_{l + 1}} \frac{\partial z_{l + 1}}{\partial{z_l}} = J_l g_{l + 1}
-    \] where $J_l = \frac{\partial z_{l +1}}{\partial z_l}$ is the Jacobian matrix, and $g_{l + 1}$ is the gradient coming from the next layer. If $J_l$ is constant across layers, it is clear that the contribution of the gradient from the final layer, $g_L$ to layer l will be $J ^ {L - 1} g_L$. Thus, the behavior of the system depends on the eigenvector of $J$. 
-    Although J is a real-valued matrix, it is not symmetric, so its eigenvalues and eigenvectors can be complex-valued, with the imaginary components corresponding to oscillatory behavior. Let $\lambda$ be the spectral radius of J, which is the maximum of the absolute values of the eigenvalues. If this is greater than 1, the gradient can explode, if it is less than 1, the gradient can vanish (Similarly, the spectral radius of W, connecting $z_l \to z_{l + 1}$, determines the stability of the dynamical system when run into forward mode.  
-    The exploding gradient problem can be solve by gradient clipping (if it is too large, then just cut it out). That is applying the formula 
+    \] where $J_l = \frac{\partial z_{l +1}}{\partial z_l}$ is the Jacobian matrix, and $g_{l + 1}$ is the gradient coming from the next layer. If $J_l$ is constant across layers, it is clear that the contribution of the gradient from the final layer, $g_L$ to layer l will be $J ^ {L - 1} g_L$. Thus, the behavior of the system depends on the eigenvalues and eigenvectors of $J$. 
+    Although J is a real-valued matrix, it is not symmetric, so its eigenvalues and eigenvectors can be complex-valued, with the imaginary components corresponding to oscillatory behavior. Let $\lambda$ be the spectral radius of J, which is the maximum of the absolute values of the eigenvalues. If this is greater than 1, the gradient can explode, if it is less than 1, the gradient can vanish. (Similarly, the spectral radius of $W$, connecting $z_l \to z_{l + 1}$, determines the stability of the dynamical system when run in forward mode.)  
+    The exploding gradient problem can be addressed by \textbf{gradient clipping}: if the gradient is too large, rescale it, 
     \[
-     g' = min(1, \frac{c}{||g||})g
+     g' = \min\Big(1, \frac{c}{\|g\|}\Big)g
     \] 
-    where c is the predetermined hyper-parameters. In this way, the norm of g' can never exceed c, but the vector is always the same direction as g. Vanishing gradient on the other hand, is more difficult to solve. There are various solutions, such as the following : 
+    where $c$ is a hyper-parameter. In this way, the norm of g' can never exceed c, but the vector is always the same direction as g. Vanishing gradient on the other hand, is more difficult to solve. There are various solutions, such as the following : 
     \begin{figure}[h!]
     \centering
     \includegraphics[width=1.1\textwidth]{Example15.png}
@@ -214,58 +212,58 @@ It is highly recommended to use some sort of regularization such as Ridge or Las
         \item Carefully choose the initial values of the parameters 
     \end{itemize}
 
- \item \textbf{Non-saturating activation functions}, the sigmoid activation function saturates at 0 for large negative inputs, and at 1 for large positive inputs. It turns out that the gradient signal in these regimes is 0 since there is particularly no change in this phase, this however prevent the parameters from learning. To see why the gradient vanishes, consider a layer which computes $z = \sigma (Wx)$ where the activation function is sigmoidal : \[
-  \varphi(a) = \sigma (a) = \frac{1}{1 + exp(-a)}
+ \item \textbf{Non-saturating activation functions}, the sigmoid activation function saturates at 0 for large negative inputs, and at 1 for large positive inputs. In these regimes the gradient is (nearly) 0, since the output barely changes, which prevents the parameters from learning. To see why the gradient vanishes, consider a layer which computes $z = \sigma (Wx)$ where the activation function is sigmoidal : \[
+  \varphi(a) = \sigma (a) = \frac{1}{1 + \exp(-a)}
  \]
- If the weights are initialized to be large (positive or negative), then it becomes very easy for $a = Wx$ to takes on large values magnitude-wise, and hence for $z$ saturates near $0$ or $1$, since the sigmoid saturates. Let us examine the gradients propagated through this layer. The derivative of the activation function (element-wise) (Sigmoid is applied element-wise in this case) is given by \[
+ If the weights are initialized to be large (positive or negative), then it becomes very easy for $a = Wx$ to take on large values in magnitude, and hence for $z$ to saturate near $0$ or $1$, since the sigmoid saturates. Let us examine the gradients propagated through this layer. The derivative of the activation function (element-wise) (Sigmoid is applied element-wise in this case) is given by \[
   \varphi'(a) = \varphi(a) (1-\varphi(a)) 
  \]
- By the chain rule, we can compute the Jacobian for this layer with respect to the inputs by multiplying the Jacobian for the sigmoid non-linearity $z = \sigma(a)$ (Recall the formulae $ J = \frac{\partial f}{\partial x} = diag(\varphi'(x))$  where $\varphi(x)$ is the activation function) with the Jacobian for the linear layer $a = Wx$, to get \[
-  \frac{\partial z}{\partial x} = diag(z(1-z)^T)W 
+ By the chain rule, we can compute the Jacobian for this layer with respect to the inputs by multiplying the Jacobian for the sigmoid non-linearity $z = \sigma(a)$ (recall $ J = \frac{\partial f}{\partial x} = \mathrm{diag}(\varphi'(x))$) with the Jacobian for the linear layer $a = Wx$, to get \[
+  \frac{\partial z}{\partial x} = \mathrm{diag}\big(z \odot (1-z)\big)W 
  \] 
  Hence, if $z$ is near $0$ or $1$, the gradients with inputs will go to 0. 
  Similarly, the Jacobian for this layer with respect to the parameters, can be computed by \[ 
-  \frac{\partial z}{\partial W} = z(1-z)^Tx^T
+  \frac{\partial z_i}{\partial W_{ij}} = z_i(1-z_i)\,x_j, \quad\text{i.e. the matrix } \big(z \odot (1-z)\big)x^T
  \]
  if $z$ is near $0$ or $1$, the gradients with respect to the parameters will go to 0. Note that 0 or 1 in this section denotes the vector of zeros or ones. \\ 
  Now for the ReLU or rectified linear unit. The activation function is defined as \[
-  ReLU(a) = max(a, 0) = a \mathbb{I}(a > 0) 
+  \mathrm{ReLU}(a) = \max(a, 0) = a \mathbb{I}(a > 0) 
  \]
  The ReLU simply turns off negative inputs, and passes positive input unchanged. The gradient is of the following form : \[
-   ReLU'(a) = \mathbb{I}(a > 0) 
+   \mathrm{ReLU}'(a) = \mathbb{I}(a > 0) 
  \]
- Now suppose we use the layer to compute $z = ReLU(Wx)$. We can show that the Jacobian for this layer with respect to the input is of the following form using the formulate of derivative formula of Jacobian matrix \[ 
-   \frac{\partial z}{\partial x} = W ^  T \mathbb{I}(z > 0)  
+ Now suppose we use the layer to compute $z = \mathrm{ReLU}(Wx)$. By the same argument, the Jacobian for this layer with respect to the input is \[ 
+   \frac{\partial z}{\partial x} = \mathrm{diag}\big(\mathbb{I}(z > 0)\big)\, W  
 \] 
 and w.r.t to the parameters has the form 
 \[
  \frac{\partial z}{\partial W} = \mathbb{I}(z > 0) x ^ T
 \]
-Hence we can see that the gradient will not vanish, as long as $z$ is positive. Unfortunately, when using ReLU, of the weights are initialized to be large and negative, then it becomes very easy for some components of $a = Wx$ to take on large negative values, and hence z can go to 0. This will cause the gradient for the weights go to 0, then we cannot escape the saturating situation. \\ 
+Hence we can see that the gradient will not vanish, as long as $z$ is positive. Unfortunately, when using ReLU, if the weights are initialized to be large and negative, then it becomes very easy for some components of $a = Wx$ to take on large negative values, and hence for $z$ to be 0. The gradient for the corresponding weights is then 0, and the unit cannot escape this regime (a \emph{dead ReLU}). \\ 
 The solution to this problem is the non-saturating variants of ReLU, an example of this is \textbf{Leaky ReLU}. This is defined as \[
- LeakyReLU(a; \alpha) = max(\alpha a, a) 
+ \mathrm{LeakyReLU}(a; \alpha) = \max(\alpha a, a) 
 \]
 where $\alpha \in (0,1)$. The slope of this function is 1 for positive inputs and $\alpha$ for negative inputs, thus ensuring that there is some signal passed back to earlier layers, even when the input is negative. If we allow the parameter $\alpha$ to be learned, rather than fixed, then the leaky ReLU is now called parametric ReLU.  Another popular choice is ELU, defined by \[
- ELU(a; \alpha) = \alpha(e ^a -1) \text{ if } a \le 0 
+ \mathrm{ELU}(a; \alpha) = \alpha(e ^a -1) \text{ if } a \le 0 
 \]
 \[
- ELU(a; \alpha) = a \text { if } a >0
+ \mathrm{ELU}(a; \alpha) = a \text { if } a >0
 \]
-This had an advantage over leaky ReLU of being a smooth function. Another variants of ReLU is called \textbf{SeLU} (self-normalizing ELU). This has the form \[
- SELU (a; \alpha, \lambda) = \lambda ELU(a; \alpha)
+This has the advantage over leaky ReLU of being a smooth function (for $\alpha = 1$). Another variant is \textbf{SELU} (scaled ELU, used in self-normalizing networks). This has the form \[
+ \mathrm{SELU} (a; \alpha, \lambda) = \lambda\, \mathrm{ELU}(a; \alpha)
 \]
- Surprisingly, it can be proved that by setting $\alpha$ and $\lambda$ appropriately, this activation function is guaranteed to ensure that the output of each layer is standardized (following standard normal distribution shape), even without the use of techniques such as batch-normalization. This can helps with model fitting.  
+ Surprisingly, it can be proved that by setting $\alpha$ and $\lambda$ appropriately ($\alpha \approx 1.6733$, $\lambda \approx 1.0507$), the activations of each layer converge to zero mean and unit variance (under assumptions on the weight initialization and inputs), even without techniques such as batch normalization. This can help with model fitting.  
  
- As an alternative to manually discovering good activation functions, we can use black-box optimization methods to search over the space of functional forms. A function called \textbf{swish} has been discovered while a group of authors trying to optimize model performance of image classification tasks. It is defined by \[
-   swish(\alpha; \beta) = a\sigma(\beta a)
+ As an alternative to manually discovering good activation functions, we can use black-box optimization methods to search over the space of functional forms. Ramachandran et al.\ (2017) discovered the \textbf{swish} function this way, optimizing image-classification performance. It is defined by \[
+   \mathrm{swish}(a; \beta) = a\sigma(\beta a)
  \]
- Another\ popular activation function is \textbf{GeLU} which stands for "Gaussian Error Linear Unit". This is defined as follows : \[ 
-  GeLU(a) = a\phi(a) 
+ Another popular activation function is \textbf{GELU}, the Gaussian Error Linear Unit, defined as \[ 
+  \mathrm{GELU}(a) = a\Phi(a) 
  \]
- where $\phi(a)$ is the cdf of standard normal distribution. Unlike most of activation functions, this activation function is neither convex or monotonic. We can think of GeLU as the soft version of ReLU as it replaces the indicator function $\mathbb{I}(a > 0)$ with the Gaussian cdf $\phi(a)$. Alternatively, GeLU can be motivated as an adaptive\ version of drop-out method (randomly turning off some learnable parameters during the training phase), where we multiply the input by a binary scalar mask, $m \approx Bernoulli(\phi(a))$, where the probability of being dropped is given by $1 - \phi(a)$. Thus, the expected output is \[
- \mathbb{E}[a] = a \phi(a)  
+ where $\Phi(a)$ is the cdf of the standard normal distribution. Unlike most activation functions, it is neither convex nor monotonic. We can think of GeLU as the soft version of ReLU as it replaces the indicator function $\mathbb{I}(a > 0)$ with the Gaussian cdf $\Phi(a)$. Alternatively, GELU can be motivated as an adaptive version of dropout (which randomly zeroes units during training), where we multiply the input by a binary mask $m \sim \mathrm{Bernoulli}(\Phi(a))$, so the probability of being dropped is $1 - \Phi(a)$. The expected output is then \[
+ \mathbb{E}[a\, m] = a \Phi(a)  
  \]
- We can approximate GeLU using swish with a particular parameter setting, namely $GeLU(a) \approx a\varphi(1.702a)$
+ We can approximate GELU using swish with a particular parameter setting, namely $\mathrm{GELU}(a) \approx a\,\sigma(1.702a)$.
 
 \item \textbf{Residual Connections} are one solution to the vanishing gradient problem in deep neural networks (commonly referred to as \textbf{ResNets}). 
 In a standard feed-forward network composed purely of nested nonlinear transformations, e.g.\ \(f(g(x))\), the gradient of the loss function \(L\) with respect to the input \(x\) is given by
@@ -325,7 +323,7 @@ This shows that the gradient at layer \(l\) contains a direct contribution from 
 Since the objective function used to train deep neural networks is generally non-convex, the initialization of model parameters plays a crucial role in determining both the quality of the final solution and the ease of optimization. In particular, parameter initialization strongly affects how well information and gradients can propagate forward and backward through the network. In this section, we discuss several commonly used heuristic and data-driven initialization methods.
 
 \paragraph{Heuristic Initialization Schemes}
-It has been shown that sampling parameters independently from a standard normal distribution with a fixed variance can lead to exploding or vanishing activations and gradients. To illustrate this, consider a linear unit without an activation function:
+It has been shown that sampling parameters independently from a normal distribution with a fixed variance (that does not depend on the layer width) can lead to exploding or vanishing activations and gradients. To illustrate this, consider a linear unit without an activation function:
 \[
 o_i = \sum_{j=1}^{n_{\text{in}}} w_{ij} x_j,
 \]
@@ -381,8 +379,8 @@ This initialization scheme is known as \textbf{Xavier} or \textbf{Glorot initial
 \paragraph{Variants}
 Several widely used special cases arise from this general principle:
 \begin{itemize}
-    \item \textbf{LeCun initialization}: \(\sigma^2 = \frac{1}{n_{\text{in}}}\), suitable when \(n_{\text{in}} = n_{\text{out}}\), and commonly used with SELU activations.
-    \item \textbf{He initialization}: \(\sigma^2 = \frac{2}{n_{\text{in}}}\), designed for ReLU and its variants.
+    \item \textbf{LeCun initialization}: \(\sigma^2 = \frac{1}{n_{\text{in}}}\), i.e.\ the forward-pass condition alone (it coincides with Glorot when \(n_{\text{in}} = n_{\text{out}}\)); commonly used with SELU activations.
+    \item \textbf{He initialization}: \(\sigma^2 = \frac{2}{n_{\text{in}}}\), designed for ReLU and its variants (the factor 2 compensates for ReLU zeroing half of its inputs on average).
 \end{itemize}
 
 Although the above derivation assumes linear units, these initialization schemes have been found to work well empirically for nonlinear activation functions. In practice:
@@ -401,25 +399,26 @@ LSUV proceeds as follows:
 \begin{enumerate}
     \item Initialize the weights of each layer using an orthonormal matrix. This can be achieved by sampling \(W \sim \mathcal{N}(0, I)\), reshaping it into a matrix, and computing an orthonormal basis using QR or SVD decomposition.
     \item For each layer \(l\), compute the variance \(v_l\) of the activations over a mini-batch.
-    \item Rescale the weights as \(W_l \leftarrow W_l / \sqrt{v_l}\) to enforce unit variance.
+    \item Rescale the weights as \(W_l \leftarrow W_l / \sqrt{v_l}\) to enforce unit variance, repeating until the variance is close to 1, then move on to the next layer.
 \end{enumerate}
 
 This method can be viewed as orthonormal initialization combined with batch normalization applied only to the first mini-batch. It is computationally cheaper than batch normalization and can achieve comparable performance in practice.
 
 
 \item \textbf{Regularization}
-In the previous section, we discuss about the computational issue of deep neural network. In this part, we are going to discuss about statistical problems, the main focus is to reduce overfitting. This is crucial, since large neural networks are extremely prone to overfitting since there are large number of learnable parameters and limited training resources in practice. 
+The previous items dealt with computational issues in training deep networks. This one deals with a statistical problem: reducing overfitting. This is crucial, since large neural networks have many parameters and are prone to overfitting the limited training data available in practice. 
 \begin{itemize}
     \item \textbf{Early Stopping} is the simplest way to prevent overfitting, which refers to the heuristic of stopping the training procedure when the error on the validation set starts to increase. This method works because we are restricting the ability of the optimization algorithm to transfer unique and non-representative features of the training instances to the parameters. 
-    \item \textbf{Weight Decay} is a common approach to reduce overfitting is to impose a prior on the parameters, and then use MAP estimation. It is standard to use Gaussian Prior for the weights $N(w | 0, \alpha ^ 2 I)$ and biases $N(b | 0, \beta ^ 2 I)$. This is equivalent to $l_2$ regularization of the objective. In the neural network literature, this approach is referred to as \textbf{weight decay}, since it encourages solutions with small weights, leading to simpler models through the shrinkage of parameter magnitudes, analogous to ridge regression.
+    \item \textbf{Weight Decay}: a common approach to reducing overfitting is to impose a prior on the parameters, and then use MAP estimation. It is standard to use Gaussian Prior for the weights $N(w | 0, \alpha ^ 2 I)$ and biases $N(b | 0, \beta ^ 2 I)$. This is equivalent to $l_2$ regularization of the objective. In the neural network literature, this approach is referred to as \textbf{weight decay}, since it encourages solutions with small weights, leading to simpler models through the shrinkage of parameter magnitudes, analogous to ridge regression.
 
     
-    \item \textbf{Sparse Deep Neural Network}, the rational for this method is that since there are usually many weights in a neural network, it is often helpful to encourage sparsity. This can allows us to perform model compression, which can save memory and time. To do this, we can use $l_1$ regularization or some other methods. 
+    \item \textbf{Sparse Deep Neural Networks}: since there are usually many weights in a neural network, it is often helpful to encourage sparsity. This allows us to perform model compression, which can save memory and time. To do this, we can use $l_1$ regularization or some other methods. 
     \item \textbf{Dropout} 
     \item \textbf{Bayesian Neural Network} 
     \item \textbf{Regularization effects of (stochastic) gradient descent} 
     \item \textbf{Over-parametrized models}
 \end{itemize}
+\planned{Dropout, Bayesian neural networks, the implicit regularization of (stochastic) gradient descent, and over-parameterized models.}
 
 
 

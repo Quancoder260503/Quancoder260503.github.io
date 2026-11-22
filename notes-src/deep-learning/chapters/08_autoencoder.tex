@@ -1,25 +1,27 @@
 \chapter{Autoencoder}
 \section{Autoencoder}
+\planned{Deterministic autoencoders: undercomplete, denoising and sparse.}
 
 \section{Variational Autoencoder}
+This section follows Kingma and Welling, \emph{An Introduction to Variational Autoencoders} (2019).
 \subsection{Latent Variables}
-We can fully-observed directed models into directed model with latent (hidden) variables. Latent variables are variables that are part of the model, but we cannot observed, hence called hidden variables, and are therefore not part of the dataset. We typically use $z$ to denote such variables. In case of unconditional modeling of observed variable $x$,  the directed graphical model would then represent a joint distribution $p_\theta(x, z)$ over both the observed variables $x$ and the latent variables $z$. The marginal distribution over the observed variables $p_\theta(x)$, is given by \[ 
+We can extend fully-observed directed models into directed models with latent (hidden) variables. Latent variables are variables that are part of the model but that we do not observe, and are therefore not part of the dataset. We typically use $z$ to denote such variables. In the case of unconditional modeling of an observed variable $x$,  the directed graphical model would then represent a joint distribution $p_\theta(x, z)$ over both the observed variables $x$ and the latent variables $z$. The marginal distribution over the observed variables $p_\theta(x)$, is given by \[ 
 p_\theta(x) = \int  p_\theta(x, z) dz 
 \]
 This is called the (single data point) marginal likelihood or the model evidence, when taken as a function of $\theta$. 
 
-Such an implicit distribution over $x$ can be quite flexible. If $z$ is discrete and $p_\theta(x | z)$ is Gaussian distribution, then $p_\theta(x)$ is a mixture of Gaussian distributions. For continuous $z$, $p_\theta(x)$, can be seen as an infinite mixture, which are potentially more powerful than discrete-mixtures. Such marginal distributions are also called compound probability distributions.  
+Such an implicit distribution over $x$ can be quite flexible. If $z$ is discrete and $p_\theta(x | z)$ is a Gaussian distribution, then $p_\theta(x)$ is a mixture of Gaussians. For continuous $z$, $p_\theta(x)$ can be seen as an infinite mixture, which is potentially more powerful than a discrete mixture. Such marginal distributions are also called compound probability distributions.  
 
 \subsection{Deep Latent Variable Models} 
-We use the term deep latent variable model $(DLVM)$ to denote a latent variable model $p_\theta(x, z)$ whose distributions are parametrized by a neural networks. Such model can be conditioned on some context, like $p_\theta(x, z | y)$. One important advantages of $DLVMs$, is that even when each factor (prior or conditional distributions) in the the directed model is relatively simple (such as conditional Gaussian), the marginal distribution $p_\theta(x)$ can be very complex, i.e. contain almost arbitrary dependencies. This expressivity makes deep-latent variables attractive for approximating complicated  underlying distribution $p^{*}(x)$. 
+We use the term deep latent variable model $(DLVM)$ to denote a latent variable model $p_\theta(x, z)$ whose distributions are parametrized by neural networks. Such a model can be conditioned on some context, like $p_\theta(x, z | y)$. One important advantage of DLVMs is that even when each factor (prior or conditional distribution) in the directed model is relatively simple (such as conditional Gaussian), the marginal distribution $p_\theta(x)$ can be very complex, i.e. contain almost arbitrary dependencies. This expressivity makes deep latent variable models attractive for approximating a complicated underlying distribution $p^{*}(x)$. 
 
-Perhaps the most simple way, $DLVM$ is one that is specified as a factorization with the following structure : \[ 
+Perhaps the simplest, and most common, DLVM is one that is specified as a factorization with the following structure: \[ 
 p_\theta(x, z) = p_\theta(z) p_\theta(x | z  )
 \]
 
 where $p_\theta(z)$ and/or $p_\theta(x | z)$ are specified. The distribution $p(z)$ is often called the prior distribution over $z$, since it's not conditioned on any other random variables. 
 
-Example Deep Latent Variable Model for multivariate Bernoulli data, for binary data $x$, is  with a spherical Gaussian latent space, and a factorized Bernoulli observation model : \[ 
+\textbf{Example} (a DLVM for multivariate binary data). For binary data $x$, take a spherical Gaussian latent space and a factorized Bernoulli observation model: \[ 
   p(z) = \mathcal{N}(z | 0, I) 
 \]
 \[
@@ -28,57 +30,57 @@ Example Deep Latent Variable Model for multivariate Bernoulli data, for binary d
 \[ 
  log (p(x | z)) = \sum_{j = 1} ^ D log(p(x_j |z)) = \sum_{j = 1} ^ D log (Bern(x_j; p_j)) \]
 \[
- = \sum_{j = 1} ^ D log( p_j   ^ {x_j} ( 1- p_j) ^{1 - x_j}) = \sum_{i = 1} ^ D x_j  log(p_j) + (1 - x_i) log(1 - x_j) 
+ = \sum_{j = 1} ^ D \log( p_j   ^ {x_j} ( 1- p_j) ^{1 - x_j}) = \sum_{j = 1} ^ D x_j  \log p_j + (1 - x_j) \log(1 - p_j) 
 \]
 
-where $\forall p_j \in P : 0 \le p_j \le1$ (e.g. can implement a neural network that has a sigmoid as an activation for the final layer of $DecoderNeuralNet_\theta(.)$) where $D$ is the dimensionality of $x$ and $Bern$ is the probability mass function of the Bernoulli distribution. So the target here, is to model the probability parameter for Bernoulli random variables so that the decoder is optimized (the conditional distribution of $x$ conditioned on $z$ is the most confidence). 
+where $0 \le p_j \le1$ for every entry $p_j$ of $p$ (e.g.\ implemented with a sigmoid activation on the final layer of $\mathrm{DecoderNeuralNet}_\theta(\cdot)$), $D$ is the dimensionality of $x$ and $\mathrm{Bern}$ is the probability mass function of the Bernoulli distribution. So the decoder outputs the parameters of the Bernoulli distribution of each pixel, and training makes the data likely under them. 
 
 \section{Intractability}
-Intractability in the context of machine learning means that the formula has a well defined mathematical form, but we cannot reduce it to close formed and get an analytic solution . 
+Intractability in this context means that a quantity has a well-defined mathematical form, but we cannot compute it in closed form or efficiently. 
 
-The main difficulty of maximum likelihood learning in $DVLMs$ is that the marginal probability of data under the model is typically intractable. This is due to the integral in this equation $p_\theta(x) = \int p_\theta(x, z)dz$, not having an analytic solution or efficient estimator, since $z$ is continuous on this case. Due to this intractability , we cannot differentiate it w.r.t. its parameters and optimize it, as we can with fully observed models. 
+The main difficulty of maximum likelihood learning in DLVMs is that the marginal probability of data under the model is typically intractable. This is due to the integral in this equation $p_\theta(x) = \int p_\theta(x, z)dz$, not having an analytic solution or efficient estimator, when $z$ is continuous and the decoder is a neural network. Due to this intractability, we cannot differentiate it w.r.t.\ its parameters and optimize it, as we can with fully observed models. 
 
-The intractability of $p_\theta(x)$ is related to the intractability of the posterior distribution $p_\theta(z | x)$. Note that the joint distribution $p_\theta(x,z)$ is efficient to compute (assumed it to be Gaussian), and that the densities are related via Bayes rule : \[ 
+The intractability of $p_\theta(x)$ is related to the intractability of the posterior distribution $p_\theta(z | x)$. Note that the joint distribution $p_\theta(x,z)$ is efficient to compute (each factor is simple, e.g.\ Gaussian), and that the densities are related via Bayes rule : \[ 
  p_\theta(z | x) = \frac{p_\theta(x, z)}{p_{\theta}(x)}
 \]
 Since $p_\theta(x,z)$ is tractable, then it must be $p_\theta(x)$ that makes $p_\theta(z | x)$ intractable. 
 
-Approximate inference techniques allows us to approximate the posterior $p_\theta(z | x) $ and the marginal likelihood $p_\theta(x)$ in DLVMs. Traditional inference methods are relatively expensive. Such methods, often require  per-data point optimization loop, or yield bad posterior approximations. We would like to avoid such expensive procedures. 
+Approximate inference techniques allow us to approximate the posterior $p_\theta(z | x) $ and the marginal likelihood $p_\theta(x)$ in DLVMs. Traditional inference methods are relatively expensive. Such methods often require a per-data point optimization loop, or yield bad posterior approximations. We would like to avoid such expensive procedures. 
 
-Likewise, the posterior over the parameters of (directed models parametrized with) neural networks, $p(\theta, D)$ is generally intractable to compute exactly, and requires approximate inference techniques. 
+Likewise, the posterior over the parameters of (directed models parametrized with) neural networks, $p(\theta \mid \mathcal{D})$, is generally intractable to compute exactly, and requires approximate inference techniques. 
 
 \section{Encoder or Approximate Posterior}
 
-The framework of variational autoencoders (VAEs) provides  a computationally efficient ways for optimizing DLVMs jointly with a corresponding inference model using SGD. 
+The framework of variational autoencoders (VAEs) (Kingma and Welling, 2014; Rezende et al., 2014) provides a computationally efficient way of optimizing DLVMs jointly with a corresponding inference model using SGD. 
 
-In general, a \textbf{VAE} learns the stochastic mappings between between an observed $x$-space, whose empirical distribution $q_{\mathcal{D}}(x)$ is typically complicated, and a latent $z$-space, whose distribution can be relatively simple (such as spherical, or sometimes Gaussian). The generative model learns a joint distribution $p_\theta(x, z)$, that is often factorized as $p_\theta(x, z) = p_\theta(x | z) p_\theta(z)$, with a prior over the latent space $p_\theta(z)$, and the stochastic decoder $p_\theta(x | z)$. The stochastic encoder $q_\phi(z | x)$, also called the inference model, approximates the true but intractable posterior $p_\theta(z | x)$ of the generative model. 
+In general, a \textbf{VAE} learns stochastic mappings between an observed $x$-space, whose empirical distribution $q_{\mathcal{D}}(x)$ is typically complicated, and a latent $z$-space, whose distribution can be relatively simple (e.g.\ a spherical Gaussian). The generative model learns a joint distribution $p_\theta(x, z)$, that is often factorized as $p_\theta(x, z) = p_\theta(x | z) p_\theta(z)$, with a prior over the latent space $p_\theta(z)$ and a stochastic decoder $p_\theta(x | z)$. The stochastic encoder $q_\phi(z | x)$, also called the inference model, approximates the true but intractable posterior $p_\theta(z | x)$ of the generative model. 
 
 \begin{figure}[h!]
       \centering       \includegraphics[width=1.25\textwidth]{Example64.png}  
 \end{figure}
 
 
-To turn the $DLVM$ intractable posterior inference and learning problems into tractable problems, we introduce a parametric inference model $q_\phi(z |x)$, this is also called an encoder or recognition model that encodes the input from input space to the latent space with $\phi$, we indicate the parameters of this inference model, also called the variational parameters. We optimize the variational parameters $\phi$ such that :  \[
+To turn the $DLVM$ intractable posterior inference and learning problems into tractable problems, we introduce a parametric inference model $q_\phi(z |x)$, also called an encoder or recognition model, which maps the input space to (distributions over) the latent space. With $\phi$ we indicate the parameters of this inference model, also called the variational parameters. We optimize the variational parameters $\phi$ such that :  \[
   q_\phi(z | x) \approx p_\theta(z | x)
 \]
-This approximation to the posterior helps us optimize the  marginal likelihood. Like a DLVM, the inference model can be any directed graphical model : \[ 
- q_\phi(z | x)  = q_\phi(z_1, z_2, ..., z_M | x)  = \prod_{i = 1} ^ Mq_\theta(z_i | Par(z_i), x) 
+As we will see, this approximation to the posterior helps us optimize the marginal likelihood. Like a DLVM, the inference model can be any directed graphical model : \[ 
+ q_\phi(z | x)  = q_\phi(z_1, z_2, ..., z_M | x)  = \prod_{j = 1} ^ M q_\phi(z_j \mid \mathrm{Pa}(z_j), x) 
 \]
-where $Par(z_j)$ is the set of parent variables of variable $z_j$ in the directed graph. And also similar to a DLVM, the distribution $q_\phi(z | x)$ can be parametrized by a Neural Network. In this case,the variational parameters $\phi$ include the weights and biases of the neural network. For example, \[
-(\mu, log(\sigma)) = EncoderNeuralNet_\phi(x)
+where $\mathrm{Pa}(z_j)$ is the set of parent variables of variable $z_j$ in the directed graph. And also similar to a DLVM, the distribution $q_\phi(z | x)$ can be parametrized by a Neural Network. In this case, the variational parameters $\phi$ include the weights and biases of the neural network. For example, \[
+(\mu, \log\sigma) = \mathrm{EncoderNeuralNet}_\phi(x)
 \]
 \[ 
- q_\theta(z | x) = \mathcal{N}(z | \mu, \sigma I) 
+ q_\phi(z | x) = \mathcal{N}(z \mid \mu, \mathrm{diag}(\sigma^2)) 
 \]
-In another way of saying that the encoder neural network learns the parameters for the (potentially Gaussian) distributions of $q_\theta(z |x)$. 
+In other words, the encoder neural network outputs the parameters of the (here Gaussian) distribution $q_\phi(z |x)$. 
 
-Typically, we use a single encoder neural network to perform posterior performance over all of the data points in our dataset. This can be contrasted to more traditional variational inference methods where the variational parameters are not shared across data points, but instead separately and iteratively optimized per data point,. The strategy used in $VAEs$ of sharing variational parameters across the data points is also called \textbf{amortized variational inference}. With \textbf{Amortized Inference}, we can avoid a per-data point optimization loop, and leverage the efficiency of the SGD. 
+Typically, we use a single encoder neural network to perform posterior inference for all of the data points in our dataset. This can be contrasted to more traditional variational inference methods where the variational parameters are not shared across data points, but instead separately and iteratively optimized per data point. The strategy used in $VAEs$ of sharing variational parameters across the data points is also called \textbf{amortized variational inference}. With \textbf{Amortized Inference}, we can avoid a per-data point optimization loop, and leverage the efficiency of SGD. 
 
 \section{Evidence Lower Bound}
-The optimization objective of the variational autoencoder, like in other variational methods, is the evidence lower bound, abbreviated as \textbf{ELBO}. An alternative term for this objective is \textbf{variational lower bound}. Typically, the ELBO is derived through Jensen's inequality. Here we would include two ways of derivation.
+The optimization objective of the variational autoencoder, like in other variational methods, is the evidence lower bound, abbreviated as \textbf{ELBO}. An alternative term for this objective is \textbf{variational lower bound}. Typically, the ELBO is derived through Jensen's inequality. Here we give a derivation that does not need it.
 
-The first ways of derivation is without Jensen inequality, but it brings greater insight about its tightness. Fixed the choice of inference model $q_\phi(z | x)$, including the choice of parameters $\phi$, we have : \[ 
- log(p_\theta(x)) = \log p_\theta(x) \int q_\theta(z | x) dz = \mathbb{E}_{q_\phi(z | x)}[\log p_\theta(x)]
+This derivation gives greater insight into the tightness of the bound. For any choice of inference model $q_\phi(z | x)$, including the choice of parameters $\phi$, we have: \[ 
+ \log p_\theta(x) = \log p_\theta(x) \int q_\phi(z | x) dz = \mathbb{E}_{q_\phi(z | x)}[\log p_\theta(x)]
 \]
 \[
  = \mathbb{E}_{q_\phi(z | x)}[\log\frac{p_\theta(x,z)}{p_\theta(z | x)}] = \mathbb{E}_{q_\phi(z | x)}[\log\frac{p_\theta(x, z)}{q_\phi(z | x)} \frac{q_\phi(z | x)}{p_\theta(z | x)}] 
@@ -86,7 +88,7 @@ The first ways of derivation is without Jensen inequality, but it brings greater
 \[
  = \mathbb{E}_{q_\phi(z | x)}[\log\frac{p_\theta(x, z)}{q_\phi(z | x)}] + \mathbb{E}_{q_\phi(z | x)}[\log\frac{q_\phi(z | x)}{p_\theta(z | x)}]
 \]
-The second term of the formulae is the Kullback-Leiber (KL) divergence between $q_\phi(z | x)$ and $p_\theta(z | x)$, which measures the dis-similarity between two distributions, a famous property of KL-divergence is its non-negativeness, \[
+The second term is the Kullback--Leibler (KL) divergence between $q_\phi(z | x)$ and $p_\theta(z | x)$, which measures the dissimilarity between two distributions. A key property of the KL divergence is that it is non-negative: \[
  \mathbb{D}_{KL}(q_\phi(z | x) || p_\theta(z | x)) \ge 0
 \]
 Equality occurs iff $p_\theta(z |x) = q_\phi(z | x)$. 
@@ -94,25 +96,25 @@ Equality occurs iff $p_\theta(z |x) = q_\phi(z | x)$.
 The first term is called the variational lower bound, also called evidence lower bound $(ELBO)$ : \[
 \mathcal{L}_{\phi, \theta}(x) = \mathbb{E}_{q_\phi(z|x)}[\log \frac{p_\theta(x,z)}{q_\phi(z | x)}]
 \]
-Due to the non-negativeness of the Kullback-Leiber terms, then  $ELBO$ is the lower bound of the $log-likelihood$ of the data \[ 
+Since the KL term is non-negative, the ELBO is a lower bound on the log-likelihood of the data: \[ 
  \log p_\theta(x) \ge \mathcal{L}_{\phi, \theta}(x)
 \]
-So, interestingly, the KL divergences terms determine two distances : 
+So, interestingly, the KL divergence term determines two "distances": 
 \begin{itemize}
     \item By definition, the KL divergence of the approximate posterior from the true posterior (the distance or dis-similarity in these two distributions) 
-    \item The gap between ELBO terms $\mathcal{L}_{\phi, \theta}(x)$ and the marginal data likelihood $\log p_\theta(x)$, this is also called the tightness of the bound. The better the $q_\phi(z | x)$ approximates $p_\theta(z |x)$, the smaller the $KL$-divergence term, and the larger the lower bound evidence
+    \item The gap between ELBO terms $\mathcal{L}_{\phi, \theta}(x)$ and the marginal data likelihood $\log p_\theta(x)$, this is also called the tightness of the bound. The better $q_\phi(z | x)$ approximates $p_\theta(z |x)$, the smaller the KL divergence, and the tighter the bound.
 \end{itemize}
 
-By looking at the \textbf{ELBO}, it can be understood the maximization of this term with respect to parameters $\phi$ and $\theta$, will concurrently optimize two things that we consider :
+Since $\mathcal{L}_{\phi,\theta}(x) = \log p_\theta(x) - D_{KL}(q_\phi(z|x) \| p_\theta(z|x))$, maximizing the ELBO with respect to $\phi$ and $\theta$ concurrently optimizes two things:
 \begin{itemize}
-    \item It will approximately maximize the marginal likelihood $p_\theta(x)$. This means that our generative model will become better, generate with more confidence. 
+    \item It will approximately maximize the marginal likelihood $p_\theta(x)$. This means that our generative model will become better. 
     \item It will minimize the KL divergence term of the approximation $q_\phi(z | x)$ from the true posterior $p_\theta(z |x ) $, so $q_\phi(z|x)$ becomes better.
 \end{itemize}
 
 \section{Stochastic Gradient Based Optimization of the ELBO}
-An important property of the \textbf{ELBO}, is that it allows joint optimization  w.r.t all parameters $\phi$ and $\theta$ using Stochastic Gradient Descent (SGD). We can start out with random initial values of $\theta$ and $\phi$ and stochastically optimizes their value until convergences.
+An important property of the \textbf{ELBO}, is that it allows joint optimization  w.r.t all parameters $\phi$ and $\theta$ using Stochastic Gradient Descent (SGD). We can start out with random initial values of $\theta$ and $\phi$ and stochastically optimize their values until convergence.
 
-The individual data point $ELBO$, and its gradient $\nabla_{\theta, \phi} \mathcal{L}_{\theta, \phi}(x)$ is in general intractable. However, good unbiased estimator $\hat{\nabla}_{\theta, \phi}\mathcal{L}(\theta, \phi)$  exists and we can still perform mini-batch SGD. 
+The individual data point $ELBO$, and its gradient $\nabla_{\theta, \phi} \mathcal{L}_{\theta, \phi}(x)$ is in general intractable. However, good unbiased estimators $\hat{\nabla}_{\theta, \phi}\mathcal{L}_{\theta, \phi}(x)$ exist, so we can still perform mini-batch SGD. 
 
 Unbiased gradients of the $ELBO$ w.r.t the generative model parameters $\theta$ are simple to obtain : \[
 \nabla_\theta \mathbb{E}_{q_\phi(z |x)}[\log p_\theta(x, z) - \log q_\phi(z | x)]
@@ -120,23 +122,23 @@ Unbiased gradients of the $ELBO$ w.r.t the generative model parameters $\theta$ 
 \[
 = \mathbb{E}_{q_\phi(z | x)}[\nabla_{\theta} \log p_\theta(x, z)] 
 \]
-We sample $z$ from the approximate encoding distribution $q_\phi(z | x)$ and use Monte Carlo estimation to get the final form \[ 
- \nabla_\theta \log p_\theta(x , z)
+Sampling a single $z \sim q_\phi(z | x)$ gives the Monte Carlo estimate \[ 
+ \nabla_\theta \log p_\theta(x , z).
 \]
 Unbiased gradients w.r.t the variational parameters $\phi$ are more difficult to obtain, since the $ELBO$ expectation is taken w.r.t to the distribution $q_\phi(z | x)$, which is a function of $\phi$. 
 
-In the case of continuous latent variable, we can use a re-parameterization trick for computing unbiased estimates of $\nabla_{\theta, \phi} \mathcal{L}_{\theta, \phi}(x)$. 
+In the case of continuous latent variables, we can use the reparameterization trick for computing unbiased estimates of $\nabla_{\theta, \phi} \mathcal{L}_{\theta, \phi}(x)$. 
 
 \section{Reparameterization Trick} 
 For continuous latent variables and a differentiable encoder and generative model, the \textbf{ELBO} can be straightforwardly differentiated w.r.t 
-to both $\phi$ and $\theta$ through a change of variables, also called \textbf{parametrization}.
+to both $\phi$ and $\theta$ through a change of variables, also called \textbf{reparameterization}.
 
 \subsection{Change of variables} 
-First, we express the random variable $z \sim q_\phi(z | x)$ as some differentiable (and invertible) transformation  of another random variable $\epsilon$, given $z$ and $\phi$ : 
+First, we express the random variable $z \sim q_\phi(z | x)$ as some differentiable (and invertible) transformation of another random variable $\epsilon$, given $x$ and $\phi$: 
 \[ 
  z = g(\epsilon, \phi, x)
 \]
-where the distribution of random variable $\epsilon$ is  independent of $x$ or $\phi$. 
+where the distribution of the random variable $\epsilon$ is independent of $x$ and $\phi$. 
 \subsection{Gradient of expectation under change of variable}
 Given such a change of variable, expectations can be rewritten in terms of $\epsilon$, 
 \[ 
@@ -154,7 +156,7 @@ Under reparameterization, we can replace the expectation w.r.t. $q_\phi(z |x)$ w
 \]
 where $z = g(\epsilon, \phi, x)$ in the last step. 
 
-AS a result we can form a simple Monte Carlo Estimation $\hat{\mathcal{L}}_{\phi, \theta}(x)$ of the individual data point ELBO where we can use a single sample noise from $\epsilon$ from $p(\epsilon)$ : \[
+As a result we can form a simple Monte Carlo estimator $\hat{\mathcal{L}}_{\phi, \theta}(x)$ of the individual data point ELBO where we can use a single sample noise from $\epsilon$ from $p(\epsilon)$ : \[
   \epsilon \sim p(\epsilon) 
 \]
 \[
@@ -184,32 +186,32 @@ Hence, we can now come up with a fully differentiable algorithm.
 \end{algorithm}
 
 \subsection{Unbiasedness}
-This gradient is an unbiased estimator of the exact-single data point \textbf{ELBO} gradient, when average over the noise $\epsilon \sim p(\epsilon)$, this gradients equals the single data point $ELBO$ gradient : \[
+This gradient is an unbiased estimator of the exact single-data-point ELBO gradient: averaged over the noise $\epsilon \sim p(\epsilon)$, it equals the single-data-point ELBO gradient: \[
  \mathbb{E}_{p(\epsilon)}[\nabla_{\theta, \phi}\hat{\mathcal{L}}_{\phi, \theta}(x, \epsilon)] = \mathbb{E}_{p(\epsilon)}[\nabla_{\phi, \theta}(\log p_\theta(x,z) -\log q_\phi(z |x))]
 \]
 \[
 = \nabla_{\phi, \theta}\mathbb{E}_{p(\epsilon)}[\log p_\theta(x, z) - \log q_\phi(z|x)] = \nabla_{\phi, \theta} \mathcal{L}_{\phi, \theta}(x)
 \]
 \subsection{Computation of $\log q_\phi(z | x)$ }
-Computation of the (esimator of) the ELBO requires computation of the density $\log q_\phi(z |x)$ given a value of $x$, and given a value of $z$, or equivalently, a value of $\epsilon$. This log density is a simple computation, as long as we choose the right transformation $g(.)$.
+Computation of (the estimator of) the ELBO requires computation of the density $\log q_\phi(z |x)$ given a value of $x$, and given a value of $z$, or equivalently, a value of $\epsilon$. This log density is a simple computation, as long as we choose the right transformation $g(.)$.
 
 Note that we typically know the density $p(\epsilon)$, since this is the density of the chosen noise distribution. As long as $g(.)$ is an invertible function, the densities of $\epsilon$ and $z$ are related as : \[ 
  \log q_\phi(z |x) = \log p(\epsilon) - \log |\det(\frac{\partial z}{\partial \epsilon})|
 \]
-where $\frac{\partial z}{\partial \epsilon}$ is the Jacobian matrix, note that $z = g(\epsilon, \phi, x)$ in this case. There are some ways to build a transformation $g(.)$ for which the term $\frac{\partial z}{\partial w}$
+where $\frac{\partial z}{\partial \epsilon}$ is the Jacobian matrix of $z = g(\epsilon, \phi, x)$. We next look at transformations $g(\cdot)$ for which $\log |\det(\frac{\partial z}{\partial \epsilon})|$ is simple to compute.
 
 \subsection{Factorized Gaussian Posteriors}
 A common choice is a simple factorized Gaussian Encoder $q_\phi(z | x) = \mathcal{N}(z | \mu, diag(\sigma ^2))$ where \[ 
- \mu, \log \sigma ^ 2 = EncoderNeuraNet_\phi(x)
+ (\mu, \log \sigma ^ 2) = \mathrm{EncoderNeuralNet}_\phi(x)
 \]
 \[ 
  q_\phi(z |x) = \prod_{i} q_\phi(z_i | x) = \prod_{i = 1} \mathcal{N}(z_i | \mu_i, \sigma^2_i)
 \]
 where $\mathcal{N}(z | \mu, \sigma^2)$ is the PDF of the univariate Gaussian distribution. After reparameterization, we can write : \[ 
- \epsilon \sim \mathcal{N}(0, 1)
+ \epsilon \sim \mathcal{N}(0, \mathbf{I})
 \]
 \[ 
- (\mu, \log \sigma ^2) = EncoderNeuralNet_{\phi}(x)
+ (\mu, \log \sigma ^2) = \mathrm{EncoderNeuralNet}_{\phi}(x)
 \]
 \[
  z = g(\epsilon, \phi, x) = \mu + \epsilon \odot \sigma  
@@ -217,7 +219,7 @@ where $\mathcal{N}(z | \mu, \sigma^2)$ is the PDF of the univariate Gaussian dis
 where $\odot$ is the element-wise product. The Jacobian of the joint transformation from $\epsilon$ to $z$ is \[ 
  \frac{\partial z}{\partial \epsilon} = diag(\sigma) 
 \]
-The log determinant of this matrix is simply to determine \[ 
+Its log determinant is simply \[ 
  \log |\det diag(\sigma) | = \log \prod_{i} \sigma_i = \sum_{i} \log \sigma_i 
 \]
 Hence, the posterior density is \[ 
@@ -225,7 +227,7 @@ Hence, the posterior density is \[
 \]
 when $z = g(\epsilon, \phi, x)$
 
-\subsection{Full-covariance Gaussian Estimator}
+\subsection{Full-covariance Gaussian Posterior}
 The factorized Gaussian Posterior can be extended to a Gaussian with full covariance : 
 \[ 
  q_\phi(z |x) = \mathcal{N}(z | \mu, \Sigma) 
@@ -240,20 +242,20 @@ where $\mathbf{L}$ is a lower (or upper) triangular matrix, with non zero entrie
 
 The reason for this parametrization of the full-covariance Gaussian, is that the Jacobian determinant is remarkably simple. The Jacobian in this case is trivial $\frac{\partial z}{\partial \epsilon} =  \mathbf{L}$. Note that the determinant  of the triangular matrix is the product of its diagonal elements. Thus, 
 \[
- \log |\det (\frac{\partial z}{\partial \epsilon}) | = \sum_{i = 1} \log |L_{ii}| = 
+ \log |\det (\frac{\partial z}{\partial \epsilon}) | = \sum_{i} \log |L_{ii}|
 \]
 and the log-density of the posterior is \[ 
- \log q_\phi (z |x) = \log p(\epsilon) - \sum_{i} \log \det (L_{ii})
+ \log q_\phi (z |x) = \log p(\epsilon) - \sum_{i} \log |L_{ii}|
 \]
 
-This parametrization corresponds to the Cholesky decomposition $\Sigma = L L ^ T$ of the covariance $z$: 
+This parametrization corresponds to the Cholesky decomposition $\Sigma = L L ^ T$ of the covariance of $z$: 
 \[ 
 \Sigma = \mathbb{E}[(z - \mathbb{E}[z]) (z - \mathbb{E}[z]) ^T] = \mathbb{E}[L\epsilon (L\epsilon) ^ T ] = \mathbb{E}[L\epsilon\epsilon ^ T L ^ T] = L  \mathbb{E}[\epsilon\epsilon^T] L ^ T   = L L ^T. 
 \]
 Since $\epsilon \sim \mathcal{N}(0, \mathbf{I})$. 
 
 One way to build a matrix $L$ with the desired properties, namely tri-angularity and non-zero diagonal entries, is by constructing it as follows : \[ 
- (\mu, \log \sigma, L') \leftarrow Encoder Neural Net_\phi(x)
+ (\mu, \log \sigma, L') \leftarrow \mathrm{EncoderNeuralNet}_\phi(x)
 \]
 \[ 
  \mathbf{L} \leftarrow \mathbf{L}_{mask} \odot \mathbf{L}' + diag(\sigma) 
@@ -261,7 +263,7 @@ One way to build a matrix $L$ with the desired properties, namely tri-angularity
 and then proceeding with $z = \mu + \mathbf{L}\epsilon$ as described above. $\mathbf{L}_{mask}$ is the masking matrix with ones  below the diagonal, and zero values on and above the diagonal.  Note that 
 due to masking $\mathbf{L}_{mask}$, the Jacobian matrix $\frac{\partial z}{\partial \epsilon}$ is triangular with values of $\sigma$ on the diagonal. The log-determinant is therefore identical to the factorized Gaussian case. 
 
-More generally, we can replace $z = L\epsilon + \mu$ with a chain of differentiable and non-linear) transformations, as long as the Jacobian in each step in the chain is triangular with non-zero diagonal entries, the log determinant remains simple. 
+More generally, we can replace $z = L\epsilon + \mu$ with a chain of (differentiable and non-linear) transformations, as long as the Jacobian in each step in the chain is triangular with non-zero diagonal entries, the log determinant remains simple. 
 \begin{algorithm}[t]
 \caption{Computation of an unbiased estimate of the single-data-point ELBO for a VAE with a full-covariance Gaussian inference model and a factorized Bernoulli generative model. $\mathbf{L}_{mask}$ is a masking matrix with zeros on and above the diagonal and ones below the diagonal.}
 \begin{algorithmic}[1]
@@ -273,7 +275,7 @@ More generally, we can replace $z = L\epsilon + \mu$ with a chain of differentia
 \State $\epsilon \sim \mathcal{N}(0, \mathbf{I})$
 \State $z \leftarrow \mu + \mathbf{L}\epsilon$
 
-\State $\hat{\mathcal{L}}_{\log q_z} \leftarrow -\sum_i \frac{1}{2}\left(\epsilon_i^2 + \log(2\pi) + \log\sigma_i \right)$ \Comment{$\log q_\phi(z|x)$}
+\State $\hat{\mathcal{L}}_{\log q_z} \leftarrow -\sum_i \left(\frac{1}{2}\left(\epsilon_i^2 + \log(2\pi)\right) + \log\sigma_i \right)$ \Comment{$\log q_\phi(z|x)$}
 
 \State $\hat{\mathcal{L}}_{\log p_z} \leftarrow -\sum_i \frac{1}{2}\left(z_i^2 + \log(2\pi)\right)$ \Comment{$\log p_\theta(z)$}
 
@@ -293,30 +295,30 @@ After training a VAE, we can estimate the probability of data under the model us
   \log p_\theta(x) = \log \mathbb{E}_{q_\phi(z | x)}[\frac{p_\theta(x, z)}{q_\phi(z | x)}]
 \]
 Taking random samples from $q_\phi(z | x)$, a Monte Carlo estimator of this is : \[
-   \log p_\theta(x) \approx \log \frac{1}{L} \sum_{l = 1} ^ L \frac{p_\theta(x, z_l)}{q_\theta(z_l | x)}
+   \log p_\theta(x) \approx \log \frac{1}{L} \sum_{l = 1} ^ L \frac{p_\theta(x, z_l)}{q_\phi(z_l | x)}
 \]
-where each $z_l$ is sampled from $q_\phi(z | x)$. By making $L$ large, the approximation becomes a better estimate of the marginal likelihood, and in fact since this is a Monte Carlo estimator, for $L \to \infty$, this converges to the actual marginal likelihood. 
+where each $z_l$ is sampled from $q_\phi(z | x)$. By making $L$ large, the approximation becomes a better estimate of the marginal likelihood: by Jensen's inequality it is a lower bound on $\log p_\theta(x)$ in expectation, and it converges to $\log p_\theta(x)$ as $L \to \infty$. 
 
-Notice that when setting $L = 1$, this equals to the ELBO estimator of the VAE. We can use the estimator as our objective function, this is the objective used in importance weighted autoencoders. 
+Notice that when setting $L = 1$, this equals the ELBO estimator of the VAE. We can also use this estimator as the training objective; this is the objective of \textbf{importance weighted autoencoders} (Burda et al., 2016). 
 
 \section{Marginal Likelihood and ELBO as KL divergences}
-One way to improve the potential tightness of ELBO, is increasing the flexibility of the generative model. This can be understood through the connection between the ELBO and the KL divergence.
+One way to improve the potential tightness of the ELBO is increasing the flexibility of the generative model. This can be understood through the connection between the ELBO and the KL divergence.
 
-With i.i.d dataset $D$ of size $N_D$, the maximum likelihood criterion is : \[
+With an i.i.d.\ dataset $D$ of size $N_D$, the (normalized) maximum likelihood criterion is: \[
  \log p_\theta(D) = \frac{1}{N_D} \sum_{x \in D} \log p_\theta(x) = \mathbb{E}_{q_D(x)}[\log p_\theta(x)]
 \]
 where $q_D(x)$ is the empirical (data) distribution, which is a mixture distribution : \[
  q_D(x) = \frac{1}{N}\sum_{i = 1} ^ N q_D ^ {(i)}(x) 
 \]
-where each component $q_D ^ {(i)}(x)$ typically corresponds to a Dirac delta distribution centered at value $x ^ {(i)}$ in the case of continuous data, or a discrete distribution with all probability mass centered at value $x ^ {(i)}$ in case of discrete data. The KL divergence between the data and model distributions, can be rewritten as the negative log-likelihood plus a constant as follow : \[
- D_{KL}(q_D(x) || p_\theta(x)) = \int q_D(x) \log \frac{q_D(x)}{p_\theta(x)} dx = \int (q_D(x) \log q_D(x) dx - \int q_D(x) \log p_\theta(x) ) dx 
+where each component $q_D ^ {(i)}(x)$ typically corresponds to a Dirac delta distribution centered at value $x ^ {(i)}$ in the case of continuous data, or a discrete distribution with all probability mass centered at value $x ^ {(i)}$ in case of discrete data. The KL divergence between the data and model distributions can be rewritten as the negative log-likelihood plus a constant: \[
+ D_{KL}(q_D(x) || p_\theta(x)) = \int q_D(x) \log \frac{q_D(x)}{p_\theta(x)} dx = \int q_D(x) \log q_D(x) dx - \int q_D(x) \log p_\theta(x) dx 
 \]
 \[
 = -\mathbb{E}_{q_D(x)}[\log p_\theta(x)] + \mathbb{E}_{q_D(x)}[\log q_D(x) ] = - \log p_\theta(D) + C 
 \]
 So minimization of the KL divergence above is equivalent to maximization of the data log-likelihood $\log p_\theta(D)$.
 
-Taking the combination of the empirical data distribution $q_D(x)$ and the inference model, we get a joint distribution over data $x$ and latent variable $z$, $q_{D, \phi}(x, z) = p_D(x) q_\phi(z | x)$. 
+Taking the combination of the empirical data distribution $q_D(x)$ and the inference model, we get a joint distribution over data $x$ and latent variable $z$, $q_{D, \phi}(x, z) = q_D(x) q_\phi(z | x)$. 
 
 The KL divergence of $q_{D, \phi}(x, z)$ from $p_\theta(x, z)$ can be written as the negative ELBO, plus a constant : 
 \[
@@ -325,22 +327,23 @@ D_{KL}(q_{D, \phi}(x, z) || p_\theta(x, z))
 \] 
 \[
 = \int q_D(x) q_\phi(z | x) (\log q_D(x) + \log \frac{q_\phi(z | x)}{p_\theta(x, z)}) dxdz \]
-\[= \int q_D(x) q_\phi(z | x) q_D(x) dxdz + \int q_D(x) q_\phi(z | x) \log \frac{q_\phi(z | x)}{p_\theta(x, z)} dx dz
+\[= \int q_D(x) q_\phi(z | x) \log q_D(x) dxdz + \int q_D(x) q_\phi(z | x) \log \frac{q_\phi(z | x)}{p_\theta(x, z)} dx dz
 \]
 \[
-= \int q_D(x) ^ 2 dx - \int q_D(x) q_\phi(z | x) \log \frac{p_\theta(x, z)}{q_\phi(z | x)} dx dz\]\[ = const - \int q_D(x) \mathbb{E}_{q_\phi(z | x)}[\log \frac{p_\theta(x, z)}{q_\phi(z | x)}] dx =  -\mathcal{L}_{\phi, \theta}(D) + const
+= \int q_D(x) \log q_D(x) dx - \int q_D(x) q_\phi(z | x) \log \frac{p_\theta(x, z)}{q_\phi(z | x)} dx dz\]\[ = const - \int q_D(x) \mathbb{E}_{q_\phi(z | x)}[\log \frac{p_\theta(x, z)}{q_\phi(z | x)}] dx =  -\mathcal{L}_{\phi, \theta}(D) + const
 \]
 
 The relationship between the ML and ELBO objectives can be summarized in the following simple equation 
 : \[
 D_{KL}(q_{D, \phi}(x, z) || p_\theta(x, z)) 
 = D_{KL}(q_D(x) || p_\theta(x)) + \mathbb{E}_{q_D(x)}[D_{KL}(q_\phi(z | x) || p_\theta(z | x))]
-% TODO : derive
 \]
-One additional perspective is that the ELBO can be viewed as a maximum likelihood objective in an augmented space. For some fixed choice of encoder $q_\phi(z | x)$, we can view the joint distribution $p_\theta(x, z)$ as an augmented empirical distribution over the original data $x$ and stochastic auxiliary features $z$ associated with each data point. The model $p_\theta(x, z)$ then defines the joint model over the original data and auxiliary features. 
+which follows by writing $\frac{q_{D,\phi}(x,z)}{p_\theta(x,z)} = \frac{q_D(x)}{p_\theta(x)} \cdot \frac{q_\phi(z|x)}{p_\theta(z|x)}$ inside the logarithm and splitting the integral. Since both terms are non-negative, minimizing the joint KL (maximizing the ELBO) pushes down the ML objective's KL and the posterior mismatch at once.
+One additional perspective is that the ELBO can be viewed as a maximum likelihood objective in an augmented space. For some fixed choice of encoder $q_\phi(z | x)$, we can view the joint distribution $q_{D,\phi}(x, z)$ as an augmented empirical distribution over the original data $x$ and stochastic auxiliary features $z$ associated with each data point. The model $p_\theta(x, z)$ then defines the joint model over the original data and auxiliary features. 
 
 
-\subsection{Challenges of Variational Autoencoder}
+\subsection{Challenges of Variational Autoencoders}
+\planned{Posterior collapse, blurry samples and the choice of prior.}
 
 
 
