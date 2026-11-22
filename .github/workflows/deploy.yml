@@ -23,26 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # 1. LaTeX notes → PDFs, then one PDF per chapter.
-      #    If nothing in notes-src/ changed since the last run, the PDFs are
-      #    restored from cache and the (slow) TeX step is skipped.
-      - name: Restore compiled notes
-        id: notes-cache
-        uses: actions/cache@v5
-        with:
-          path: public/notes/build
-          key: notes-${{ hashFiles('notes-src/**', 'scripts/build-notes.mjs', 'scripts/split_notes.py') }}
-
-      - name: Compile LaTeX notes
-        if: steps.notes-cache.outputs.cache-hit != 'true'
-        uses: xu-cheng/texlive-action@v3
-        with:
-          scheme: full
-          run: |
-            apk add --no-cache nodejs python3 py3-pip
-            pip install --break-system-packages -r scripts/requirements.txt
-            node scripts/build-notes.mjs --all
-            python3 scripts/split_notes.py --all
+      # 1. pandoc converts your LaTeX notes into web pages during `npm run build`.
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
 
       # 2. The website itself.
       - uses: actions/setup-node@v7

@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { noteTopics } from '../../site.config';
 import { withBase, formatDate } from '../../lib/url';
-import { getNotes, noteInfo } from '../../lib/content';
+import { getNotes, noteInfo, groupByPart } from '../../lib/content';
 
 const notes = (await getNotes()).map((n) => ({ note: n, info: noteInfo(n) }));
 const groups = noteTopics
@@ -39,15 +39,22 @@ const groups = noteTopics
             </div>
             {note.data.description && <p class="desc">{note.data.description}</p>}
             {info.chapters.length > 0 && (
-              <ol class="chapters">
-                {info.chapters.map((c) => (
-                  <li>
-                    {c.empty
-                      ? <span class="row empty" title="Not written yet"><span class="num">{c.number}</span>{c.title}</span>
-                      : <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}><span class="num">{c.number}</span>{c.title}</a>}
-                  </li>
+              <div class="parts">
+                {groupByPart(info.chapters).map((g) => (
+                  <div class="part">
+                    {g.part && <h4>{g.part}</h4>}
+                    <ol class="chapters">
+                      {g.chapters.map((c) => (
+                        <li>
+                          {c.empty
+                            ? <span class="row empty" title="Not written yet"><span class="num">{c.number}</span>{c.title}</span>
+                            : <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}><span class="num">{c.number}</span>{c.title}</a>}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 ))}
-              </ol>
+              </div>
             )}
           </article>
         ))}
@@ -74,8 +81,10 @@ const groups = noteTopics
   .desc { margin: 0.4rem 0 0; color: var(--muted); max-width: var(--measure); }
   .badge { color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 35%, transparent); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
 
-  .chapters { list-style: none; margin: 1rem 0 0; padding: 0; columns: 2 20rem; column-gap: 2.5rem; }
-  .chapters li { break-inside: avoid; }
+  .parts { margin-top: 1rem; columns: 2 20rem; column-gap: 2.5rem; }
+  .part { break-inside: avoid; padding-bottom: 0.9rem; }
+  .part h4 { font-size: var(--t-sm); font-weight: 600; color: var(--teal); margin: 0 0 0.2rem; }
+  .chapters { list-style: none; margin: 0; padding: 0; }
   .chapters .row { display: flex; gap: 0.75rem; padding: 0.3rem 0; text-decoration: none; color: var(--ink); }
   .chapters a:hover { color: var(--teal); }
   .chapters .empty { color: var(--muted); }

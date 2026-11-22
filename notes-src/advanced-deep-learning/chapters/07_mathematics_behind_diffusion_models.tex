@@ -1,0 +1,434 @@
+\section{Mathematics behind diffusion models}
+\label{sec:diffusion}
+
+This section follows the unified presentation of \cite{luo2022}.
+
+\subsection{Hierarchical variational auto-encoders}
+
+A hierarchical VAE (HVAE) extends the VAE to $T$ levels of latents $z_1,\dots,z_T$, each interpreted
+as generated from higher-level, more abstract latents. We consider the \emph{Markovian} HVAE, where
+each transition down the hierarchy depends only on the level directly above.
+
+\begin{definition}[Markovian HVAE]
+The generative model and the encoder are
+\[
+p_\theta(x,z_{1:T})=p(z_T)\,p_\theta(x\mid z_1)\prod_{t=2}^Tp_\theta(z_{t-1}\mid z_t),
+\qquad
+q_\phi(z_{1:T}\mid x)=q_\phi(z_1\mid x)\prod_{t=2}^Tq_\phi(z_t\mid z_{t-1}).
+\]
+\end{definition}
+
+\begin{proposition}[HVAE evidence bound]
+\begin{align*}
+\log p_\theta(x)&=\E_{q_\phi(z_{1:T}\mid x)}\Big[\log\frac{p_\theta(x,z_{1:T})}{q_\phi(z_{1:T}\mid x)}\Big]
++\KL{q_\phi(z_{1:T}\mid x)}{p_\theta(z_{1:T}\mid x)}\\
+&\ge\E_{q_\phi(z_{1:T}\mid x)}\Big[\log\frac{p(z_T)p_\theta(x\mid z_1)\prod_{t=2}^Tp_\theta(z_{t-1}\mid z_t)}{q_\phi(z_1\mid x)\prod_{t=2}^Tq_\phi(z_t\mid z_{t-1})}\Big].
+\end{align*}
+\end{proposition}
+\begin{proof}
+Apply \cref{thm:elbo} with the single latent $z=z_{1:T}$ and substitute the two factorisations.
+\end{proof}
+
+\subsection{Variational diffusion models}
+
+\begin{definition}[Variational diffusion model, VDM]
+\label{def:vdm}
+A VDM is a Markovian HVAE with three restrictions:
+\begin{enumerate}[label=(\roman*)]
+  \item the latent dimension equals the data dimension; we write $x_0$ for data and $x_1,\dots,x_T$ for
+  latents;
+  \item the encoder is not learned but fixed to linear-Gaussian transitions
+  \[
+  q(x_t\mid x_{t-1})=\N\big(x_t\mid\sqrt{\alpha_t}\,x_{t-1},(1-\alpha_t)\I\big),\qquad t=1,\dots,T,
+  \]
+  with a fixed schedule $\alpha_t\in(0,1)$ (hyperparameters, or learned as in \cref{sec:learnnoise});
+  \item the schedule is chosen so that $\ab_T=\prod_{t=1}^T\alpha_t\approx0$, so that the distribution of
+  $x_T$ is (approximately) standard Gaussian.
+\end{enumerate}
+Hence $q(x_{1:T}\mid x_0)=\prod_{t=1}^Tq(x_t\mid x_{t-1})$ and the generative model is
+$p_\theta(x_{0:T})=p(x_T)\prod_{t=1}^Tp_\theta(x_{t-1}\mid x_t)$ with $p(x_T)=\N(0,\I)$.
+\end{definition}
+
+\begin{remark}
+The coefficients $\sqrt{\alpha_t}$ and $1-\alpha_t$ make the encoder \emph{variance preserving}: if
+$\Cov(x_{t-1})=\I$ then $\Cov(x_t)=\alpha_t\I+(1-\alpha_t)\I=\I$. Collectively the encoder progressively
+corrupts the input with Gaussian noise until it is (approximately) pure noise. Only the decoder
+$p_\theta(x_{t-1}\mid x_t)$ is learned; sampling draws $x_T\sim\N(0,\I)$ and applies the $T$ denoising
+transitions to obtain a new $x_0$.
+\end{remark}
+
+\begin{lemma}[Closed-form forward marginal]
+\label{lem:forwardmarg}
+For every $t\ge1$, $q(x_t\mid x_0)=\N\big(x_t\mid\sqrt{\ab_t}\,x_0,(1-\ab_t)\I\big)$. Equivalently
+$x_t=\sqrt{\ab_t}\,x_0+\sqrt{1-\ab_t}\,\epsilon$ with $\epsilon\sim\N(0,\I)$ independent of $x_0$.
+\end{lemma}
+\begin{proof}
+Write $x_t=\sqrt{\alpha_t}x_{t-1}+\sqrt{1-\alpha_t}\,\epsilon_t$ with independent $\epsilon_t\sim\N(0,\I)$.
+Unrolling the recursion,
+\[
+x_t=\sqrt{\ab_t}\,x_0+\sum_{i=1}^t\sqrt{(1-\alpha_i)\textstyle\prod_{j=i+1}^t\alpha_j}\;\epsilon_i .
+\]
+The sum is a linear combination of independent standard Gaussians, hence Gaussian with mean $0$ and
+covariance $c_t\I$, where, writing $\pi_i:=\prod_{j=i+1}^t\alpha_j$ (so $\pi_t=1$, $\pi_0=\ab_t$),
+\[
+c_t=\sum_{i=1}^t(1-\alpha_i)\pi_i=\sum_{i=1}^t(\pi_i-\alpha_i\pi_i)=\sum_{i=1}^t(\pi_i-\pi_{i-1})=\pi_t-\pi_0=1-\ab_t.\qedhere
+\]
+\end{proof}
+
+\subsubsection{A first evidence bound}
+
+\begin{proposition}[ELBO with consistency terms]
+\label{prop:elbo1}
+\begin{align*}
+\log p_\theta(x_0)\ge{}&\underbrace{\E_{q(x_1\mid x_0)}[\log p_\theta(x_0\mid x_1)]}_{\text{reconstruction}}
+-\underbrace{\E_{q(x_{T-1}\mid x_0)}\Big[\KL{q(x_T\mid x_{T-1})}{p(x_T)}\Big]}_{\text{prior matching}}\\
+&+\sum_{t=1}^{T-1}\underbrace{\E_{q(x_{t-1},x_t,x_{t+1}\mid x_0)}\Big[\log\frac{p_\theta(x_t\mid x_{t+1})}{q(x_t\mid x_{t-1})}\Big]}_{\text{consistency}}.
+\end{align*}
+\end{proposition}
+\begin{proof}
+By Jensen's inequality for the concave $\log$,
+$\log p_\theta(x_0)=\log\E_{q(x_{1:T}\mid x_0)}\big[p_\theta(x_{0:T})/q(x_{1:T}\mid x_0)\big]\ge\E_{q}\big[\log\tfrac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}\big]$.
+Re-index $\prod_{t=1}^Tp_\theta(x_{t-1}\mid x_t)=p_\theta(x_0\mid x_1)\prod_{t=1}^{T-1}p_\theta(x_t\mid x_{t+1})$ and
+$\prod_{t=1}^Tq(x_t\mid x_{t-1})=q(x_T\mid x_{T-1})\prod_{t=1}^{T-1}q(x_t\mid x_{t-1})$, so
+\[
+\log\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}=\log p_\theta(x_0\mid x_1)+\log\frac{p(x_T)}{q(x_T\mid x_{T-1})}
++\sum_{t=1}^{T-1}\log\frac{p_\theta(x_t\mid x_{t+1})}{q(x_t\mid x_{t-1})}.
+\]
+Each term depends on at most three consecutive variables, so the expectation over $q(x_{1:T}\mid x_0)$
+reduces to the corresponding marginal. For the middle term, by the Markov property
+$q(x_{T-1},x_T\mid x_0)=q(x_{T-1}\mid x_0)q(x_T\mid x_{T-1})$, so its expectation is
+$-\E_{q(x_{T-1}\mid x_0)}\KL{q(x_T\mid x_{T-1})}{p(x_T)}$.
+\end{proof}
+
+\begin{remark}[Interpretation and drawback]
+The reconstruction term is as in a VAE. The prior-matching term has no trainable parameters and is
+$\approx0$ when $\ab_T\approx0$. The consistency term asks the denoising step from a noisier sample to
+match the noising step from a cleaner one. It is often written as a KL divergence between
+$q(x_t\mid x_{t-1})$ and $p_\theta(x_t\mid x_{t+1})$; this is only heuristic, since conditionally on
+$(x_{t-1},x_{t+1})$ the variable $x_t$ is not distributed as $q(x_t\mid x_{t-1})$. More importantly for
+optimisation, each consistency term is an expectation over \emph{two} random variables
+$(x_{t-1},x_{t+1})$ besides $x_t$, so its Monte Carlo estimate has higher variance, and the sum of $T-1$
+such terms has high variance for large $T$.
+\end{remark}
+
+\subsubsection{A lower-variance evidence bound}
+
+\begin{proposition}[ELBO with denoising-matching terms]
+\label{prop:elbo2}
+\begin{align*}
+\log p_\theta(x_0)\ge{}&\E_{q(x_1\mid x_0)}[\log p_\theta(x_0\mid x_1)]-\KL{q(x_T\mid x_0)}{p(x_T)}\\
+&-\sum_{t=2}^T\E_{q(x_t\mid x_0)}\Big[\KL{q(x_{t-1}\mid x_t,x_0)}{p_\theta(x_{t-1}\mid x_t)}\Big].
+\end{align*}
+\end{proposition}
+\begin{proof}
+By the Markov property $q(x_t\mid x_{t-1})=q(x_t\mid x_{t-1},x_0)$, and by Bayes' rule
+\[
+q(x_t\mid x_{t-1},x_0)=\frac{q(x_{t-1}\mid x_t,x_0)\,q(x_t\mid x_0)}{q(x_{t-1}\mid x_0)}\qquad(t\ge2).
+\]
+Starting from the integrand of Jensen's bound and separating $t=1$,
+\begin{align*}
+\log\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}
+&=\log\frac{p(x_T)p_\theta(x_0\mid x_1)}{q(x_1\mid x_0)}+\sum_{t=2}^T\log\frac{p_\theta(x_{t-1}\mid x_t)}{q(x_t\mid x_{t-1},x_0)}\\
+&=\log\frac{p(x_T)p_\theta(x_0\mid x_1)}{q(x_1\mid x_0)}+\sum_{t=2}^T\log\frac{p_\theta(x_{t-1}\mid x_t)}{q(x_{t-1}\mid x_t,x_0)}
++\sum_{t=2}^T\log\frac{q(x_{t-1}\mid x_0)}{q(x_t\mid x_0)}.
+\end{align*}
+The last sum telescopes to $\log\frac{q(x_1\mid x_0)}{q(x_T\mid x_0)}$, which cancels $q(x_1\mid x_0)$ in the
+first term, leaving
+\[
+\log p_\theta(x_0\mid x_1)+\log\frac{p(x_T)}{q(x_T\mid x_0)}+\sum_{t=2}^T\log\frac{p_\theta(x_{t-1}\mid x_t)}{q(x_{t-1}\mid x_t,x_0)}.
+\]
+Taking $\E_{q(x_{1:T}\mid x_0)}$: the first term only involves $x_1$; the second gives
+$-\KL{q(x_T\mid x_0)}{p(x_T)}$; for the $t$-th summand, $q(x_{t-1},x_t\mid x_0)=q(x_t\mid x_0)q(x_{t-1}\mid x_t,x_0)$,
+so its expectation equals $-\E_{q(x_t\mid x_0)}\KL{q(x_{t-1}\mid x_t,x_0)}{p_\theta(x_{t-1}\mid x_t)}$.
+\end{proof}
+
+\begin{remark}[Interpretation]
+(i) The reconstruction term is estimated by Monte Carlo. (ii) The prior-matching term has no trainable
+parameters and vanishes as $\ab_T\to0$. (iii) The \emph{denoising-matching} terms ask the learned step
+$p_\theta(x_{t-1}\mid x_t)$ to match the tractable ground-truth step $q(x_{t-1}\mid x_t,x_0)$, which
+describes how to denoise $x_t$ when the clean $x_0$ is known. Each term is an expectation over a single
+random variable $x_t$, giving lower variance. The bulk of the cost lies in the sum.
+\end{remark}
+
+\begin{proposition}[Ground-truth denoising transition]
+\label{prop:posterior}
+For $t\ge2$, $q(x_{t-1}\mid x_t,x_0)=\N\big(x_{t-1}\mid\mu_q(x_t,x_0),\sigma_q^2(t)\I\big)$ with
+\[
+\mu_q(x_t,x_0)=\frac{\sqrt{\alpha_t}(1-\ab_{t-1})\,x_t+\sqrt{\ab_{t-1}}(1-\alpha_t)\,x_0}{1-\ab_t},\qquad
+\sigma_q^2(t)=\frac{(1-\alpha_t)(1-\ab_{t-1})}{1-\ab_t}.
+\]
+\end{proposition}
+\begin{proof}
+By Bayes' rule and the Markov property, as a function of $x_{t-1}$,
+\[
+q(x_{t-1}\mid x_t,x_0)=\frac{q(x_t\mid x_{t-1})\,q(x_{t-1}\mid x_0)}{q(x_t\mid x_0)}\propto
+\exp\!\Big(-\frac{\norm{x_t-\sqrt{\alpha_t}x_{t-1}}^2}{2(1-\alpha_t)}-\frac{\norm{x_{t-1}-\sqrt{\ab_{t-1}}x_0}^2}{2(1-\ab_{t-1})}\Big),
+\]
+using \cref{lem:forwardmarg} for $q(x_{t-1}\mid x_0)$; the denominator does not depend on $x_{t-1}$.
+Expanding and keeping only terms in $x_{t-1}$, the exponent is $-\frac12\Lambda\norm{x_{t-1}}^2+b^{\top}x_{t-1}$ with
+\[
+\Lambda=\frac{\alpha_t}{1-\alpha_t}+\frac{1}{1-\ab_{t-1}}=\frac{\alpha_t(1-\ab_{t-1})+1-\alpha_t}{(1-\alpha_t)(1-\ab_{t-1})}
+=\frac{1-\ab_t}{(1-\alpha_t)(1-\ab_{t-1})},\qquad
+b=\frac{\sqrt{\alpha_t}\,x_t}{1-\alpha_t}+\frac{\sqrt{\ab_{t-1}}\,x_0}{1-\ab_{t-1}}.
+\]
+By \cref{lem:completesquare} the variance is $\Lambda^{-1}=\sigma_q^2(t)$ and the mean is
+$\Lambda^{-1}b=\mu_q(x_t,x_0)$.
+\end{proof}
+
+Since the variance $\sigma_q^2(t)$ only involves the schedule, we model the decoder as a Gaussian with
+the same variance.
+
+\begin{definition}[Decoder parameterisation]
+$p_\theta(x_{t-1}\mid x_t)=\N\big(x_{t-1}\mid\mu_\theta(x_t,t),\sigma_q^2(t)\I\big)$, with mean of the same
+functional form as $\mu_q$ but with $x_0$ replaced by a prediction $\hat x_\theta(x_t,t)$ (a neural network,
+since $p_\theta$ cannot depend on $x_0$):
+\[
+\mu_\theta(x_t,t)=\frac{\sqrt{\alpha_t}(1-\ab_{t-1})\,x_t+\sqrt{\ab_{t-1}}(1-\alpha_t)\,\hat x_\theta(x_t,t)}{1-\ab_t}.
+\]
+\end{definition}
+
+\begin{proposition}[Denoising matching reduces to $x_0$-regression]
+\label{prop:x0loss}
+Under this parameterisation,
+\[
+\KL{q(x_{t-1}\mid x_t,x_0)}{p_\theta(x_{t-1}\mid x_t)}
+=\frac{1}{2\sigma_q^2(t)}\norm{\mu_\theta-\mu_q}^2
+=\frac{\ab_{t-1}(1-\alpha_t)^2}{2\sigma_q^2(t)(1-\ab_t)^2}\norm{\hat x_\theta(x_t,t)-x_0}^2.
+\]
+\end{proposition}
+\begin{proof}
+Equal isotropic covariances, so \cref{lem:gaussKL} gives the first equality. The $x_t$-terms of
+$\mu_\theta$ and $\mu_q$ cancel, leaving $\mu_\theta-\mu_q=\frac{\sqrt{\ab_{t-1}}(1-\alpha_t)}{1-\ab_t}(\hat x_\theta-x_0)$.
+\end{proof}
+
+\begin{remark}
+Optimising a VDM thus amounts to training a network to predict the clean sample from an arbitrarily
+noised version of it. The sum over $t$ is approximated stochastically by sampling the time step:
+\[
+\argmin_\theta\;\E_{t\sim\mathcal U\{2,\dots,T\}}\,\E_{q(x_t\mid x_0)}\Big[\KL{q(x_{t-1}\mid x_t,x_0)}{p_\theta(x_{t-1}\mid x_t)}\Big].
+\]
+\end{remark}
+
+\subsection{Learning the diffusion noise schedule}
+\label{sec:learnnoise}
+
+One could model each $\alpha_t$ by a network $\hat\alpha_\eta(t)$, but computing $\ab_t$ then needs $t$
+network evaluations. A better route goes through the signal-to-noise ratio.
+
+\begin{definition}[Signal-to-noise ratio]
+For $q(x_t\mid x_0)=\N(\sqrt{\ab_t}x_0,(1-\ab_t)\I)$ define $\SNR(t)=\dfrac{\ab_t}{1-\ab_t}$.
+\end{definition}
+
+\begin{proposition}[SNR form of the loss]
+\label{prop:snrloss}
+The weight in \cref{prop:x0loss} equals $\frac12\big(\SNR(t-1)-\SNR(t)\big)$:
+\[
+\frac{\ab_{t-1}(1-\alpha_t)^2}{2\sigma_q^2(t)(1-\ab_t)^2}\norm{\hat x_\theta-x_0}^2=\frac12\big(\SNR(t-1)-\SNR(t)\big)\norm{\hat x_\theta-x_0}^2.
+\]
+\end{proposition}
+\begin{proof}
+Substituting $\sigma_q^2(t)$ and using $\ab_{t-1}(1-\alpha_t)=\ab_{t-1}-\ab_t$,
+\[
+\frac{\ab_{t-1}(1-\alpha_t)^2(1-\ab_t)}{2(1-\alpha_t)(1-\ab_{t-1})(1-\ab_t)^2}
+=\frac{\ab_{t-1}-\ab_t}{2(1-\ab_{t-1})(1-\ab_t)}
+=\frac12\Big(\frac{1}{1-\ab_{t-1}}-\frac{1}{1-\ab_t}\Big),
+\]
+because $(1-\ab_t)-(1-\ab_{t-1})=\ab_{t-1}-\ab_t$. Finally $\frac{1}{1-a}=1+\frac{a}{1-a}$, so the bracket is
+$\SNR(t-1)-\SNR(t)$.
+\end{proof}
+
+\begin{remark}[Learned schedule]
+A diffusion model requires $\SNR$ to decrease monotonically in $t$ (inputs become noisier). One can
+parameterise $\SNR(t)=\exp(-\omega_\eta(t))$ with $\omega_\eta$ a monotonically increasing network and learn
+it jointly with the model. Inverting, $\ab_t=\sgm(-\omega_\eta(t))$ and $1-\ab_t=\sgm(\omega_\eta(t))$,
+which is what is needed to sample $x_t$ from $x_0$ via \cref{lem:forwardmarg} during training.
+\end{remark}
+
+\subsection{Three equivalent parameterisations}
+\label{sec:threeinterp}
+
+Besides predicting $x_0$, two further parameterisations are equivalent.
+
+\begin{proposition}[Noise prediction]
+\label{prop:epsparam}
+Let $x_t=\sqrt{\ab_t}x_0+\sqrt{1-\ab_t}\epsilon_0$ (\cref{lem:forwardmarg}). Then
+\[
+\mu_q(x_t,x_0)=\frac{1}{\sqrt{\alpha_t}}x_t-\frac{1-\alpha_t}{\sqrt{1-\ab_t}\sqrt{\alpha_t}}\epsilon_0 .
+\]
+With $\mu_\theta(x_t,t)=\frac{1}{\sqrt{\alpha_t}}x_t-\frac{1-\alpha_t}{\sqrt{1-\ab_t}\sqrt{\alpha_t}}\hat\epsilon_\theta(x_t,t)$,
+\begin{align*}
+\KL{q(x_{t-1}\mid x_t,x_0)}{p_\theta(x_{t-1}\mid x_t)}&=\frac{(1-\alpha_t)^2}{2\sigma_q^2(t)\,\alpha_t(1-\ab_t)}\norm{\epsilon_0-\hat\epsilon_\theta(x_t,t)}^2\\
+&=\frac12\big(\SNR(t-1)-\SNR(t)\big)\frac{1-\ab_t}{\ab_t}\norm{\epsilon_0-\hat\epsilon_\theta(x_t,t)}^2.
+\end{align*}
+\end{proposition}
+\begin{proof}
+Substitute $x_0=(x_t-\sqrt{1-\ab_t}\epsilon_0)/\sqrt{\ab_t}$ in $\mu_q$, using $\sqrt{\ab_{t-1}}/\sqrt{\ab_t}=1/\sqrt{\alpha_t}$.
+The coefficient of $x_t$ is
+\[
+\frac{\sqrt{\alpha_t}(1-\ab_{t-1})}{1-\ab_t}+\frac{1-\alpha_t}{(1-\ab_t)\sqrt{\alpha_t}}
+=\frac{\alpha_t-\ab_t+1-\alpha_t}{(1-\ab_t)\sqrt{\alpha_t}}=\frac{1}{\sqrt{\alpha_t}},
+\]
+and the coefficient of $\epsilon_0$ is $-\frac{(1-\alpha_t)\sqrt{1-\ab_t}}{(1-\ab_t)\sqrt{\alpha_t}}=-\frac{1-\alpha_t}{\sqrt{1-\ab_t}\sqrt{\alpha_t}}$.
+The KL then follows from \cref{lem:gaussKL}. For the last form, $\hat x_\theta-x_0=-\frac{\sqrt{1-\ab_t}}{\sqrt{\ab_t}}(\hat\epsilon_\theta-\epsilon_0)$
+when $\hat x_\theta:=(x_t-\sqrt{1-\ab_t}\hat\epsilon_\theta)/\sqrt{\ab_t}$; insert in \cref{prop:snrloss}.
+\end{proof}
+
+\begin{remark}
+The network $\hat\epsilon_\theta$ predicts the source noise; empirically this works better than
+predicting $x_0$ directly \cite{ho2020}.
+\end{remark}
+
+\begin{proposition}[Score prediction]
+\label{prop:scoreparam}
+Let $q(x_t)=\int q(x_t\mid x_0)q(x_0)\dd x_0$ be the marginal at time $t$. Then
+\[
+\sqrt{\ab_t}\,\E[x_0\mid x_t]=x_t+(1-\ab_t)\nabla_{x_t}\log q(x_t),
+\qquad
+\mu_q\big(x_t,\E[x_0\mid x_t]\big)=\frac{1}{\sqrt{\alpha_t}}x_t+\frac{1-\alpha_t}{\sqrt{\alpha_t}}\nabla_{x_t}\log q(x_t).
+\]
+Accordingly, parameterising $\mu_\theta(x_t,t)=\frac{1}{\sqrt{\alpha_t}}x_t+\frac{1-\alpha_t}{\sqrt{\alpha_t}}s_\theta(x_t,t)$ gives
+\[
+\KL{q(x_{t-1}\mid x_t,x_0)}{p_\theta(x_{t-1}\mid x_t)}=\frac{(1-\alpha_t)^2}{2\sigma_q^2(t)\,\alpha_t}\norm{s_\theta(x_t,t)-\nabla_{x_t}\log q(x_t\mid x_0)}^2,
+\]
+where $\nabla_{x_t}\log q(x_t\mid x_0)=-\epsilon_0/\sqrt{1-\ab_t}$.
+\end{proposition}
+\begin{proof}
+Apply Tweedie's formula (\cref{lem:tweedie}) with $\mu=\sqrt{\ab_t}x_0$ and $\Sigma=(1-\ab_t)\I$; this
+gives the first identity. Substituting $x_0\mapsto\E[x_0\mid x_t]=\big(x_t+(1-\ab_t)\nabla\log q(x_t)\big)/\sqrt{\ab_t}$
+into $\mu_q$, the coefficient of $x_t$ is $1/\sqrt{\alpha_t}$ exactly as in the previous proof, and the
+coefficient of the score is $\frac{\sqrt{\ab_{t-1}}(1-\alpha_t)(1-\ab_t)}{(1-\ab_t)\sqrt{\ab_t}}=\frac{1-\alpha_t}{\sqrt{\alpha_t}}$.
+
+For the loss, the target mean is $\mu_q(x_t,x_0)$ (with the true $x_0$), which by \cref{prop:epsparam}
+equals $\frac{1}{\sqrt{\alpha_t}}x_t+\frac{1-\alpha_t}{\sqrt{\alpha_t}}\big(-\epsilon_0/\sqrt{1-\ab_t}\big)$.
+Since $\log q(x_t\mid x_0)=-\norm{x_t-\sqrt{\ab_t}x_0}^2/(2(1-\ab_t))+C$, its gradient is
+$-(x_t-\sqrt{\ab_t}x_0)/(1-\ab_t)=-\epsilon_0/\sqrt{1-\ab_t}$. Then $\mu_\theta-\mu_q=\frac{1-\alpha_t}{\sqrt{\alpha_t}}(s_\theta-\nabla\log q(x_t\mid x_0))$
+and \cref{lem:gaussKL} concludes.
+\end{proof}
+
+\begin{remark}[Score and noise]
+Averaging over $x_0$ given $x_t$, the conditional score has conditional mean equal to the marginal
+score: $\E[\nabla\log q(x_t\mid x_0)\mid x_t]=\nabla\log q(x_t)$ (this is \cref{lem:tweedie} again), so
+$\nabla\log q(x_t)=-\E[\epsilon_0\mid x_t]/\sqrt{1-\ab_t}$, and the minimiser of the regression in
+\cref{prop:scoreparam} (over all functions) is the marginal score. Learning the score is therefore
+equivalent to learning the negative source noise up to the factor $1/\sqrt{1-\ab_t}$: since noise was
+added to corrupt the sample, moving against it denoises and increases the log-probability.
+\end{remark}
+
+\subsection{Score-based generative models}
+\label{sec:sgm-intro}
+
+The previous subsection derived the score parameterisation from Tweedie's formula; score-based
+generative modelling explains why the score is worth modelling.
+
+\begin{definition}[Energy-based model]
+$p_\theta(x)=\frac1{Z_\theta}\exp(-f_\theta(x))$ with an arbitrary flexible \emph{energy} $f_\theta$
+(e.g.\ a neural network) and normaliser $Z_\theta=\int\exp(-f_\theta(x))\dd x$, which is in general intractable.
+\end{definition}
+
+Since $Z_\theta$ does not depend on $x$, $\nabla_x\log p_\theta(x)=-\nabla_xf_\theta(x)$: the score is free of
+the normaliser. One therefore trains a network $s_\theta(x)$ to approximate $\nabla_x\log p(x)$ by
+minimising the \emph{Fisher divergence}
+\[
+\E_{p(x)}\big[\norm{s_\theta(x)-\nabla_x\log p(x)}^2\big].
+\]
+The score defines a vector field over data space pointing towards higher density, i.e.\ towards the
+modes (see the figure below).
+
+\begin{figure}[h!]
+\centering
+\maybefigure{Image1.png}{0.9\textwidth}
+\caption{A score field of a two-mode density: arrows point towards the modes.}
+\end{figure}
+
+\begin{definition}[Langevin dynamics]
+Given a step size $c>0$ and an initial point $x_0$ from a prior (e.g.\ uniform),
+\[
+x_{i+1}=x_i+c\,\nabla_x\log p(x_i)+\sqrt{2c}\,\epsilon_i,\qquad\epsilon_i\sim\N(0,\I),\quad i=0,\dots,K.
+\]
+\end{definition}
+The noise term prevents collapse onto a mode (giving diversity) and makes the otherwise deterministic
+trajectories stochastic, which matters when initialised between modes. The Fisher divergence needs the
+unknown true score; \emph{score matching} (\cref{sec:hyvarinen,sec:vincent}) minimises it without this
+knowledge. Representing a distribution by its score and sampling with an MCMC method such as Langevin
+dynamics is called \emph{score-based generative modelling}.
+
+\begin{remark}[Three problems with vanilla score matching]
+\label{rem:threeproblems}
+\begin{enumerate}[label=(\roman*)]
+  \item If $x$ lies on a low-dimensional manifold, the density is $0$ off the manifold and $\log p$ is
+  undefined there; natural images are believed to lie on such manifolds.
+  \item The Fisher divergence is an expectation under $p$, so the learned score is inaccurate in
+  low-density regions, which is exactly where sampling starts (random noise).
+  \item For a mixture $p=c_1p_1+c_2p_2$ with disjoint supports, on each support the score equals that
+  of the component, so the weights $c_1,c_2$ are invisible to the score and Langevin dynamics cannot
+  recover them (see \cref{prop:mixtureweights}).
+\end{enumerate}
+Perturbing data with several levels of Gaussian noise addresses all three: Gaussian noise has full
+support (removing the manifold issue), large noise spreads mass into low-density regions (more
+training signal there), and a decreasing sequence of noise levels yields intermediate distributions that
+respect the mixture weights.
+\end{remark}
+
+\begin{definition}[Multi-scale score matching \cite{song2019}]
+For noise levels $\sigma_1,\dots,\sigma_T>0$ let $p_{\sigma_t}(x_t)=\int p(x)\N(x_t\mid x,\sigma_t^2\I)\dd x$,
+and learn one network for all levels:
+\[
+\argmin_\theta\sum_{t=1}^T\lambda(t)\,\E_{p_{\sigma_t}(x_t)}\big[\norm{s_\theta(x_t,t)-\nabla\log p_{\sigma_t}(x_t)}^2\big],\qquad\lambda(t)>0.
+\]
+\end{definition}
+This objective has the same form as the score objective of \cref{prop:scoreparam}. Sampling uses
+\emph{annealed Langevin dynamics}: run Langevin dynamics for $t=T,T-1,\dots,1$ in turn, initialising each
+run from the final sample of the previous one, with decreasing step sizes. This mirrors ancestral
+sampling of the Markovian-HVAE view, where a noise tensor is refined over decreasing noise levels; the two
+frameworks therefore agree both in training objective and in sampling procedure.
+
+\subsection{Guidance}
+\label{sec:guidance-luo}
+
+We often want the conditional distribution $p(x\mid y)$ (class, text embedding, low-resolution image,
+\ldots). The natural way is to feed $y$ to the model together with $t$:
+\[
+p(x_{0:T}\mid y)=p(x_T)\prod_{t=1}^Tp_\theta(x_{t-1}\mid x_t,y),
+\]
+learning $\hat x_\theta(x_t,t,y)\approx x_0$, $\hat\epsilon_\theta(x_t,t,y)\approx\epsilon_0$ or
+$s_\theta(x_t,t,y)\approx\nabla\log p(x_t\mid y)$. Such a model may learn to ignore or downplay $y$;
+\emph{guidance} controls the weight given to $y$ at the cost of diversity.
+
+\subsubsection{Classifier guidance}
+
+\begin{proposition}
+\label{prop:cg}
+For every $t$, $\nabla_{x_t}\log p(x_t\mid y)=\nabla_{x_t}\log p(x_t)+\nabla_{x_t}\log p(y\mid x_t)$.
+\end{proposition}
+\begin{proof}
+Bayes: $\log p(x_t\mid y)=\log p(x_t)+\log p(y\mid x_t)-\log p(y)$, and $\nabla_{x_t}\log p(y)=0$.
+\end{proof}
+
+The first term is the unconditional score, the second the gradient of a classifier on noisy inputs
+(called the adversarial gradient). \emph{Classifier guidance} learns an unconditional diffusion model and,
+separately, a classifier $p(y\mid x_t)$ on noisy inputs, and samples with the scaled score
+\[
+\nabla\log p(x_t)+\gamma\,\nabla\log p(y\mid x_t),\qquad\gamma\ge0,
+\]
+which is the score of the tilted density $\propto p(x_t)p(y\mid x_t)^\gamma$. For $\gamma=0$ this is
+unconditional generation; for large $\gamma$ samples adhere strongly to $y$ at the cost of diversity. A
+drawback is that the classifier must handle arbitrarily noisy inputs, so off-the-shelf pretrained
+classifiers cannot be used; it must be trained alongside the diffusion model.
+
+\subsubsection{Classifier-free guidance}
+
+\begin{proposition}
+\label{prop:cfg-luo}
+Substituting $\nabla\log p(y\mid x_t)=\nabla\log p(x_t\mid y)-\nabla\log p(x_t)$ (from \cref{prop:cg}) into the
+guided score gives
+\[
+\nabla\log p(x_t)+\gamma\big(\nabla\log p(x_t\mid y)-\nabla\log p(x_t)\big)=\gamma\,\nabla\log p(x_t\mid y)+(1-\gamma)\nabla\log p(x_t).
+\]
+\end{proposition}
+
+For $\gamma=0$ the condition is ignored; $\gamma=1$ is the plain conditional model; $\gamma>1$ favours the
+conditional score and moves away from the unconditional one, lowering the probability of samples that
+do not use the condition (and lowering diversity). Learning two models is expensive, so both are learned
+by one conditional network: the unconditional model is obtained by replacing $y$ with a fixed null token
+(e.g.\ zeros) with some probability during training, i.e.\ random dropout of the condition. See
+\cref{sec:cfg} for the formulation of \cite{ho2022}.

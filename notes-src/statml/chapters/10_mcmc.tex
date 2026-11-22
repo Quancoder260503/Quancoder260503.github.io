@@ -1,0 +1,612 @@
+\chapter{Markov chain Monte Carlo}
+\label{ch:mcmc}
+
+Markov chain Monte Carlo (MCMC) samples from a target $\pi$, known only up to a constant, by simulating a Markov chain
+that has $\pi$ as its limiting distribution and averaging along the chain. This chapter develops the
+Markov chain theory needed to justify this, then the two main algorithms, Metropolis--Hastings and Gibbs
+sampling: when a chain built to leave $\pi$ invariant actually converges to $\pi$, and when its ergodic averages
+estimate expectations under $\pi$.
+Standard references are \cite{norris1997} for discrete chains and \cite{robert2004,tierney1994} for general state spaces.
+
+\section{Discrete-time stochastic processes}
+
+\begin{definition}[Stochastic process]
+A discrete-time stochastic process with \emph{state space} $\mathbb X$ is a family $(X_t)_{t\in\mathbb N}$ of random variables with
+values in $\mathbb X$. Typically $\mathbb X$ is discrete (a finite set $\{1,\dots,d\}$ or a countable set such as $\mathbb Z$) or continuous
+(such as $\R^d$).
+\end{definition}
+
+The \emph{finite-dimensional distributions} of the process are the probabilities
+\[
+\mathbb P\big(X_{t_1}\in A_{1},\dots,X_{t_n}\in A_{n}\big)
+\]
+for all finite collections of times $t_1<\dots<t_n$ and measurable sets $A_1,\dots,A_n\subseteq\mathbb X$.
+
+\begin{theorem}[Kolmogorov extension]
+A family of finite-dimensional distributions that is consistent (marginalising the distribution at times
+$t_1,\dots,t_n$ over one of the times gives the distribution at the remaining times) determines a unique
+probability law for the whole process $(X_t)_{t\in\mathbb N}$.
+\end{theorem}
+
+\begin{remark}
+The process is an infinite-dimensional object, so it is not obvious that finitely many times at a time
+suffice. The theorem says they do: to define a process it is enough to specify its finite-dimensional
+distributions consistently.
+\end{remark}
+
+\section{Discrete state spaces}
+
+Throughout this section $\mathbb X$ is finite or countable; without loss of generality $\mathbb X\subseteq\mathbb N$. Unlike in the continuous case,
+where a variable with a density has probability zero of taking any given value, we can work with the
+probabilities $P(X_t=x)$ directly.
+
+\subsection{The Markov property}
+
+By the product rule, for any $t$ and $x_1,\dots,x_t\in\mathbb X$,
+\begin{align*}
+P(X_1=x_1,\dots,X_t=x_t)&=P(X_1=x_1)\,P(X_2=x_2\mid X_1=x_1)\cdots P(X_t=x_t\mid X_{1:t-1}=x_{1:t-1})\\
+&=P(X_1=x_1)\prod_{s=2}^tP(X_s=x_s\mid X_{1:s-1}=x_{1:s-1}).
+\end{align*}
+
+\begin{definition}[Markov chain]
+$(X_t)$ is a \emph{Markov chain} if it has the \emph{Markov property}: for every $s\ge2$,
+\[
+P(X_s=x_s\mid X_{1:s-1}=x_{1:s-1})=P(X_s=x_s\mid X_{s-1}=x_{s-1}).
+\]
+It is \emph{homogeneous} if these conditional probabilities do not depend on time:
+\[
+P(X_t=y\mid X_{t-1}=x)=P(X_{t+s}=y\mid X_{t+s-1}=x)\quad\text{for all }x,y\in\mathbb X,\ s,t\in\mathbb N.
+\]
+\end{definition}
+
+For a homogeneous chain we define the \emph{transition matrix} or \emph{kernel}
+\[
+K_{x,y}=K(x,y)=P(X_t=y\mid X_{t-1}=x),
+\]
+a stochastic matrix: $K_{x,y}\ge0$ and $\sum_yK_{x,y}=1$. Writing $\mu_t(x)=P(X_t=x)$ for the law of $X_t$,
+\[
+P(X_1=x_1,\dots,X_t=x_t)=\mu_1(x_1)\prod_{s=2}^tK_{x_{s-1},x_s}.
+\]
+
+\begin{proposition}[Chapman--Kolmogorov]
+\label{prop:ck}
+Let $K^{(n)}_{x,y}=P(X_{t+n}=y\mid X_t=x)$ be the $n$-step transition probability. Then
+\[
+K^{(m+n)}_{x,y}=\sum_{z\in\mathbb X}K^{(m)}_{x,z}K^{(n)}_{z,y},
+\]
+so $K^{(n)}=K^n$, the $n$-th matrix power. Consequently
+\begin{align*}
+\mu_{t+1}(y)&=\sum_{x\in\mathbb X}\mu_t(x)K_{x,y},\\
+\mu_{t+n}&=\mu_tK^n,
+\end{align*}
+where laws are row vectors and, for finite $\mathbb X$, these are ordinary vector--matrix products.
+\end{proposition}
+\begin{proof}
+Condition on the state at time $t+m$ and use the Markov property and homogeneity:
+\begin{align*}
+P(X_{t+m+n}=y\mid X_t=x)&=\sum_zP(X_{t+m}=z\mid X_t=x)\,P(X_{t+m+n}=y\mid X_{t+m}=z,X_t=x)\\
+&=\sum_zK^{(m)}_{x,z}K^{(n)}_{z,y}.
+\end{align*}
+Since $K^{(1)}=K$, induction gives $K^{(n)}=K^n$. The marginal recursion is the law of total probability.
+\end{proof}
+
+\begin{remark}
+Most MCMC methods use homogeneous chains, but simulated annealing, adaptive MCMC and particle filters
+rely on non-homogeneous ones, which are harder to analyse. From now on all chains are homogeneous.
+\end{remark}
+
+\subsection{Irreducibility and periodicity}
+
+\begin{definition}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+  \item A state $y$ is \emph{accessible} from $x$, written $x\to y$, if $K^n_{x,y}>0$ for some $n\ge1$, i.e.
+  \[
+  \inf\{t>1:P(X_t=y\mid X_1=x)>0\}<\infty .
+  \]
+  \item States $x$ and $y$ \emph{communicate} if $x\to y$ and $y\to x$.
+  \item The chain is \emph{irreducible} if $x\to y$ for all $x,y\in\mathbb X$. Given a distribution $\xi$ on $\mathbb X$ with support
+  \[
+  \operatorname{supp}(\xi)=\{x\in\mathbb X:\xi(x)>0\},
+  \]
+  the chain is \emph{$\xi$-irreducible} if $x\to y$ for all $x,y\in\operatorname{supp}(\xi)$.
+  \item The chain is \emph{strongly} ($\xi$-)irreducible if every state (of $\operatorname{supp}(\xi)$) can be reached from every other in a single
+  step: $K_{x,y}>0$.
+  \item The \emph{period} of a state $x$ is
+  \[
+  d(x)=\gcd\{s\ge1:K^s_{x,x}>0\}.
+  \]
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}
+\label{prop:period}
+Communicating states have the same period. Hence all states of an irreducible chain share one period,
+called the period of the chain; the chain is \emph{aperiodic} if it is $1$ and \emph{periodic} otherwise.
+\end{proposition}
+\begin{proof}
+Let $x$ and $y$ communicate, with $K^r_{x,y}>0$ and $K^s_{y,x}>0$, and let $t$ be any length with $K^t_{y,y}>0$. By
+Chapman--Kolmogorov,
+\begin{align*}
+K^{r+s}_{x,x}&\ge K^r_{x,y}K^s_{y,x}>0,\\
+K^{r+t+s}_{x,x}&\ge K^r_{x,y}K^t_{y,y}K^s_{y,x}>0.
+\end{align*}
+So $d(x)$ divides both $r+s$ and $r+s+t$, hence their difference $t$. Thus $d(x)$ is a common divisor of all
+return lengths to $y$, so $d(x)\mid d(y)$ and $d(x)\le d(y)$. By symmetry $d(y)\le d(x)$.
+\end{proof}
+
+\subsection{Transience and recurrence}
+
+The number of visits to $x$ by an infinitely long run is
+\[
+\eta_x=\sum_{k=1}^\infty\mathbb I_x(X_k).
+\]
+We write $\E_x[\phi(X_1,X_2,\dots)]$ for an expectation under the chain started at $X_1=x$, and $\E_\mu$ when $X_1\sim\mu$.
+
+\begin{definition}[Transience and recurrence]
+A state $x$ is \emph{transient} if $\E_x[\eta_x]<\infty$ and \emph{recurrent} if $\E_x[\eta_x]=\infty$.
+\end{definition}
+
+\begin{proposition}
+\label{prop:recclass}
+Communicating states are either both transient or both recurrent. In particular, for an irreducible chain
+transience and recurrence are properties of the chain.
+\end{proposition}
+\begin{proof}
+Note that $\E_x[\eta_x]=\sum_{k\ge1}P_x(X_k=x)=\sum_{n\ge0}K^n_{x,x}$. With $r,s$ as in the proof of \cref{prop:period},
+\[
+\sum_{n\ge0}K^{r+n+s}_{x,x}\ge K^r_{x,y}\Big(\sum_{n\ge0}K^n_{y,y}\Big)K^s_{y,x},
+\]
+so $\E_y[\eta_y]=\infty$ implies $\E_x[\eta_x]=\infty$. The converse follows by symmetry.
+\end{proof}
+
+\subsection{Equilibrium}
+
+\begin{definition}[Invariant distribution]
+A distribution $\pi$ on $\mathbb X$ is \emph{invariant} (or \emph{stationary}) for $K$ if
+\[
+\pi K=\pi,
+\]
+i.e.\ $\pi$ is a left eigenvector of $K$ with eigenvalue $1$, normalised to sum to one.
+\end{definition}
+
+If $X_t\sim\pi$ for some $t$, then $X_{t+k}\sim\pi K^k=\pi$ for all $k\in\mathbb N$; the chain is then said to be in its
+\emph{stationary regime}.
+
+\begin{theorem}[Convergence to equilibrium, {\cite[Thm.~1.8.3]{norris1997}}]
+\label{thm:convequil}
+Let $(X_t)$ be an irreducible, aperiodic Markov chain on a discrete space $\mathbb X$ with invariant distribution $\pi$.
+Then for every initial distribution $\mu$,
+\[
+P_\mu(X_t=x)\xrightarrow[t\to\infty]{}\pi(x)\quad\text{for all }x\in\mathbb X .
+\]
+In particular $\pi$ is the unique invariant distribution.
+\end{theorem}
+
+\begin{remark}
+The initial distribution is forgotten. Uniqueness follows by starting the chain at any invariant $\pi'$: then
+$P_{\pi'}(X_t=x)=\pi'(x)$ for all $t$, but the limit is $\pi(x)$, so $\pi'=\pi$. Neither hypothesis can be dropped: the
+identity kernel (reducible) has every distribution invariant, and the two-state flip $K=\begin{psmallmatrix}0&1\\1&0\end{psmallmatrix}$ (period $2$)
+oscillates forever when started at a single state.
+\end{remark}
+
+A chain whose marginals converge to $\pi$ from every initial distribution is called \emph{ergodic}, and $\pi$ is its
+\emph{equilibrium distribution}.
+
+In MCMC we start from a target $\pi$ and must construct $K$ with $\pi$ invariant and ergodic. Detailed balance is the usual
+tool for invariance.
+
+\begin{definition}[Detailed balance]
+$K$ satisfies \emph{detailed balance} with respect to $\pi$ if
+\[
+\pi(x)K_{x,y}=\pi(y)K_{y,x}\quad\text{for all }x,y\in\mathbb X .
+\]
+\end{definition}
+
+\begin{proposition}
+\label{prop:detailedbalance}
+If $K$ satisfies detailed balance with respect to $\pi$, then $\pi$ is invariant for $K$.
+\end{proposition}
+\begin{proof}
+Sum the detailed balance equation over $x$: for every $y$,
+\[
+(\pi K)(y)=\sum_x\pi(x)K_{x,y}=\sum_x\pi(y)K_{y,x}=\pi(y).\qedhere
+\]
+\end{proof}
+
+So a kernel that satisfies detailed balance for $\pi$ and is irreducible and aperiodic converges to $\pi$ from any
+starting distribution, by \cref{thm:convequil}.
+
+\subsection{Time reversal and reversibility}
+
+\begin{proposition}[Time-reversed chain]
+\label{prop:timerev}
+Let $(X_t)_{1\le t\le T}$ be an irreducible chain with kernel $K$ and invariant distribution $\pi>0$, started at stationarity,
+$X_1\sim\pi$. Define $Y_t=X_{T+1-t}$ for $1\le t\le T$. Then $(Y_t)$ is a Markov chain with initial distribution $\pi$ and
+kernel $\hat K$ given by
+\[
+\pi(y)\hat K_{y,x}=\pi(x)K_{x,y}\quad\text{for all }x,y\in\mathbb X,
+\]
+and $\hat K$ is irreducible with invariant distribution $\pi$. $(Y_t)$ is called the \emph{time reversal} of $(X_t)$.
+\end{proposition}
+\begin{proof}
+$\hat K$ is stochastic: $\sum_x\hat K_{y,x}=\sum_x\pi(x)K_{x,y}/\pi(y)=(\pi K)(y)/\pi(y)=1$. For any path, using the
+stationary joint law of $X$,
+\begin{align*}
+P(Y_1=y_1,\dots,Y_T=y_T)&=P(X_1=y_T,\dots,X_T=y_1)\\
+&=\pi(y_T)K_{y_T,y_{T-1}}\cdots K_{y_2,y_1}\\
+&=\pi(y_1)\hat K_{y_1,y_2}\cdots\hat K_{y_{T-1},y_T},
+\end{align*}
+where the last line applies $\pi(x)K_{x,y}=\pi(y)\hat K_{y,x}$ repeatedly from the left. This is the law of a Markov chain with
+kernel $\hat K$ started from $\pi$. Invariance: $\sum_y\pi(y)\hat K_{y,x}=\pi(x)\sum_yK_{x,y}=\pi(x)$. Irreducibility: a path $x\to y$ of positive
+probability under $K$, reversed, is a path $y\to x$ of positive probability under $\hat K$.
+\end{proof}
+
+\begin{definition}[Reversibility]
+An irreducible chain with kernel $K$ and invariant distribution $\pi$ is \emph{reversible} with respect to $\pi$ if
+$K=\hat K$; equivalently, at stationarity,
+\[
+P(X_t=x\mid X_{t+1}=y)=P(X_{t+1}=x\mid X_t=y)\quad\text{for all }x,y\in\mathbb X .
+\]
+\end{definition}
+
+\begin{proposition}[Detailed balance implies reversibility]
+\label{prop:dbrev}
+If $K$ satisfies detailed balance with respect to $\pi$, the chain is reversible with respect to $\pi$.
+\end{proposition}
+\begin{proof}
+At stationarity, by Bayes' theorem and detailed balance,
+\begin{align*}
+P(X_t=x\mid X_{t+1}=y)&=\frac{P(X_{t+1}=y\mid X_t=x)P(X_t=x)}{P(X_{t+1}=y)}\\
+&=\frac{\pi(x)K_{x,y}}{\pi(y)}\\
+&=\frac{\pi(y)K_{y,x}}{\pi(y)}\\
+&=K_{y,x}\\
+&=P(X_{t+1}=x\mid X_t=y).
+\end{align*}
+Equivalently, detailed balance is exactly the defining equation of $\hat K$ with $\hat K=K$.
+\end{proof}
+
+\section{General state spaces}
+\label{sec:generalstate}
+
+For $\mathbb X=\R^d$ the chain is described by a \emph{transition kernel} $K(x,\cdot)$, a probability measure for each $x$, often with a
+density part plus a point mass. We use only the following notions, which mirror the discrete ones.
+
+\begin{definition}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+  \item $P(X_t\in A\mid X_{t-1}=x)=\int_AK(x,x')\dd x'$, where $K(x,\cdot)$ may contain a Dirac mass $\delta_x$.
+  \item $\pi$ is \emph{invariant} for $K$ if
+  \[
+  \int_{\mathbb X}\pi(x)K(x,x')\dd x=\pi(x').
+  \]
+  \item $K$ is \emph{$\pi$-reversible} (satisfies detailed balance) if
+  \[
+  \pi(x)K(x,x')=\pi(x')K(x',x)
+  \]
+  as measures on $\mathbb X\times\mathbb X$. Integrating over $x$ shows that this implies invariance, exactly as in \cref{prop:detailedbalance}.
+  \item The chain is \emph{$\pi$-irreducible} if for every $x$ and every set $A$ with $\pi(A)>0$ there is $t$ with
+  $P(X_t\in A\mid X_1=x)>0$; \emph{strongly} $\pi$-irreducible if this holds with $t=2$, i.e.\ in one step.
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[Ergodic theorem, \cite{tierney1994}]
+\label{thm:ergodic}
+Suppose $K$ has invariant distribution $\pi$ and is $\pi$-irreducible. Then the chain is recurrent, $\pi$ is its unique
+invariant distribution, and for every $\pi$-integrable $\phi:\mathbb X\to\R$,
+\[
+\frac1t\sum_{i=1}^t\phi(X^{(i)})\xrightarrow[t\to\infty]{\text{a.s.}}\int_{\mathbb X}\phi(x)\pi(x)\dd x
+\]
+for $\pi$-almost every starting value $X^{(1)}$. If the chain is moreover \emph{Harris recurrent}, this holds for every
+starting value.
+\end{theorem}
+
+\planned{A fuller treatment of continuous-state chains: Harris recurrence, total-variation convergence, and
+geometric ergodicity via drift and minorisation conditions.}
+
+\section{The Metropolis--Hastings algorithm}
+
+\subsection{The algorithm and its kernel}
+
+Let $\pi$ be a density on $\mathbb X$ (typically $\mathbb X=\R^d$) and let $q(\cdot\mid x)$ be a \emph{proposal} density for each $x\in\mathbb X$:
+\begin{align*}
+q(x'\mid x) &\ge0, \\
+\int_{\mathbb X}q(x'\mid x)\dd x' &=1.
+\end{align*}
+
+\begin{algorithm}[Metropolis--Hastings]
+\label{alg:mh}
+Start from an arbitrary $X^{(1)}$. For $t=2,3,\dots$:
+\begin{enumerate}
+  \item sample a candidate $X\sim q(\cdot\mid X^{(t-1)})$;
+  \item compute
+  \[
+  \alpha(X\mid X^{(t-1)})=\min\Big(1,\frac{\pi(X)\,q(X^{(t-1)}\mid X)}{\pi(X^{(t-1)})\,q(X\mid X^{(t-1)})}\Big);
+  \]
+  \item with probability $\alpha(X\mid X^{(t-1)})$ set $X^{(t)}=X$; otherwise set $X^{(t)}=X^{(t-1)}$.
+\end{enumerate}
+In practice, draw $u\sim\mathcal U(0,1)$ and accept if $u\le\alpha$. Several proposal types $q_k$ may be used in turn or at random,
+each with its own acceptance probability.
+\end{algorithm}
+
+\begin{remark}[Metropolis algorithm]
+For a symmetric proposal, $q(x'\mid x)=q(x\mid x')$, the acceptance probability reduces to
+\[
+\alpha(x'\mid x)=\min\Big(1,\frac{\pi(x')}{\pi(x)}\Big),
+\]
+so moves that increase $\pi$ are always accepted.
+\end{remark}
+
+\begin{remark}
+Only pointwise evaluations of $\pi$ up to a constant are needed: if $\tilde\pi\propto\pi$, then for all $x$,
+\[
+\frac{\pi(x)\,q(x^{(t-1)}\mid x)}{\pi(x^{(t-1)})\,q(x\mid x^{(t-1)})}=\frac{\tilde\pi(x)\,q(x^{(t-1)}\mid x)}{\tilde\pi(x^{(t-1)})\,q(x\mid x^{(t-1)})} .
+\]
+\end{remark}
+
+From state $x$, the overall probability of accepting a proposal is
+\[
+a(x)=\int_{\mathbb X}\alpha(x'\mid x)\,q(x'\mid x)\dd x' .
+\]
+
+\begin{proposition}[Metropolis--Hastings kernel]
+\label{prop:mhkernel}
+The transition kernel of \cref{alg:mh} is
+\[
+K(x,x')=\alpha(x'\mid x)\,q(x'\mid x)+\big(1-a(x)\big)\,\delta_x(x'),
+\]
+where $\delta_x$ is the Dirac mass at $x$.
+\end{proposition}
+\begin{proof}
+For a measurable $A\subseteq\mathbb X$, split on whether the proposal is accepted:
+\begin{align*}
+P(X^{(t)}\in A\mid X^{(t-1)}=x)&=P(X^{(t)}\in A,\ \text{accept}\mid x)+P(X^{(t)}\in A,\ \text{reject}\mid x)\\
+&=P(X^{(t)}\in A,\ \text{accept}\mid x)+P(X^{(t)}\in A\mid\text{reject},x)\,P(\text{reject}\mid x)\\
+&=\int_A\alpha(x'\mid x)\,q(x'\mid x)\dd x'+\Big(\int_A\delta_x(x')\dd x'\Big)\big(1-a(x)\big).
+\end{align*}
+The first term holds because the candidate has density $q(\cdot\mid x)$ and is kept with probability $\alpha$; the second because
+a rejection leaves the chain at $x$, which happens with probability $1-a(x)$. Comparing with
+$P(X^{(t)}\in A\mid X^{(t-1)}=x)=\int_AK(x,x')\dd x'$ for all $A$ identifies $K$.
+\end{proof}
+
+\subsection{Convergence results}
+
+\begin{proposition}
+\label{prop:mhrev}
+The Metropolis--Hastings kernel is $\pi$-reversible: for all $x,x'\in\mathbb X$,
+\[
+\pi(x)K(x,x')=\pi(x')K(x',x).
+\]
+Hence $\pi$ is invariant:
+\[
+\int_{\mathbb X}\pi(x)K(x,x')\dd x=\pi(x').
+\]
+\end{proposition}
+\begin{proof}
+For the continuous part,
+\begin{align*}
+\pi(x)\,q(x'\mid x)\,\alpha(x'\mid x)&=\pi(x)\,q(x'\mid x)\min\Big(1,\frac{\pi(x')\,q(x\mid x')}{\pi(x)\,q(x'\mid x)}\Big)\\
+&=\min\big(\pi(x)\,q(x'\mid x),\;\pi(x')\,q(x\mid x')\big)\\
+&=\pi(x')\,q(x\mid x')\min\Big(1,\frac{\pi(x)\,q(x'\mid x)}{\pi(x')\,q(x\mid x')}\Big)\\
+&=\pi(x')\,q(x\mid x')\,\alpha(x\mid x'),
+\end{align*}
+which is symmetric in $(x,x')$. The rejection part $\pi(x)\big(1-a(x)\big)\delta_x(x')$ is non-zero only on the diagonal $x=x'$, where it equals
+$\pi(x')\big(1-a(x')\big)\delta_{x'}(x)$. Adding the two parts gives $\pi(x)K(x,x')=\pi(x')K(x',x)$. Integrating over $x$ and using $\int K(x',x)\dd x=1$ gives
+invariance.
+\end{proof}
+
+Invariance alone does not make $\pi$ the limiting distribution; we also need $\pi$-irreducibility.
+
+\begin{proposition}
+\label{prop:mhirr}
+If $q(x'\mid x)>0$ for all $x,x'\in\mathbb X$ (for example a Gaussian random-walk proposal), the Metropolis--Hastings chain is strongly
+$\pi$-irreducible.
+\end{proposition}
+\begin{proof}
+For $x\in\operatorname{supp}(\pi)$ and $x'\in\operatorname{supp}(\pi)$, the ratio inside $\alpha(x'\mid x)$ is positive, so $\alpha(x'\mid x)q(x'\mid x)>0$. Hence for $\pi(A)>0$,
+\[
+P(X^{(t)}\in A\mid X^{(t-1)}=x)\ge\int_{A\cap\operatorname{supp}(\pi)}\alpha(x'\mid x)\,q(x'\mid x)\dd x'>0.\qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Ergodic averages for Metropolis--Hastings]
+\label{thm:mhergodic}
+If the Metropolis--Hastings chain is $\pi$-irreducible, then for every $\pi$-integrable $\phi:\mathbb X\to\R$,
+\[
+\lim_{t\to\infty}\frac1t\sum_{i=1}^t\phi(X^{(i)})=\int_{\mathbb X}\phi(x)\pi(x)\dd x\quad\text{almost surely},
+\]
+for every starting value $X^{(1)}$.
+\end{theorem}
+\begin{proof}
+A $\pi$-irreducible Metropolis--Hastings chain is Harris recurrent \cite{tierney1994}. Combine this with
+\cref{prop:mhrev} and \cref{thm:ergodic}.
+\end{proof}
+
+\begin{remark}[Choosing the proposal]
+In continuous spaces a Gaussian random-walk proposal centred at the current state is common. A small
+variance gives high acceptance but a slow random walk with long correlation times; a large variance gives
+many rejections, because most proposals land in low-density regions. If $\pi$ varies on very different length
+scales in different directions, convergence can be very slow.
+\end{remark}
+
+\section{Gibbs sampling}
+
+\subsection{The algorithm}
+
+Let the target density be $\pi(x)=\pi(x_1,\dots,x_d)$ and write $x_{-j}=(x_1,\dots,x_{j-1},x_{j+1},\dots,x_d)$. The \emph{full conditionals} are the
+densities $\pi_{X_j\mid X_{-j}}(\cdot\mid x_{-j})$.
+
+\begin{algorithm}[Systematic scan Gibbs sampler]
+\label{alg:sysgibbs}
+Given an initial value $X^{(1)}=(X^{(1)}_1,\dots,X^{(1)}_d)$, for each $t=2,3,\dots$ and each $j=1,\dots,d$ in turn, sample
+\[
+X^{(t)}_j\sim\pi_{X_j\mid X_{-j}}\big(\cdot\mid X^{(t)}_1,\dots,X^{(t)}_{j-1},X^{(t-1)}_{j+1},\dots,X^{(t-1)}_d\big).
+\]
+In the \emph{random-scan} variant, each step instead draws an index $J$ from a distribution on $\{1,\dots,d\}$ and resamples
+$X_J$ from its full conditional.
+\end{algorithm}
+
+\begin{proposition}[Gibbs as Metropolis--Hastings]
+\label{prop:gibbsmh}
+Updating $x_j$ from its full conditional is a Metropolis--Hastings step (\cref{alg:mh}) with proposal
+\[
+q_j(x'\mid x)=\pi_{X_j\mid X_{-j}}(x'_j\mid x_{-j})\,\delta_{x_{-j}}(x'_{-j}),
+\]
+whose acceptance probability is always $1$.
+\end{proposition}
+\begin{proof}
+Since $x'_{-j}=x_{-j}$ and $\pi(x)=\pi_{X_j\mid X_{-j}}(x_j\mid x_{-j})\,\pi_{X_{-j}}(x_{-j})$,
+\begin{align*}
+\frac{\pi(x')\,q_j(x\mid x')}{\pi(x)\,q_j(x'\mid x)}&=\frac{\pi_{X_j\mid X_{-j}}(x'_j\mid x_{-j})\,\pi_{X_{-j}}(x_{-j})\,\pi_{X_j\mid X_{-j}}(x_j\mid x_{-j})}{\pi_{X_j\mid X_{-j}}(x_j\mid x_{-j})\,\pi_{X_{-j}}(x_{-j})\,\pi_{X_j\mid X_{-j}}(x'_j\mid x_{-j})}\\
+&=1.\qedhere
+\end{align*}
+\end{proof}
+
+\begin{remark}[Why Gibbs sampling]
+It reduces sampling from a high-dimensional distribution to a sequence of low-dimensional conditional
+samples, with no tuning and no rejections. Variables can be updated in blocks when a block conditional is
+tractable. When a conditional has no standard form, rejection sampling or a Metropolis--Hastings step can be
+used inside the Gibbs loop.
+\end{remark}
+
+\subsection{The Hammersley--Clifford theorem}
+
+Under a mild regularity condition, the full conditionals determine the joint distribution.
+
+\begin{definition}[Positivity condition]
+A density $\pi(x_1,\dots,x_d)$ with marginals $\pi_{X_i}$ satisfies the \emph{positivity condition} if
+\[
+\pi_{X_i}(x_i)>0\ \text{for all } i\quad\Longrightarrow\quad\pi(x_1,\dots,x_d)>0 .
+\]
+Equivalently, the support of $\pi$ is the Cartesian product of the supports of its marginals.
+\end{definition}
+
+\begin{theorem}[Hammersley--Clifford]
+\label{thm:hammersleyclifford-gibbs}
+Let $\pi$ satisfy the positivity condition and fix any $z=(z_1,\dots,z_d)\in\operatorname{supp}(\pi)$. Then for every $x\in\operatorname{supp}(\pi)$,
+\[
+\pi(x_1,\dots,x_d)=\pi(z_1,\dots,z_d)\prod_{j=1}^d\frac{\pi_{X_j\mid X_{-j}}(x_j\mid x_1,\dots,x_{j-1},z_{j+1},\dots,z_d)}{\pi_{X_j\mid X_{-j}}(z_j\mid x_1,\dots,x_{j-1},z_{j+1},\dots,z_d)} .
+\]
+In particular $\pi$ is determined, up to normalisation, by its full conditionals.
+\end{theorem}
+\begin{proof}
+For $j=0,\dots,d$ let $w^{(j)}=(x_1,\dots,x_j,z_{j+1},\dots,z_d)$, so that $w^{(0)}=z$ and $w^{(d)}=x$. Each coordinate of $w^{(j)}$ is a coordinate of $x$ or of $z$,
+both in the support, so every marginal is positive at it; by positivity, $\pi(w^{(j)})>0$ for all $j$.
+
+The points $w^{(j)}$ and $w^{(j-1)}$ differ only in coordinate $j$, and share the other coordinates
+$u_j=(x_1,\dots,x_{j-1},z_{j+1},\dots,z_d)$. Writing $\pi(w)=\pi_{X_j\mid X_{-j}}(w_j\mid u_j)\,\pi_{X_{-j}}(u_j)$ for both,
+\[
+\frac{\pi(w^{(j)})}{\pi(w^{(j-1)})}=\frac{\pi_{X_j\mid X_{-j}}(x_j\mid u_j)}{\pi_{X_j\mid X_{-j}}(z_j\mid u_j)},
+\]
+where the denominator is positive because $\pi(w^{(j-1)})>0$. Multiplying over $j=1,\dots,d$, the left-hand side telescopes to
+$\pi(x)/\pi(z)$.
+\end{proof}
+
+\begin{remark}
+Positivity guarantees that the conditional densities in the ratios are well defined and non-zero. The
+theorem presupposes that $\pi$ is a genuine density; an arbitrary collection of conditional distributions
+need not be \emph{compatible}, i.e.\ there may be no joint distribution having them as its full conditionals.
+\Cref{thm:hc-mrf} is the corresponding statement for Markov random fields.
+\end{remark}
+
+\subsection{Convergence of the Gibbs sampler}
+
+Write $x=x^{(t-1)}$ for the current state and $x'=x^{(t)}$ for the next one. The systematic-scan kernel is
+\[
+K(x,x')=\prod_{j=1}^d\pi_{X_j\mid X_{-j}}\big(x'_j\mid x'_1,\dots,x'_{j-1},x_{j+1},\dots,x_d\big).
+\]
+
+\begin{proposition}
+\label{prop:gibbsinv}
+The systematic-scan Gibbs kernel admits $\pi$ as an invariant distribution:
+\[
+\int_{\mathbb X}\pi(x)K(x,x')\dd x=\pi(x').
+\]
+\end{proposition}
+\begin{proof}
+$K=K_1K_2\cdots K_d$ is the composition of the single-site kernels
+\[
+K_j(x,x')=\pi_{X_j\mid X_{-j}}(x'_j\mid x_{-j})\,\delta_{x_{-j}}(x'_{-j}),
+\]
+which update coordinate $j$ only. Each $K_j$ leaves $\pi$ invariant:
+\begin{align*}
+\int\pi(x)K_j(x,x')\dd x&=\pi_{X_j\mid X_{-j}}(x'_j\mid x'_{-j})\int\pi(x_j,x'_{-j})\dd x_j\\
+&=\pi_{X_j\mid X_{-j}}(x'_j\mid x'_{-j})\,\pi_{X_{-j}}(x'_{-j})\\
+&=\pi(x').
+\end{align*}
+A composition of $\pi$-invariant kernels is $\pi$-invariant, since $\pi K_1\cdots K_d=\pi K_2\cdots K_d=\dots=\pi$.
+\end{proof}
+
+\begin{remark}
+Each single-site kernel $K_j$ satisfies detailed balance with respect to $\pi$, and so does the random-scan
+kernel $\sum_jp_jK_j$. Their systematic composition, however, is in general \emph{not} reversible:
+\[
+\pi(x)K(x,x')\neq\pi(x')K(x',x)\quad\text{in general},
+\]
+because the reversed sweep updates the coordinates in the opposite order. Invariance is all that is needed.
+\end{remark}
+
+\begin{proposition}
+\label{prop:gibbsirr}
+If $\pi$ satisfies the positivity condition, the systematic-scan Gibbs sampler is strongly $\pi$-irreducible,
+hence $\pi$-irreducible and recurrent.
+\end{proposition}
+\begin{proof}
+Let $x\in\operatorname{supp}(\pi)$ and let $A$ satisfy $\pi(A)=\int_A\pi(x')\dd x'>0$. Then
+\[
+P(X^{(t)}\in A\mid X^{(t-1)}=x)=\int_A\prod_{j=1}^d\pi_{X_j\mid X_{-j}}\big(x'_j\mid x'_1,\dots,x'_{j-1},x_{j+1},\dots,x_d\big)\dd x'.
+\]
+For $x'\in A\cap\operatorname{supp}(\pi)$, each point $(x'_1,\dots,x'_j,x_{j+1},\dots,x_d)$ mixes coordinates of two points of the support, so by positivity it lies in the
+support and each full conditional in the integrand is positive. The integrand is therefore positive on
+$A\cap\operatorname{supp}(\pi)$, a set of positive Lebesgue measure, so the probability is positive: $A$ is reached in one step.
+Since $\pi$ is invariant (\cref{prop:gibbsinv}), recurrence follows from \cref{thm:ergodic}.
+\end{proof}
+
+\begin{theorem}[Ergodic averages for Gibbs]
+\label{thm:gibbsergodic}
+If the systematic-scan Gibbs chain is $\pi$-irreducible and recurrent (both hold under the positivity condition),
+then for every $\pi$-integrable $\phi:\mathbb X\to\R$,
+\[
+\lim_{t\to\infty}\frac1t\sum_{i=1}^t\phi(X^{(i)})=\int_{\mathbb X}\phi(x)\pi(x)\dd x\quad\text{almost surely},
+\]
+for $\pi$-almost every starting value $X^{(1)}$.
+\end{theorem}
+\begin{proof}
+Combine \cref{prop:gibbsinv,prop:gibbsirr} with \cref{thm:ergodic}.
+\end{proof}
+
+\subsection{Example: a bivariate Gaussian}
+
+\begin{proposition}[Gibbs sampling a bivariate Gaussian]
+\label{prop:gibbsbivariate}
+Let the target be
+\[
+\N\big(0,\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}\big)
+\]
+with $\lvert\rho\rvert<1$, so that $\theta_1\mid\theta_2\sim\N(\rho\theta_2,1-\rho^2)$ and $\theta_2\mid\theta_1\sim\N(\rho\theta_1,1-\rho^2)$. Starting from a
+fixed $\theta_2^{(0)}$ and updating $\theta_1$ then $\theta_2$ in each sweep, after $t\ge1$ sweeps
+\[
+\begin{pmatrix}\theta_1^{(t)}\\\theta_2^{(t)}\end{pmatrix}\sim\N\left(\begin{pmatrix}\rho^{2t-1}\theta_2^{(0)}\\\rho^{2t}\theta_2^{(0)}\end{pmatrix},\begin{pmatrix}1-\rho^{4t-2}&\rho-\rho^{4t-1}\\\rho-\rho^{4t-1}&1-\rho^{4t}\end{pmatrix}\right),
+\]
+which converges to the target as $t\to\infty$, geometrically at rate $\rho^2$ per sweep.
+\end{proposition}
+\begin{proof}
+Write $\theta_1^{(t)}=\rho\theta_2^{(t-1)}+\varepsilon_t$ and $\theta_2^{(t)}=\rho\theta_1^{(t)}+\varepsilon'_t$ with independent $\N(0,1-\rho^2)$ noises. Then
+$\theta_2^{(t)}=\rho^2\theta_2^{(t-1)}+\rho\varepsilon_t+\varepsilon'_t$, so $m_t=\E\theta_2^{(t)}=\rho^{2t}\theta_2^{(0)}$ and $v_t=\Var\theta_2^{(t)}$ satisfies
+\begin{align*}
+v_t &=\rho^4v_{t-1}+\rho^2(1-\rho^2)+(1-\rho^2)=\rho^4v_{t-1}+1-\rho^4, \\
+v_0 &=0,
+\end{align*}
+so $v_t=1-\rho^{4t}$. Next $\E\theta_1^{(t)}=\rho m_{t-1}=\rho^{2t-1}\theta_2^{(0)}$ and $\Var\theta_1^{(t)}=\rho^2v_{t-1}+1-\rho^2=1-\rho^{4t-2}$. Finally
+\begin{align*}
+\Cov(\theta_1^{(t)},\theta_2^{(t)}) &= \rho\Var\theta_1^{(t)} \\
+&= \rho-\rho^{4t-1}.
+\end{align*}
+Everything is Gaussian as a linear combination of Gaussians.
+\end{proof}
+
+\begin{remark}
+The more correlated the target ($\lvert\rho\rvert\to1$), the slower the convergence. Successive samples are dependent,
+so the effective sample size can be much smaller than the chain length; \emph{thinning} (keeping every
+$n$-th sample) reduces storage of correlated samples.
+\end{remark}

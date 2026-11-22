@@ -1,0 +1,343 @@
+\section{Diffusion probabilistic model solvers (DPM-Solver)}
+\label{sec:dpm}
+
+DPM-Solver \cite{lu2022dpm} is a dedicated high-order solver for the probability flow ODE of diffusion
+models with convergence guarantees; on images it reaches high sample quality with only about 10--20
+function evaluations. This section derives it: first the link between diffusion models and ODEs, then
+the solver, then its data-prediction variant DPM-Solver++ \cite{lu2022dpmpp}, which empirically works
+well with classifier-free guidance, and finally convergence proofs.
+
+\subsection{Sampling by solving an ODE}
+
+\subsubsection{Generative modelling with SDEs}
+
+Recall from \cref{sec:sde}: a forward Itô SDE $\dd x=f(x,t)\dd t+g(t)\dd w$ on $[0,T]$ carries $p_0$ (data)
+to $p_T$ (prior); the reverse diffusion is $\dd x=[f(x,t)-g(t)^2\nabla_x\log p_t(x)]\dd t+g(t)\dd\bar w$
+(\cref{thm:reverse}); and the probability flow ODE
+$\dd x=[f(x,t)-\frac12g(t)^2\nabla_x\log p_t(x)]\dd t$ has the same marginals (\cref{thm:pfode}). With a
+learned score it is a neural ODE.
+
+\subsubsection{Deterministic sampling of diffusion models}
+
+\begin{assumption}[Noise schedule]
+\label{ass:dpmsched}
+\textbf{Notation for this section:} $\alpha_t,\sigma_t>0$ are scalar functions with
+\[
+q_{0t}(x_t\mid x_0)=\N\big(x_t\mid\alpha_tx_0,\sigma_t^2\I\big),\qquad t\in[0,T],
+\]
+continuously differentiable in $t$, with $q_T(x_T)\approx\N(0,\I)$. For the discrete-time model of
+\cref{sec:diffusion}, $\alpha_t=\sqrt{\ab_t}$ and $\sigma_t=\sqrt{1-\ab_t}$. The half log-SNR
+$\lambda_t=\log(\alpha_t/\sigma_t)=\frac12\log\SNR(t)$ is assumed \emph{strictly decreasing} in $t$, so it has a
+continuous inverse $t_\lambda(\cdot)$.
+\end{assumption}
+
+\begin{proposition}[SDE with prescribed marginals, \cite{kingma2021}]
+\label{prop:dpmfg}
+Suppose additionally $\alpha_0=1$, $\sigma_0=0$. The linear SDE $\dd x_t=f(t)x_t\dd t+g(t)\dd w$ has transition
+kernel $q_{0t}$ for all $t$ if and only if
+\[
+f(t)=\frac{\dd\log\alpha_t}{\dd t},\qquad g(t)^2=\frac{\dd\sigma_t^2}{\dd t}-2\sigma_t^2\frac{\dd\log\alpha_t}{\dd t}=-2\sigma_t^2\frac{\dd\lambda_t}{\dd t}.
+\]
+In particular $g^2\ge0$ is equivalent to the SNR being non-increasing.
+\end{proposition}
+\begin{proof}
+By \cref{lem:linsde} with $s=0$, the kernel is $\N\big(\Psi(t,0)x_0,\int_0^t\Psi(t,\tau)^2g(\tau)^2\dd\tau\,\I\big)$ with
+$\Psi(t,\tau)=\exp\int_\tau^tf$. Matching means for all $x_0$: $\exp\int_0^tf=\alpha_t$, i.e.\ $f=\frac{\dd\log\alpha_t}{\dd t}$, and then
+$\Psi(t,\tau)=\alpha_t/\alpha_\tau$. Matching variances:
+\[
+\sigma_t^2=\int_0^t\frac{\alpha_t^2}{\alpha_\tau^2}g(\tau)^2\dd\tau\iff\frac{\sigma_t^2}{\alpha_t^2}=\int_0^t\frac{g(\tau)^2}{\alpha_\tau^2}\dd\tau .
+\]
+Since both sides vanish at $t=0$, this holds for all $t$ iff the derivatives agree:
+$\frac{g(t)^2}{\alpha_t^2}=\frac{\dd}{\dd t}\frac{\sigma_t^2}{\alpha_t^2}=\frac{1}{\alpha_t^2}\big(\frac{\dd\sigma_t^2}{\dd t}-2\sigma_t^2\frac{\dd\log\alpha_t}{\dd t}\big)$.
+Finally $-2\sigma_t^2\frac{\dd\lambda_t}{\dd t}=-2\sigma_t^2\big(\frac{\dd\log\alpha_t}{\dd t}-\frac{\dd\log\sigma_t}{\dd t}\big)=\frac{\dd\sigma_t^2}{\dd t}-2\sigma_t^2\frac{\dd\log\alpha_t}{\dd t}$,
+and $g^2=\alpha_t^2\frac{\dd}{\dd t}\SNR(t)^{-1}$.
+\end{proof}
+
+\begin{definition}[Diffusion ODE]
+With a noise-prediction network $\epsilon_\theta(x_t,t)\approx-\sigma_t\nabla_x\log q_t(x_t)$ (\cref{prop:scoreparam}), the
+probability flow ODE becomes
+\[
+\frac{\dd x_t}{\dd t}=h_\theta(x_t,t):=f(t)x_t+\frac{g(t)^2}{2\sigma_t}\epsilon_\theta(x_t,t),\qquad x_T\sim\N(0,\sigma_T^2\I).
+\]
+\end{definition}
+
+Samples are drawn by solving this ODE from $T$ to (a small) $\varepsilon>0$. Being deterministic it is
+typically faster than the SDE, but black-box solvers (e.g.\ RK45) still need many evaluations
+(around $60$ in \cite{song2021sde}) for good samples; few-step generation remains hard.
+
+\subsection{Exact solution by variation of constants}
+
+The ODE is \emph{semi-linear}: $f(t)x_t$ is linear in $x_t$, while $\frac{g(t)^2}{2\sigma_t}\epsilon_\theta(x_t,t)$ is
+non-linear through the network. Generic solvers discretise both parts; the linear part can instead be
+solved exactly.
+
+\begin{proposition}[Exact solution, \cite{lu2022dpm}]
+\label{prop:dpmexact}
+For $0<t<s\le T$, the solution of the diffusion ODE with value $x_s$ at time $s$ satisfies
+\[
+x_t=\frac{\alpha_t}{\alpha_s}x_s-\alpha_t\int_{\lambda_s}^{\lambda_t}e^{-\lambda}\,\hat\epsilon_\theta(\hat x_\lambda,\lambda)\,\dd\lambda,
+\]
+where $\hat x_\lambda:=x_{t_\lambda(\lambda)}$ and $\hat\epsilon_\theta(\hat x_\lambda,\lambda):=\epsilon_\theta(x_{t_\lambda(\lambda)},t_\lambda(\lambda))$.
+\end{proposition}
+\begin{proof}
+\emph{Variation of constants.} The homogeneous equation $\dot x=f(t)x$ has solutions
+$x_t=x_s\exp\int_s^tf$. Seek $x_t=u_t\exp\int_s^tf$ with $u_s=x_s$. Then
+$\dot x_t=\dot u_t\exp\int_s^tf+f(t)x_t$, so the ODE holds iff
+$\dot u_t=\exp\!\big(-\int_s^tf\big)\frac{g(t)^2}{2\sigma_t}\epsilon_\theta(x_t,t)$. Integrating and multiplying by
+$\exp\int_s^tf$,
+\[
+x_t=x_s\,e^{\int_s^tf}+\int_s^te^{\int_\tau^tf}\frac{g(\tau)^2}{2\sigma_\tau}\epsilon_\theta(x_\tau,\tau)\dd\tau .
+\]
+\emph{Simplification.} By \cref{prop:dpmfg}, $e^{\int_\tau^tf}=\alpha_t/\alpha_\tau$ and $g(\tau)^2=-2\sigma_\tau^2\frac{\dd\lambda_\tau}{\dd\tau}$, so the
+integrand equals $-\alpha_t\frac{\sigma_\tau}{\alpha_\tau}\frac{\dd\lambda_\tau}{\dd\tau}\epsilon_\theta(x_\tau,\tau)=-\alpha_te^{-\lambda_\tau}\frac{\dd\lambda_\tau}{\dd\tau}\epsilon_\theta(x_\tau,\tau)$.
+Change variables $\tau\mapsto\lambda=\lambda_\tau$ (a $C^1$ bijection by \cref{ass:dpmsched}).
+\end{proof}
+
+\begin{remark}
+The linear part is now computed exactly, removing its discretisation error. The remaining
+\emph{exponentially weighted integral} of $\hat\epsilon_\theta$ is closely related to exponential integrators
+in the ODE literature.
+\end{remark}
+
+\subsection{High-order approximations: DPM-Solver}
+
+Let $T=t_0>t_1>\dots>t_N=\varepsilon>0$ be the time steps, $\tilde x_{t_0}=x_T\sim\N(0,\sigma_T^2\I)$, and let the solver
+produce $\tilde x_{t_i}\approx x_{t_i}$, where $x_{t_i}$ denotes the \emph{exact} solution of the diffusion ODE through
+$x_T$. Write
+\[
+h_i=\lambda_{t_i}-\lambda_{t_{i-1}}>0,\qquad h_{\max}=\max_ih_i,\qquad\Lambda=\lambda_{t_N}-\lambda_{t_0}=\sum_{i=1}^Nh_i .
+\]
+By \cref{prop:dpmexact}, the exact solution satisfies
+\[
+x_{t_i}=\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}x_{t_{i-1}}-\alpha_{t_i}\int_{\lambda_{t_{i-1}}}^{\lambda_{t_i}}e^{-\lambda}\hat\epsilon_\theta(\hat x_\lambda,\lambda)\dd\lambda .
+\]
+
+\begin{lemma}[Exponential moments]
+\label{lem:phik}
+For $k\ge1$ let $\varphi_k(h)=\int_0^1e^{(1-\delta)h}\frac{\delta^{k-1}}{(k-1)!}\dd\delta$, so that $\varphi_1(h)=\frac{e^h-1}{h}$,
+$\varphi_2(h)=\frac{e^h-h-1}{h^2}$ and $0<\varphi_k(h)\le e^h/k!$ for $h>0$. Then for $n\ge0$
+\[
+\int_{\lambda_{t_{i-1}}}^{\lambda_{t_i}}e^{-\lambda}\frac{(\lambda-\lambda_{t_{i-1}})^n}{n!}\dd\lambda=\frac{\sigma_{t_i}}{\alpha_{t_i}}h_i^{n+1}\varphi_{n+1}(h_i).
+\]
+\end{lemma}
+\begin{proof}
+Substitute $\lambda=\lambda_{t_{i-1}}+\delta h_i$: the integral is $e^{-\lambda_{t_{i-1}}}h_i^{n+1}\int_0^1e^{-\delta h_i}\frac{\delta^n}{n!}\dd\delta$.
+Since $e^{-\lambda_{t_{i-1}}}=e^{-\lambda_{t_i}}e^{h_i}$ and $e^{-\lambda_{t_i}}=\sigma_{t_i}/\alpha_{t_i}$, the result follows. The closed
+forms of $\varphi_1,\varphi_2$ follow by direct integration, and the bound from $e^{(1-\delta)h}\le e^h$.
+\end{proof}
+
+\begin{proposition}[Taylor expansion of the exact step]
+\label{prop:dpmtaylor}
+If $\lambda\mapsto\hat\epsilon_\theta(\hat x_\lambda,\lambda)$ is $C^k$ along the exact solution with $\norm{\hat\epsilon_\theta^{(k)}}\le M_k$,
+where $\hat\epsilon_\theta^{(n)}$ is the $n$-th derivative in $\lambda$, then
+\[
+x_{t_i}=\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}x_{t_{i-1}}-\sigma_{t_i}\sum_{n=0}^{k-1}h_i^{n+1}\varphi_{n+1}(h_i)\,\hat\epsilon_\theta^{(n)}\big(\hat x_{\lambda_{t_{i-1}}},\lambda_{t_{i-1}}\big)+R_i^{(k)},
+\qquad\norm{R_i^{(k)}}\le M_k\,\sigma_{t_i}h_i^{k+1}\varphi_{k+1}(h_i).
+\]
+\end{proposition}
+\begin{proof}
+Taylor's theorem with remainder gives
+$\hat\epsilon_\theta(\lambda)=\sum_{n<k}\hat\epsilon_\theta^{(n)}(\lambda_{t_{i-1}})\frac{(\lambda-\lambda_{t_{i-1}})^n}{n!}+r(\lambda)$ with
+$\norm{r(\lambda)}\le M_k\frac{(\lambda-\lambda_{t_{i-1}})^k}{k!}$. Insert in the exact step and apply \cref{lem:phik} to each term,
+including the bound for the remainder. In particular $R_i^{(k)}=O(h_i^{k+1})$: the remainder of the
+integrand is $O(h_i^k)$ and the interval has length $h_i$.
+\end{proof}
+
+Dropping $R_i^{(k)}$ and approximating the derivatives by finite differences of $\epsilon_\theta$ at intermediate
+points gives DPM-Solver-$k$. We define the first two orders.
+
+\begin{algorithm}[DPM-Solver-1]
+\label{alg:dpm1}
+$\tilde x_{t_i}=\dfrac{\alpha_{t_i}}{\alpha_{t_{i-1}}}\tilde x_{t_{i-1}}-\sigma_{t_i}\big(e^{h_i}-1\big)\epsilon_\theta(\tilde x_{t_{i-1}},t_{i-1})$, $i=1,\dots,N$.
+\end{algorithm}
+
+\begin{algorithm}[DPM-Solver-2, midpoint version]
+\label{alg:dpm2}
+Let $s_i=t_\lambda\big(\lambda_{t_{i-1}}+\tfrac{h_i}2\big)\in(t_i,t_{i-1})$. For $i=1,\dots,N$:
+\begin{align*}
+u_i&=\frac{\alpha_{s_i}}{\alpha_{t_{i-1}}}\tilde x_{t_{i-1}}-\sigma_{s_i}\big(e^{h_i/2}-1\big)\epsilon_\theta(\tilde x_{t_{i-1}},t_{i-1}),\\
+\tilde x_{t_i}&=\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}\tilde x_{t_{i-1}}-\sigma_{t_i}\big(e^{h_i}-1\big)\epsilon_\theta(u_i,s_i).
+\end{align*}
+\end{algorithm}
+
+\begin{remark}
+(i) DPM-Solver-1 coincides with deterministic DDIM (\cref{sec:ddim}) after re-parameterisation.
+(ii) \cite{lu2022dpm} define DPM-Solver-2 for a general intermediate point $\lambda_{s_i}=\lambda_{t_{i-1}}+r_1h_i$ with
+final step
+\[
+\tilde x_{t_i}=\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}\tilde x_{t_{i-1}}-\sigma_{t_i}(e^{h_i}-1)\epsilon_\theta(\tilde x_{t_{i-1}},t_{i-1})
+-\frac{\sigma_{t_i}}{2r_1}(e^{h_i}-1)\big(\epsilon_\theta(u_i,s_i)-\epsilon_\theta(\tilde x_{t_{i-1}},t_{i-1})\big),
+\]
+which is second order for every $r_1\in(0,1]$; for $r_1=\frac12$ it reduces to \cref{alg:dpm2}. The proof below
+shows that, in the simpler form of \cref{alg:dpm2}, $r_1=\frac12$ is exactly the choice that cancels the
+$O(h^2)$ local error term.
+\end{remark}
+
+\subsection{DPM-Solver++}
+
+DPM-Solver++ \cite{lu2022dpmpp} solves the ODE in terms of the \emph{data prediction}
+\[
+x_\theta(x_t,t):=\frac{x_t-\sigma_t\epsilon_\theta(x_t,t)}{\alpha_t}.
+\]
+With large classifier-free guidance scales the guided noise prediction can have large magnitude, causing
+instability and a train--test mismatch for high-order solvers; the data prediction lives in the
+bounded data range (and supports thresholding), which makes multistep high-order solvers stable.
+
+\begin{proposition}[Exact solution in data-prediction form]
+\label{prop:dpmppexact}
+For $0<t<s\le T$, with $\hat x_\theta(\hat x_\lambda,\lambda):=x_\theta(x_{t_\lambda(\lambda)},t_\lambda(\lambda))$,
+\[
+x_t=\frac{\sigma_t}{\sigma_s}x_s+\sigma_t\int_{\lambda_s}^{\lambda_t}e^{\lambda}\,\hat x_\theta(\hat x_\lambda,\lambda)\,\dd\lambda .
+\]
+\end{proposition}
+\begin{proof}
+Substituting $\epsilon_\theta=(x_t-\alpha_tx_\theta)/\sigma_t$ in the diffusion ODE gives
+$\dot x_t=\big(f(t)+\frac{g(t)^2}{2\sigma_t^2}\big)x_t-\frac{\alpha_tg(t)^2}{2\sigma_t^2}x_\theta$. By \cref{prop:dpmfg},
+$f+\frac{g^2}{2\sigma^2}=\frac{\dd\log\alpha_t}{\dd t}-\frac{\dd\lambda_t}{\dd t}=\frac{\dd\log\sigma_t}{\dd t}$ and $-\frac{\alpha_tg^2}{2\sigma_t^2}=\alpha_t\frac{\dd\lambda_t}{\dd t}$.
+Variation of constants (as in \cref{prop:dpmexact}, now with homogeneous solution $\sigma_t/\sigma_s$) gives
+$x_t=\frac{\sigma_t}{\sigma_s}x_s+\int_s^t\frac{\sigma_t}{\sigma_\tau}\alpha_\tau\frac{\dd\lambda_\tau}{\dd\tau}x_\theta\dd\tau$, and $\alpha_\tau/\sigma_\tau=e^{\lambda_\tau}$; change variables.
+\end{proof}
+
+Note $\sigma_{t_i}\int_{\lambda_{t_{i-1}}}^{\lambda_{t_i}}e^\lambda\dd\lambda=\alpha_{t_i}(1-e^{-h_i})$ and
+$\sigma_{t_i}\int_{\lambda_{t_{i-1}}}^{\lambda_{t_i}}e^{\lambda}(\lambda-\lambda_{t_{i-1}})\dd\lambda=\alpha_{t_i}(h_i-1+e^{-h_i})$.
+
+\begin{algorithm}[DPM-Solver++(1)]
+$\tilde x_{t_i}=\dfrac{\sigma_{t_i}}{\sigma_{t_{i-1}}}\tilde x_{t_{i-1}}-\alpha_{t_i}\big(e^{-h_i}-1\big)x_\theta(\tilde x_{t_{i-1}},t_{i-1})$.
+\end{algorithm}
+
+\begin{algorithm}[DPM-Solver++(2M), multistep]
+\label{alg:dpmpp2m}
+The first step uses DPM-Solver++(1). For $i\ge2$, with $r_i=h_{i-1}/h_i$,
+\[
+D_i=\Big(1+\frac{1}{2r_i}\Big)x_\theta(\tilde x_{t_{i-1}},t_{i-1})-\frac{1}{2r_i}x_\theta(\tilde x_{t_{i-2}},t_{i-2}),\qquad
+\tilde x_{t_i}=\frac{\sigma_{t_i}}{\sigma_{t_{i-1}}}\tilde x_{t_{i-1}}-\alpha_{t_i}\big(e^{-h_i}-1\big)D_i .
+\]
+It reuses the previous evaluation, so each step costs one network evaluation.
+\end{algorithm}
+
+\subsection{Convergence}
+
+\begin{assumption}
+\label{ass:dpmconv}
+\begin{enumerate}[label=(A\arabic*)]
+  \item Along the exact solution, $\lambda\mapsto\hat\epsilon_\theta(\hat x_\lambda,\lambda)$ (for DPM-Solver) or
+  $\lambda\mapsto\hat x_\theta(\hat x_\lambda,\lambda)$ (for DPM-Solver++) is $C^{k+1}$ on $[\lambda_{t_0},\lambda_{t_N}]$ for the order
+  $k$ considered, with derivatives bounded by constants $M_1,M_2,\dots$.
+  \item $\epsilon_\theta(x,t)$ (resp.\ $x_\theta(x,t)$) is Lipschitz in $x$ with constant $L$, uniformly in $t\in[\varepsilon,T]$.
+  \item $h_{\max}\le C_h/N$ for a constant $C_h$; and, for the multistep method, $h_i\le\kappa h_{i-1}$ for a
+  constant $\kappa$.
+  \item $\alpha,\sigma$ are continuous and positive on $[\varepsilon,T]$, hence bounded above and below by positive
+  constants.
+\end{enumerate}
+\end{assumption}
+
+\begin{lemma}[Stability plus consistency implies convergence]
+\label{lem:gronwall}
+Let $\gamma:[\varepsilon,T]\to[\gamma_{\min},\gamma_{\max}]$ with $\gamma_{\min}>0$, $\rho_i=\gamma_{t_i}/\gamma_{t_{i-1}}$, and suppose the errors
+$\delta_i\ge0$ satisfy, for a constant $C\ge0$, numbers $\tau_i\ge0$ and $\delta_{-1}:=0$,
+\[
+\delta_i\le(\rho_i+Ch_i)\delta_{i-1}+Ch_i\delta_{i-2}+\tau_i,\qquad i=1,\dots,N .
+\]
+Then $\delta_N\le\frac{\gamma_{\max}}{\gamma_{\min}}e^{K\Lambda}\big(\delta_0+\sum_{i=1}^N\tau_i\big)$ with
+$K=2C\gamma_{\max}/\gamma_{\min}$.
+\end{lemma}
+\begin{proof}
+Put $E_i=\delta_i/\gamma_{t_i}$ and $m_i=\max_{0\le j\le i}E_j$. Dividing by $\gamma_{t_i}$ and using
+$\gamma_{t_{i-j}}/\gamma_{t_i}\le\gamma_{\max}/\gamma_{\min}$,
+\[
+E_i\le E_{i-1}+\frac{C\gamma_{\max}}{\gamma_{\min}}h_i(E_{i-1}+E_{i-2})+\frac{\tau_i}{\gamma_{\min}}\le(1+Kh_i)m_{i-1}+\frac{\tau_i}{\gamma_{\min}} .
+\]
+The right-hand side is $\ge m_{i-1}$, so also $m_i\le(1+Kh_i)m_{i-1}+\tau_i/\gamma_{\min}$. By induction, using $1+u\le e^u$,
+$m_N\le e^{K\sum_ih_i}\big(m_0+\sum_i\tau_i/\gamma_{\min}\big)$. Finally $\delta_N=\gamma_{t_N}E_N\le\gamma_{\max}m_N$ and $m_0=\delta_0/\gamma_{t_0}$.
+\end{proof}
+
+\begin{theorem}[DPM-Solver-1 is first order]
+\label{thm:dpm1}
+Under \cref{ass:dpmconv} (with $k=1$), $\norm{\tilde x_{t_N}-x_{t_N}}=O(h_{\max})=O(1/N)$.
+\end{theorem}
+\begin{proof}
+Let $\delta_i=\norm{\tilde x_{t_i}-x_{t_i}}$, $\delta_0=0$. By \cref{prop:dpmtaylor} with $k=1$ the exact solution satisfies the
+DPM-Solver-1 recursion up to $R_i^{(1)}$ with $\norm{R_i^{(1)}}\le M_1\sigma_{t_i}h_i^2\varphi_2(h_i)=O(h_i^2)$. Subtracting the
+recursion and using (A2),
+\[
+\delta_i\le\Big(\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}+L\sigma_{t_i}(e^{h_i}-1)\Big)\delta_{i-1}+\norm{R_i^{(1)}} .
+\]
+Since $e^{h}-1\le he^{h_{\max}}$, this is the hypothesis of \cref{lem:gronwall} with $\gamma=\alpha$, $C=L\sup\sigma\,e^{h_{\max}}$
+and $\tau_i=O(h_i^2)$. Hence $\delta_N=O\big(\sum_ih_i^2\big)=O(h_{\max}\Lambda)=O(h_{\max})$.
+\end{proof}
+
+\begin{theorem}[DPM-Solver-2 is second order]
+\label{thm:dpm2}
+Under \cref{ass:dpmconv} (with $k=2$), $\norm{\tilde x_{t_N}-x_{t_N}}=O(h_{\max}^2)=O(1/N^2)$.
+\end{theorem}
+\begin{proof}
+Write the step of \cref{alg:dpm2} as $\tilde x_{t_i}=\Phi_i(\tilde x_{t_{i-1}})$.
+
+\emph{Consistency.} Apply $\Phi_i$ to the exact $x_{t_{i-1}}$ and let $u_i^*$ be the corresponding intermediate
+point. The first stage is a DPM-Solver-1 step of size $h_i/2$, so by \cref{prop:dpmtaylor},
+$\norm{u_i^*-x_{s_i}}=O(h_i^2)$, and by (A2) $\epsilon_\theta(u_i^*,s_i)=\epsilon_\theta(x_{s_i},s_i)+O(h_i^2)$. By Taylor's theorem in $\lambda$,
+$\epsilon_\theta(x_{s_i},s_i)=\hat\epsilon_\theta+\frac{h_i}2\hat\epsilon^{(1)}_\theta+O(h_i^2)$, where $\hat\epsilon_\theta,\hat\epsilon^{(1)}_\theta$ are evaluated at
+$\lambda_{t_{i-1}}$. Since $e^{h_i}-1=O(h_i)$,
+\[
+\Phi_i(x_{t_{i-1}})=\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}x_{t_{i-1}}-\sigma_{t_i}(e^{h_i}-1)\hat\epsilon_\theta-\sigma_{t_i}(e^{h_i}-1)\frac{h_i}2\hat\epsilon^{(1)}_\theta+O(h_i^3).
+\]
+\Cref{prop:dpmtaylor} with $k=2$ gives the exact step with the term $-\sigma_{t_i}h_i^2\varphi_2(h_i)\hat\epsilon^{(1)}_\theta=-\sigma_{t_i}(e^{h_i}-h_i-1)\hat\epsilon^{(1)}_\theta$
+and remainder $O(h_i^3)$. Hence
+\[
+x_{t_i}-\Phi_i(x_{t_{i-1}})=\sigma_{t_i}\hat\epsilon^{(1)}_\theta\Big[(e^{h_i}-1)\frac{h_i}2-(e^{h_i}-h_i-1)\Big]+O(h_i^3)=O(h_i^3),
+\]
+because $(e^h-1)\frac h2=\frac{h^2}2+\frac{h^3}4+O(h^4)$ and $e^h-h-1=\frac{h^2}2+\frac{h^3}6+O(h^4)$, so the bracket is
+$\frac{h^3}{12}+O(h^4)$. (With a general intermediate point at $r_1h$ the bracket would be $(r_1-\frac12)h^2+O(h^3)$,
+so $r_1=\frac12$ is required for this form.)
+
+\emph{Stability.} For any $y,y'$, the intermediate points satisfy
+\[
+\norm{u(y)-u(y')}\le\Big(\frac{\alpha_{s_i}}{\alpha_{t_{i-1}}}+L\sigma_{s_i}(e^{h_i/2}-1)\Big)\norm{y-y'}\le C_u\norm{y-y'},
+\]
+so
+\[
+\norm{\Phi_i(y)-\Phi_i(y')}\le\Big(\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}+L\sigma_{t_i}(e^{h_i}-1)C_u\Big)\norm{y-y'}\le\Big(\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}+Ch_i\Big)\norm{y-y'}.
+\]
+
+\emph{Convergence.} By the triangle inequality,
+\[
+\delta_i\le\norm{\Phi_i(\tilde x_{t_{i-1}})-\Phi_i(x_{t_{i-1}})}+\norm{\Phi_i(x_{t_{i-1}})-x_{t_i}}\le\Big(\frac{\alpha_{t_i}}{\alpha_{t_{i-1}}}+Ch_i\Big)\delta_{i-1}+O(h_i^3).
+\]
+By \cref{lem:gronwall}, $\delta_N=O\big(\sum_ih_i^3\big)=O(h_{\max}^2)$.
+\end{proof}
+
+\begin{theorem}[DPM-Solver++(2M) is second order]
+\label{thm:dpmpp2m}
+Under \cref{ass:dpmconv} (with $k=2$, for $\hat x_\theta$), $\norm{\tilde x_{t_N}-x_{t_N}}=O(h_{\max}^2)$.
+\end{theorem}
+\begin{proof}
+Write $\delta_i=\norm{\tilde x_{t_i}-x_{t_i}}$, $b_i=\sigma_{t_i}/\sigma_{t_{i-1}}$, and let $\hat x_\theta,\hat x^{(1)}_\theta$ denote values at
+$\lambda_{t_{i-1}}$ along the exact solution.
+
+\emph{First step.} DPM-Solver++(1) has local error $O(h_1^2)$ (as in \cref{thm:dpm1}, using \cref{prop:dpmppexact}),
+so $\delta_1=O(h_{\max}^2)$.
+
+\emph{Consistency for $i\ge2$.} Let $D_i^*$ be $D_i$ computed from the exact $x_{t_{i-1}},x_{t_{i-2}}$. Since
+$\lambda_{t_{i-2}}=\lambda_{t_{i-1}}-h_{i-1}$, Taylor's theorem gives
+$x_\theta(x_{t_{i-1}},t_{i-1})-x_\theta(x_{t_{i-2}},t_{i-2})=h_{i-1}\hat x^{(1)}_\theta+O(h_{i-1}^2)$, so
+$D_i^*=\hat x_\theta+\frac{h_i}2\hat x^{(1)}_\theta+O(h_ih_{i-1})$. The numerical step from exact inputs is therefore
+\[
+b_ix_{t_{i-1}}+\alpha_{t_i}(1-e^{-h_i})\hat x_\theta+\alpha_{t_i}(1-e^{-h_i})\frac{h_i}2\hat x^{(1)}_\theta+O(h_i^2h_{i-1}),
+\]
+whereas by \cref{prop:dpmppexact}, a first-order Taylor expansion of $\hat x_\theta$ and the integrals noted after
+it, the exact step is
+$b_ix_{t_{i-1}}+\alpha_{t_i}(1-e^{-h_i})\hat x_\theta+\alpha_{t_i}(h_i-1+e^{-h_i})\hat x^{(1)}_\theta+O(h_i^3)$. The difference is
+\[
+\alpha_{t_i}\hat x^{(1)}_\theta\Big[(1-e^{-h_i})\frac{h_i}2-(h_i-1+e^{-h_i})\Big]+O(h_i^3+h_i^2h_{i-1})=O(h_{\max}^3),
+\]
+since $(1-e^{-h})\frac h2=\frac{h^2}2-\frac{h^3}4+O(h^4)$ and $h-1+e^{-h}=\frac{h^2}2-\frac{h^3}6+O(h^4)$, so the bracket is $-\frac{h^3}{12}+O(h^4)$.
+
+\emph{Stability.} By (A2), with $\frac{1}{2r_i}=\frac{h_i}{2h_{i-1}}\le\frac\kappa2$ and $1-e^{-h}\le h$,
+\[
+\norm{D_i-D_i^*}\le L\Big(1+\frac\kappa2\Big)\delta_{i-1}+\frac{L\kappa}2\delta_{i-2},\qquad
+\delta_i\le b_i\delta_{i-1}+\alpha_{t_i}h_i\norm{D_i-D_i^*}+O(h_{\max}^3).
+\]
+This is the hypothesis of \cref{lem:gronwall} with $\gamma=\sigma$ and $\tau_i=O(h_{\max}^3)$ for $i\ge2$, $\tau_1=\delta_1=O(h_{\max}^2)$.
+Hence $\delta_N=O\big(h_{\max}^2+Nh_{\max}^3\big)=O(h_{\max}^2)$ by (A3).
+\end{proof}
+

@@ -1,0 +1,129 @@
+\section{Diffusion models beat GANs on image synthesis}
+\label{sec:adm}
+
+Besides reusing DDPM and DDIM, \cite{dhariwal2021} introduce several refinements; we formalise the two
+main ones.
+
+\subsection{Learnable variance}
+
+Fixing the reverse variance $\Sigma_\theta(x_t,t)$ to a constant is sub-optimal when sampling with few
+steps. Following \cite{nichol2021}, the network outputs $v$ (per dimension) and
+\[
+\Sigma_\theta(x_t,t)=\exp\big(v\log\beta_t+(1-v)\log\tilde\beta_t\big),\qquad\beta_t=1-\alpha_t,\quad\tilde\beta_t=\sigma_q^2(t)=\frac{1-\ab_{t-1}}{1-\ab_t}\beta_t,
+\]
+a log-space interpolation between $\tilde\beta_t\le\beta_t$, which are the lower and upper bounds for the
+reverse-process variance. Learning it with the hybrid objective of \cite{nichol2021} allows sampling
+with fewer steps at little loss in quality.
+
+\subsection{Classifier guidance}
+
+Injecting the class into normalisation layers works, but a better option is to train a classifier
+$p_\phi(y\mid x_t,t)$ on noisy images and use $\nabla_{x_t}\log p_\phi(y\mid x_t,t)$ to steer a (possibly
+pretrained, unconditional) diffusion model towards class $y$. We give two derivations.
+
+\subsubsection{Conditional reverse noising process}
+
+\begin{definition}[Conditional Markovian noising process]
+\label{def:qhat}
+Given the forward process $q$ and a label distribution $\hat q(y\mid x_0)$ for each sample, define
+$\hat q$ by
+\begin{gather*}
+\hat q(x_0)=q(x_0),\qquad\hat q(y\mid x_0)\text{ given},\\
+\hat q(x_{t+1}\mid x_t,y)=q(x_{t+1}\mid x_t),\qquad
+\hat q(x_{1:T}\mid x_0,y)=\prod_{t=1}^T\hat q(x_t\mid x_{t-1},y).
+\end{gather*}
+\end{definition}
+
+\begin{lemma}
+\label{lem:qhat}
+For all $t$:
+\begin{enumerate}[label=(\roman*)]
+  \item $\hat q(x_{t+1}\mid x_t)=q(x_{t+1}\mid x_t)$;
+  \item $\hat q(x_{1:T}\mid x_0)=q(x_{1:T}\mid x_0)$;
+  \item $\hat q(x_t)=q(x_t)$;
+  \item $\hat q(x_t\mid x_{t+1})=q(x_t\mid x_{t+1})$;
+  \item $\hat q(y\mid x_t,x_{t+1})=\hat q(y\mid x_t)$;
+  \item $\hat q(x_t\mid x_{t+1},y)=\dfrac{q(x_t\mid x_{t+1})\,\hat q(y\mid x_t)}{\hat q(y\mid x_{t+1})}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i) Under $\hat q$, conditionally on $(x_{0:t},y)$, $x_{t+1}\sim q(\cdot\mid x_t)$; hence
+$\hat q(x_{t+1}\mid x_t,y)=q(x_{t+1}\mid x_t)$ and
+$\hat q(x_{t+1}\mid x_t)=\int q(x_{t+1}\mid x_t)\hat q(y\mid x_t)\dd y=q(x_{t+1}\mid x_t)$.
+(ii) $\hat q(x_{1:T}\mid x_0)=\int\prod_tq(x_t\mid x_{t-1})\,\hat q(y\mid x_0)\dd y=\prod_tq(x_t\mid x_{t-1})$.
+(iii) Marginalise $\hat q(x_{0:t})=q(x_0)q(x_{1:t}\mid x_0)$ over $x_{0:t-1}$, using (ii).
+(iv) Bayes' rule with (i) and (iii).
+(v) $\hat q(y,x_t,x_{t+1})=\hat q(x_{t+1}\mid x_t,y)\hat q(y\mid x_t)\hat q(x_t)=q(x_{t+1}\mid x_t)\hat q(y\mid x_t)\hat q(x_t)$ and
+$\hat q(x_t,x_{t+1})=q(x_{t+1}\mid x_t)\hat q(x_t)$; divide.
+(vi) $\hat q(x_t\mid x_{t+1},y)=\frac{\hat q(y\mid x_t,x_{t+1})\hat q(x_{t+1}\mid x_t)\hat q(x_t)}{\hat q(y\mid x_{t+1})\hat q(x_{t+1})}$; apply (v), (i), (iii), (iv).
+\end{proof}
+
+Since $\hat q(y\mid x_{t+1})$ does not depend on $x_t$, (vi) says
+$\hat q(x_t\mid x_{t+1},y)=Z\,q(x_t\mid x_{t+1})\hat q(y\mid x_t)$. Approximating $q(x_t\mid x_{t+1})$ by the diffusion
+model $p_\theta(x_t\mid x_{t+1})$ and $\hat q(y\mid x_t)$ by a noisy classifier $p_\phi(y\mid x_t)$ leads to
+\[
+p_{\theta,\phi}(x_t\mid x_{t+1},y)=Z\,p_\theta(x_t\mid x_{t+1})\,p_\phi(y\mid x_t).
+\]
+
+\begin{proposition}[Perturbed-Gaussian approximation \cite{sohldickstein2015}]
+Let $p_\theta(x_t\mid x_{t+1})=\N(\mu,\Sigma)$ and $g=\nabla_{x_t}\log p_\phi(y\mid x_t)\big|_{x_t=\mu}$. If
+$\log p_\phi(y\mid x_t)$ is replaced by its first-order Taylor expansion around $\mu$, then
+\[
+p_\theta(x_t\mid x_{t+1})\,p_\phi(y\mid x_t)\propto\N(x_t\mid\mu+\Sigma g,\Sigma).
+\]
+\end{proposition}
+\begin{proof}
+With $\log p_\phi(y\mid x_t)\approx\log p_\phi(y\mid\mu)+(x_t-\mu)^{\top}g$,
+\begin{align*}
+\log\big(p_\theta(x_t\mid x_{t+1})p_\phi(y\mid x_t)\big)&\approx-\tfrac12(x_t-\mu)^{\top}\Sigma^{-1}(x_t-\mu)+(x_t-\mu)^{\top}g+C\\
+&=-\tfrac12(x_t-\mu-\Sigma g)^{\top}\Sigma^{-1}(x_t-\mu-\Sigma g)+\tfrac12g^{\top}\Sigma g+C,
+\end{align*}
+using the symmetry of $\Sigma$. The terms $\frac12g^{\top}\Sigma g$ and $C$ do not depend on $x_t$.
+\end{proof}
+
+\begin{remark}
+The linearisation is reasonable when $\log p_\phi(y\mid x_t)$ has low curvature compared to $\Sigma^{-1}$,
+which holds in the limit of infinitely many diffusion steps, where $\norm\Sigma\to0$. Conditional sampling
+thus amounts to shifting the mean of each reverse step by $\Sigma g$.
+\end{remark}
+
+\subsubsection{Conditional sampling for DDIM}
+
+The derivation above changes a stochastic Gaussian transition and does not apply to deterministic
+samplers such as DDIM. A score-based derivation does.
+
+\begin{proposition}
+\label{prop:ddimcg}
+Suppose $\epsilon_\theta(x_t,t)$ satisfies $\nabla_{x_t}\log p_\theta(x_t)=-\frac{1}{\sqrt{1-\ab_t}}\epsilon_\theta(x_t,t)$ (the
+relation of \cref{prop:scoreparam}, which relies on the Gaussian forward process). Define
+\[
+\tilde\epsilon_\theta(x_t,t)=\epsilon_\theta(x_t,t)-\sqrt{1-\ab_t}\,\nabla_{x_t}\log p_\phi(y\mid x_t).
+\]
+Then $\nabla_{x_t}\log\big(p_\theta(x_t)p_\phi(y\mid x_t)\big)=-\frac{1}{\sqrt{1-\ab_t}}\tilde\epsilon_\theta(x_t,t)$, so using
+$\tilde\epsilon_\theta$ in place of $\epsilon_\theta$ in any sampler targets the conditional $p(x_t\mid y)\propto p_\theta(x_t)p_\phi(y\mid x_t)$.
+\end{proposition}
+\begin{proof}
+$\nabla\log(p_\theta p_\phi)=\nabla\log p_\theta+\nabla\log p_\phi=-\frac{1}{\sqrt{1-\ab_t}}\big(\epsilon_\theta-\sqrt{1-\ab_t}\nabla\log p_\phi\big)$.
+\end{proof}
+
+\subsubsection{Scaling the classifier gradient}
+
+\begin{proposition}
+For a guidance scale $s>0$, replace $g$ by $sg$ (stochastic sampler) or use
+$\tilde\epsilon_\theta=\epsilon_\theta-s\sqrt{1-\ab_t}\nabla\log p_\phi(y\mid x_t)$ (DDIM). Both correspond to the tilted
+distribution
+\[
+p_s(x_t\mid y)\propto p_\theta(x_t)\,p_\phi(y\mid x_t)^s .
+\]
+\end{proposition}
+\begin{proof}
+$s\nabla\log p_\phi(y\mid x_t)=\nabla\log p_\phi(y\mid x_t)^s$; apply the two previous results to the
+unnormalised classifier $p_\phi(y\mid x_t)^s$.
+\end{proof}
+
+\begin{remark}
+Heuristically, $p_\phi(y\mid x_t)^s$ (after renormalisation over $y$) is a sharpened classifier. For $s>1$ it
+concentrates on its modes, so samples become more
+class-consistent and of higher fidelity at the cost of diversity, the same trade-off as in
+\cref{sec:guidance-luo}.
+\end{remark}

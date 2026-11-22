@@ -1,0 +1,52 @@
+\section{Proximal Policy Optimization Algorithm} 
+This paper seeks to improve the state of affairs by introducing an algorithm that attains data efficiency and reliable performance of $TRPO$ while using first order optimization. The authors proposed a novel objective with clipped probability ratio , which forms a pessimistic estimate of the performance of the policy. To optimize policies, the authors alternate between sampling data from the policy and performing several epochs of optimization on sampled data. 
+
+\subsection{Clipped Surrogate Objective}
+Let $r_t({\theta})$ denote the probability ratio $r_t(\theta) = \frac{\pi(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}$, so $r(\theta_{\text{old}}) = 1$. TRPO maximizes the following surrogate objective : \[ 
+ L ^ {CPI}(\theta) = \hat{\mathbb{E}}_{t}[\frac{\pi_{\theta}(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}\hat{A}_t ] = \hat{\mathbb{E}}_t[r(\theta) \hat{A}_t] 
+\] 
+The superscript $CPI$ refers to conservative policy iteration, where this objective was proposed. Without a constraint, maximization of $L ^ {CPI}$ would lead to an expressively large policy update, hence we now consider how to modify the objective, to penalize changes to the policy that move $r_{t}(\theta)$ from 1. 
+
+The main objective the authors proposed is the following : \[ 
+L ^ {CLIP}(\theta) = \hat{\mathbb{E}}_t[\min( r_{t}(\theta) \hat{A}_t, \text{clip}(1 - \epsilon, 1 + \epsilon, r_t(\theta))\hat{A}_t) ]  
+\]
+where $\epsilon$ is the hyperparameter. The motivation for this objective is as follows. The first term inside the min is $L ^ {CLI}$. The second term, $\text{clip}(r_t(\theta),1 - \epsilon, 1 + \epsilon) \hat{A}_t$ modifies the surrogate objective by clipping the probability ratio, which removes the incentive for moving $r_t$ outside the interval $[1-\epsilon, 1 + \epsilon]$. Finally, we take the minimum of the clipped and un-clipped objective, so the final objective is a lower bound  on the un-clipped objective. With this scheme, we only ignore the change in the probability ratio when it would make the objective improve, and we include it when it makes the objective worse. Note that $L ^ {CLI}(\theta) = L ^ {CLIP}(\theta)$ to first order around $\theta_{\text{old}}$
+, however they become different once $\theta$ moves away from $\theta_{\text{old}}$
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img16.png}  
+\end{figure}
+
+\subsection{Adaptive KL Penalty Coefficient}
+Another approach, which can be used as an alternative to the clipped surrogate objective, or in addition to it, is to use a penalty on the KL divergence, and to adapt the penalty coefficient so that we achieve some target value of the KL divergence $d_{{\text{targ}}}$ each policy update. In our experiments, the authors found that the KL penalty performed worse than the clipped surrogate objective. The algorithm procedure outlined below : 
+\begin{itemize}
+    \item Using several epochs of mini-batch SGD, optimize the KL penalized objective : \[
+     L ^ {KLPEN}(\theta) = \hat{\mathbb{E}}_{t}[\frac{\pi_{\theta}(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}\hat{A}_t - \beta \text{KL}[\pi_{\theta_{\text{old}}}(.\mid s_t) \mid \mid \pi(. \mid s_t)]]
+    \]
+    \item Compute $d = \hat{\mathbb{E}}_t[\text{KL}[\pi_{\theta_{\text{old}}}(. \mid s_t) \mid \mid \pi_{\theta}(. \mid s_t)]]$. When $d < d_{\text{targ}} / 1.5$ then $\beta \leftarrow \beta / 2$. When $d > d_{\text{targ}} \times 1.5$ then $\beta \leftarrow \beta \times 2$
+\end{itemize}
+The updated $\beta$ is used for the next policy update. With this scheme, we occasionally see policy updates where the KL divergence is significantly different from $d_{\text{targ}}$, however, these are rare and $\beta$ quickly adjusts. The parameters are chosen heuristically, but the algorithm is not very sensitive to them. The initial value of $\beta$ is a hyperparameter but is not important in practice because the algorithm quickly adjusts it. 
+
+
+\subsection{Algorithm }
+The surrogate losses from the previous section can be computed and differentiated with a minor change to typical policy gradient implementation. For implementations that use automatic differentiation, one simply constructs the loss $L ^ {CLIP}$ or $L ^ {KLPEN}$, and performs multiple steps of stochastic gradient ascent on this objective. 
+
+Most techniques for computing variance reduced advantage function estimators make use of learned state value function $V_{\pi}(s) $. If using a neural network architectures that being shared between the policy and value function, we must use a loss function that combines both the policy surrogate and a value function error term. This objective can further be augmented by adding an entropy bonus to ensure sufficient exploration. Combining these terms, we obtained the following objectives, which is approximately maximized each iteration : \[ 
+L_t ^ {CLIP + VF}(\theta) = \hat{\mathbb{E}}_t[L_t ^ {CLIP}(\theta) - c_1 L_t ^ {VF}( \theta) + c_2 S[\pi_{\theta}](s_t)]
+\]
+where $c_1,c_2$ are coefficients, and $S$ denotes an entropy
+ bonus, and $L_t ^ {VF}$ is a squared-error loss function $(V_{\theta}(s_t) - V_t ^ {\text{targ}}) ^ 2$. 
+
+One style of policy gradient estimation, and well suited with recurrent neural networks, runs the policy for $T$ timesteps (where $T$ is much less than the episode length) and uses the collected samples for an update. This requires and advantage estimator that   does not look beyond timestep $T$. The estimator used is \[
+\hat{A}_t = -V(s_t) + r_t + \gamma r_{t + 1} + \gamma ^2 r_{t + 2}  + \cdots + \gamma ^ {T - t + 1} r_{T - 1} + \gamma ^ {T - t} V(s_t)\]
+ where $t$ specifies the time index in $[0, T]$, with a given length $T$ trajectory segment. Generalizing this choices we can used a truncated version of generalized advantage estimation, which reduces to the last equation when $\lambda = 1$ : \[ 
+  \hat{A}_t = \delta_t + (\gamma \lambda) \delta_{t + 1} + \cdots + (\gamma \lambda) ^ {T - t + 1} \delta_{T - 1}
+ \]
+ where $\delta_t = r_t + \gamma V(s_{t + 1})- V(s_t)$. 
+
+ A proximal policy optimization algorithm that uses fixed length trajectory segments is shown below. Each iteration, each of $N$ parallel actors collect $T$ timesteps of data. Then we construct the surrogate loss on these $NT$ timesteps of data, and optimize it with mini-batch $SGD$ for $K$ epochs 
+ 
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img17.png}  
+\end{figure}
+

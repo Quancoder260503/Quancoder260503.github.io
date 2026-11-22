@@ -1,0 +1,348 @@
+\chapter{Graphical models}
+\label{ch:graphical}
+
+\section{Bayesian networks}
+
+By the product rule, any joint distribution can be factorised, e.g.\ $p(a,b,c)=p(c\mid a,b)p(b\mid a)p(a)$, and more generally
+\[
+p(x_1,\dots,x_K)=p(x_1)\prod_{i=2}^Kp(x_i\mid x_1,\dots,x_{i-1}).
+\]
+This corresponds to a \emph{fully connected} directed graph: one node per variable, with a link into each
+node from every variable it is conditioned on. If there is a link from $a$ to $b$, $a$ is a \emph{parent} of $b$ and
+$b$ a \emph{child} of $a$. The left-hand side is symmetric in the variables but the factorisation is not: each
+variable ordering gives a different decomposition and graph. Missing links encode structure.
+
+\begin{definition}[Bayesian network]
+A \emph{Bayesian network} (directed graphical model) is a directed acyclic graph (DAG) on nodes $1,\dots,K$ together
+with conditional distributions $p(x_i\mid\mathrm{pa}_i)$, where $\mathrm{pa}_i$ are the parents of $i$. It defines
+\[
+p(\bx)=\prod_{i=1}^Kp(x_i\mid\mathrm{pa}_i).
+\]
+Undirected graphical models are called \emph{Markov random fields} (\cref{sec:mrf}).
+\end{definition}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Figure8.2.png}{0.45\textwidth}
+\caption{A DAG over seven variables.}
+\end{figure}
+
+\begin{example}
+For the seven-node graph shown,
+\[
+p(x_1,\dots,x_7)=p(x_1)p(x_2)p(x_3)p(x_4\mid x_1,x_2,x_3)p(x_5\mid x_1,x_3)p(x_6\mid x_4)p(x_7\mid x_4,x_5).
+\]
+\end{example}
+
+\begin{proposition}
+If each $p(x_i\mid\mathrm{pa}_i)$ is normalised, then so is $p(\bx)$.
+\end{proposition}
+\begin{proof}
+Order the nodes topologically (possible since the graph is acyclic), so that $x_K$ has no children. Then $x_K$
+appears only in its own factor, and
+\begin{align*}
+\sum_{x_1,\dots,x_K}\prod_{k=1}^Kp(x_k\mid\mathrm{pa}_k) &= \sum_{x_1,\dots,x_{K-1}}\prod_{k=1}^{K-1}p(x_k\mid\mathrm{pa}_k)\sum_{x_K}p(x_K\mid\mathrm{pa}_K) \\
+&= \sum_{x_1,\dots,x_{K-1}}\prod_{k=1}^{K-1}p(x_k\mid\mathrm{pa}_k).
+\end{align*}
+Repeat for $x_{K-1},\dots,x_1$ to obtain $1$.
+\end{proof}
+
+\begin{example}[Bayesian polynomial regression]
+With weights $\bw$ and targets $t_1,\dots,t_N$,
+\[
+p(\bt,\bw\mid\bx,\alpha,\sigma^2)=p(\bw\mid\alpha)\prod_{n=1}^Np(t_n\mid\bw,x_n,\sigma^2).
+\]
+Graphical conventions: a \emph{plate} (box labelled $N$) represents $N$ repeated nodes; random variables are open
+circles; deterministic parameters ($x_n,\alpha,\sigma^2$) are small solid circles; \emph{observed} variables (here $t_n$) are
+shaded. The unobserved $\bw$ is a \emph{latent} (hidden) variable.
+\end{example}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Figure8.3.png}{0.3\textwidth}\quad
+\maybefigure{Figure8.4.png}{0.3\textwidth}\quad
+\maybefigure{Figure8.6.png}{0.3\textwidth}
+\end{figure}
+
+Sampling from a Bayesian network is ancestral sampling (\cref{ch:sampling}): visit the nodes in topological order
+and draw $\hat x_k\sim p(x_k\mid\widehat{\mathrm{pa}}_k)$, where $\widehat{\mathrm{pa}}_k$ are the already-sampled parent values.
+
+\section{Linear-Gaussian models}
+
+\begin{proposition}
+\label{prop:lingaussdag}
+Let each node satisfy
+\[
+p(x_i\mid\mathrm{pa}_i)=\N\Big(x_i\;\Big|\;\sum_{j\in\mathrm{pa}_i}w_{ij}x_j+b_i,\;v_i\Big),
+\]
+and let $W=(w_{ij})$ (zero where $j\notin\mathrm{pa}_i$), $\mathbf b=(b_i)$, $V=\diag(v_i)$. Then $p(\bx)$ is Gaussian with
+\begin{align*}
+\E[\bx]&=(\I-W)^{-1}\mathbf b,\\
+\Cov[\bx]&=(\I-W)^{-1}V(\I-W)^{-\top}.
+\end{align*}
+Equivalently, the moments satisfy the recursions, for $i$ not after $j$ in topological order,
+\begin{align*}
+\E[x_i]&=\sum_{j\in\mathrm{pa}_i}w_{ij}\E[x_j]+b_i,\\
+\Cov[x_i,x_j]&=\sum_{k\in\mathrm{pa}_j}w_{jk}\Cov[x_i,x_k]+\mathbf 1[i=j]\,v_j .
+\end{align*}
+\end{proposition}
+\begin{proof}
+Write $x_i=\sum_{j\in\mathrm{pa}_i}w_{ij}x_j+b_i+\sqrt{v_i}\epsilon_i$ with independent $\epsilon_i\sim\N(0,1)$, i.e.\ $\bx=W\bx+\mathbf b+V^{1/2}\boldsymbol\epsilon$. In topological
+order $W$ is strictly lower triangular, so $\I-W$ is invertible and $\bx=(\I-W)^{-1}(\mathbf b+V^{1/2}\boldsymbol\epsilon)$, an affine function of a
+Gaussian; apply \cref{lem:affine}. (Equivalently, $\ln p(\bx)=-\sum_i\frac1{2v_i}(x_i-\sum_jw_{ij}x_j-b_i)^2+\text{const}$ is quadratic in $\bx$.) For the
+recursions take expectations, and for the covariance use
+\[
+\Cov[x_i,x_j]=\E\Big[(x_i-\E x_i)\Big\{\sum_{k\in\mathrm{pa}_j}w_{jk}(x_k-\E x_k)+\sqrt{v_j}\epsilon_j\Big\}\Big],
+\]
+where $\E[(x_i-\E x_i)\epsilon_j]=\sqrt{v_j}\,\mathbf 1[i=j]$, because $x_i$ depends on $\epsilon_j$ only if $i=j$ or $i$ is a descendant of $j$.
+\end{proof}
+
+\begin{remark}
+Two extremes: with no links there are $2D$ parameters ($b_i,v_i$), the mean is $\mathbf b$ and the covariance is
+$\diag(v_i)$ (independent Gaussians); with a fully connected graph, $W$ is strictly lower triangular with
+$D(D-1)/2$ entries, which together with the $v_i$ gives $D(D+1)/2$ covariance parameters, i.e.\ a general covariance.
+Intermediate graphs give structured covariances.
+\end{remark}
+
+\section{Conditional independence}
+
+\begin{definition}
+$a$ is \emph{conditionally independent} of $b$ given $c$, written $a\indep b\mid c$, if $p(a\mid b,c)=p(a\mid c)$, equivalently
+$p(a,b\mid c)=p(a\mid c)p(b\mid c)$, for \emph{all} values of $c$ (with $p(b,c)>0$).
+\end{definition}
+
+Conditional independences can be checked algebraically, but this is tedious; graphical models let us
+read them off the graph. Three three-node graphs give the key cases.
+
+\begin{proposition}[Fork, chain, collider]
+\label{prop:threecases}
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Tail-to-tail (fork)} $a\leftarrow c\rightarrow b$, $p=p(a\mid c)p(b\mid c)p(c)$: $a\indep b\mid c$, but in general $a\not\indep b$.
+  \item \emph{Head-to-tail (chain)} $a\rightarrow c\rightarrow b$, $p=p(a)p(c\mid a)p(b\mid c)$: $a\indep b\mid c$, but in general $a\not\indep b$.
+  \item \emph{Head-to-head (collider, v-structure)} $a\rightarrow c\leftarrow b$, $p=p(a)p(b)p(c\mid a,b)$: $a\indep b$, but in general $a\not\indep b\mid c$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $p(a,b\mid c)=p(a\mid c)p(b\mid c)$, while $p(a,b)=\sum_cp(a\mid c)p(b\mid c)p(c)$ does not factorise in general.
+(ii) $p(a,b\mid c)=p(a)p(c\mid a)p(b\mid c)/p(c)=p(a\mid c)p(b\mid c)$ by Bayes, while $p(a,b)=p(a)\sum_cp(c\mid a)p(b\mid c)=p(a)p(b\mid a)$.
+(iii) $p(a,b)=p(a)p(b)\sum_cp(c\mid a,b)=p(a)p(b)$, while $p(a,b\mid c)=p(a)p(b)p(c\mid a,b)/p(c)$ does not factorise in general.
+``Not in general'' means that the independence fails for some distributions consistent with the graph,
+though it may hold for particular numerical values.
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Figure8.15.png}{0.3\textwidth}\quad
+\maybefigure{Figure8.17.png}{0.3\textwidth}\quad
+\maybefigure{Figure8.19.png}{0.3\textwidth}
+\end{figure}
+
+\begin{remark}
+In (i) and (ii) an unobserved middle node leaves the path open, and observing it \emph{blocks} it. In (iii) the
+opposite holds: the path is blocked when $c$ is unobserved and \emph{unblocked} when $c$, or any \emph{descendant} of $c$, is
+observed. Node $y$ is a descendant of $x$ if there is a directed path from $x$ to $y$.
+\end{remark}
+
+\begin{example}[Explaining away]
+Battery $B$, fuel $F$ and gauge $G$, with $B\rightarrow G\leftarrow F$, $p(B=1)=p(F=1)=0.9$, and
+\[
+p(G=1\mid B,F)=\begin{cases}0.8&(B,F)=(1,1),\\0.2&(B,F)=(1,0)\text{ or }(0,1),\\0.1&(B,F)=(0,0).\end{cases}
+\]
+Then
+\begin{align*}
+p(G=0)&=\sum_{B,F}p(G=0\mid B,F)p(B)p(F)=0.315,\\
+p(G=0\mid F=0)&=\sum_Bp(G=0\mid B,F=0)p(B)=0.81,\\
+p(F=0\mid G=0)&=\frac{p(G=0\mid F=0)p(F=0)}{p(G=0)}\approx0.257,\\
+p(F=0\mid G=0,B=0)&=\frac{p(G=0\mid B=0,F=0)p(F=0)}{\sum_Fp(G=0\mid B=0,F)p(F)}\approx0.111 .
+\end{align*}
+An empty gauge makes an empty tank more likely ($0.257>0.1$). Learning that the battery is flat
+\emph{explains away} the reading, lowering the probability to $0.111$, though it stays above the prior: $F$ and
+$B$ are dependent given $G$, as in \cref{prop:threecases}(iii).
+\end{example}
+
+\section{d-separation}
+
+\begin{definition}[d-separation]
+Let $A,B,C$ be disjoint sets of nodes in a DAG. A (not necessarily directed) path between a node of $A$ and a
+node of $B$ is \emph{blocked} by $C$ if it contains a node $v$ such that either
+\begin{enumerate}[label=(\roman*)]
+  \item the arrows meet head-to-tail or tail-to-tail at $v$, and $v\in C$; or
+  \item the arrows meet head-to-head at $v$, and neither $v$ nor any descendant of $v$ is in $C$.
+\end{enumerate}
+$A$ is \emph{d-separated} from $B$ by $C$ if every such path is blocked.
+\end{definition}
+
+\begin{theorem}[d-separation, \cite{koller2009}]
+\label{thm:dsep}
+If $A$ is d-separated from $B$ by $C$, then $A\indep B\mid C$ for every distribution that factorises according to the DAG.
+Conversely, if $A$ is not d-separated from $B$ by $C$, then there is a distribution factorising according to the DAG
+for which $A\not\indep B\mid C$.
+\end{theorem}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Dsep.png}{0.6\textwidth}
+\end{figure}
+
+\begin{example}
+Consider $p(a,b,c,e,f)=p(a)p(f)p(e\mid a,f)p(c\mid e)p(b\mid f)$. Conditioning on $c$ does \emph{not} give $a\indep b\mid c$: the path $a\to e\leftarrow f\to b$ is
+not blocked by $f$ (tail-to-tail, unobserved), nor by $e$ (head-to-head with observed descendant $c$).
+Conditioning on $f$ does give $a\indep b\mid f$: $f$ is tail-to-tail and observed. Directly,
+\[
+p(a,b\mid f)=\sum_{c,e}\frac{p(a)p(f)p(e\mid a,f)p(c\mid e)p(b\mid f)}{p(f)}=p(a)\,p(b\mid f).
+\]
+\end{example}
+
+\begin{remark}[Graphs as filters]
+Let $\mathcal{DF}$ be the set of distributions that factorise according to a DAG, and $\mathcal{DI}$ the set that satisfy
+every conditional independence obtained by d-separation. \Cref{thm:dsep} together with its converse for
+factorisation gives $\mathcal{DF}=\mathcal{DI}$.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Dfilter.png}{0.55\textwidth}
+\end{figure}
+
+\subsection{The Markov blanket}
+
+\begin{proposition}[Markov blanket of a DAG]
+$p(x_i\mid\bx_{\setminus i})$ depends only on the parents, children and co-parents (the other parents of the children)
+of $x_i$, the \emph{Markov blanket} of $x_i$.
+\end{proposition}
+\begin{proof}
+\[
+p(x_i\mid\bx_{\setminus i})=\frac{\prod_kp(x_k\mid\mathrm{pa}_k)}{\int\prod_kp(x_k\mid\mathrm{pa}_k)\dd x_i}.
+\]
+Every factor not involving $x_i$ comes out of the integral and cancels. The remaining factors are $p(x_i\mid\mathrm{pa}_i)$ and
+$p(x_j\mid\mathrm{pa}_j)$ for the children $j$ of $i$, which involve exactly the parents, the children and the co-parents.
+\end{proof}
+
+\begin{remark}
+Parents and children alone are not enough: by explaining away, observing a child does not block the
+path through a co-parent, so co-parents must be included. The Markov blanket is the minimal set that
+isolates $x_i$ from the rest of the graph.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{MarkovBlanket.png}{0.4\textwidth}
+\end{figure}
+
+\section{Markov random fields}
+\label{sec:mrf}
+
+A Markov random field (Markov network, undirected graphical model) has a node per variable (or group of
+variables) and undirected links.
+
+\subsection{Conditional independence}
+
+\begin{definition}[Graph separation]
+In an undirected graph, $A\indep B\mid C$ is implied if every path from a node in $A$ to a node in $B$ passes through $C$;
+equivalently, after removing the nodes of $C$ there is no path from $A$ to $B$. If some path avoids $C$, there are
+distributions consistent with the graph for which the independence fails.
+\end{definition}
+
+Removing directions removes the parent/child asymmetry and with it the subtlety of head-to-head nodes.
+The Markov blanket of a node is simply its set of neighbours.
+
+\subsection{Factorisation}
+
+\begin{definition}[Cliques and Gibbs distributions]
+A \emph{clique} is a set of nodes that are pairwise connected; a \emph{maximal clique} is a clique that cannot be
+enlarged. An MRF distribution is a product of non-negative \emph{potential functions} over the maximal cliques $C$,
+\begin{align*}
+p(\bx) &=\frac1Z\prod_C\psi_C(\bx_C), \\
+Z &=\sum_\bx\prod_C\psi_C(\bx_C),
+\end{align*}
+the \emph{partition function} (an integral for continuous variables). Factors on non-maximal cliques can be
+absorbed into those of maximal cliques.
+\end{definition}
+
+\begin{remark}
+If $x_i$ and $x_j$ are not linked, all paths between them pass through the other variables, so
+$p(x_i,x_j\mid\bx_{\setminus\{i,j\}})=p(x_i\mid\bx_{\setminus\{i,j\}})p(x_j\mid\bx_{\setminus\{i,j\}})$; hence $x_i$ and $x_j$ must not appear in a common factor, which motivates
+clique factors. Computing $Z$ is the main drawback: for $M$ discrete nodes with $K$ states it is a sum over
+$K^M$ configurations. Conditionals do not need $Z$ (it cancels), and marginals over a few variables can be
+computed unnormalised and normalised at the end.
+\end{remark}
+
+\begin{proposition}[Factorisation implies separation]
+\label{prop:ufui}
+If $p$ factorises over the cliques of an undirected graph and $C$ separates $A$ from $B$, then $A\indep B\mid C$.
+\end{proposition}
+\begin{proof}
+Let $\tilde A$ be the set of nodes connected to $A$ after removing $C$, and $\tilde B$ the remaining nodes outside $C$, so $B\subseteq\tilde B$.
+No clique contains nodes from both $\tilde A$ and $\tilde B$ (they would be linked), so each factor depends only on
+$\bx_{\tilde A\cup C}$ or only on $\bx_{\tilde B\cup C}$. Hence $p(\bx)=f(\bx_{\tilde A},\bx_C)g(\bx_{\tilde B},\bx_C)$, so $\bx_{\tilde A}\indep\bx_{\tilde B}\mid\bx_C$, and marginalising gives
+$A\indep B\mid C$.
+\end{proof}
+
+\begin{theorem}[Hammersley--Clifford, \cite{koller2009}]
+\label{thm:hc-mrf}
+Let $\mathcal{UI}$ be the set of distributions satisfying all separation statements of an undirected graph, and $\mathcal{UF}$
+the set factorising over its maximal cliques with \emph{strictly positive} potentials. Restricted to strictly
+positive distributions, $\mathcal{UI}=\mathcal{UF}$.
+\end{theorem}
+
+\begin{remark}
+\Cref{prop:ufui} gives $\mathcal{UF}\subseteq\mathcal{UI}$; the converse needs positivity (see also \cref{thm:hammersleyclifford-gibbs}). Positive potentials can
+be written as $\psi_C(\bx_C)=\exp\{-E(\bx_C)\}$ with an \emph{energy function} $E$ (a Boltzmann distribution); the total
+energy is the sum of clique energies. Potentials have no direct probabilistic interpretation, which gives
+flexibility; they express which local configurations are preferred, and high-probability global
+configurations balance the (possibly conflicting) clique preferences.
+\end{remark}
+
+\subsection{Bayesian networks versus Markov random fields}
+
+\begin{remark}
+\emph{Similarities}: in both, conditional independences correspond to graph separation, and the algebraic
+structure (factorisation) corresponds to local pieces of the graph (a node and its parents; cliques).
+\emph{Differences}: the two classes represent different sets of distributions; an MRF has a partition function
+$Z=\sum_\bx\prod_C\psi_C(\bx_C)$ coupling all factors, while a Bayesian network does not; and Bayesian-network factors are
+conditional distributions, while MRF potentials need only be non-negative.
+\end{remark}
+
+\subsection{From directed to undirected graphs}
+
+\begin{example}[Chain]
+$p(\bx)=p(x_1)p(x_2\mid x_1)\cdots p(x_N\mid x_{N-1})$ becomes an MRF on the undirected chain, whose maximal cliques are neighbouring pairs:
+\begin{align*}
+\psi_{1,2}(x_1,x_2)&=p(x_1)p(x_2\mid x_1),\\
+\psi_{n-1,n}(x_{n-1},x_n)&=p(x_n\mid x_{n-1}),\qquad n=3,\dots,N,
+\end{align*}
+with $Z=1$.
+\end{example}
+
+\begin{definition}[Moralisation]
+To convert a DAG to an undirected graph, link every pair of parents of each node (``marry the parents'') and
+drop the arrows; the result is the \emph{moral graph}. Initialise all clique potentials to $1$ and multiply each
+conditional $p(x_i\mid\mathrm{pa}_i)$ into a clique containing $\{x_i\}\cup\mathrm{pa}_i$ (one exists by construction). Then $Z=1$.
+\end{definition}
+
+\begin{example}
+For $p(\bx)=p(x_1)p(x_2)p(x_3)p(x_4\mid x_1,x_2,x_3)$ the moral graph is fully connected, so it expresses no conditional independences, although
+the DAG implies, for example, that $x_1,x_2,x_3$ are marginally independent. Moralisation discards independences.
+\end{example}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Figure8.33.png}{0.5\textwidth}
+\end{figure}
+
+\begin{definition}[D-map, I-map, perfect map]
+A graph is a \emph{D-map} (dependency map) of a distribution if every conditional independence satisfied by the
+distribution is reflected in the graph; a completely disconnected graph is a trivial D-map. It is an
+\emph{I-map} (independence map) if every conditional independence implied by the graph holds for the
+distribution; a fully connected graph is a trivial I-map. A \emph{perfect map} is both.
+\end{definition}
+
+\begin{remark}
+Some distributions have a perfect map as a DAG but not as an MRF (e.g.\ the collider $a\rightarrow c\leftarrow b$), and vice versa (e.g.\
+a four-cycle): directed and undirected graphs express different sets of conditional independences.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Map.png}{0.4\textwidth}
+\end{figure}

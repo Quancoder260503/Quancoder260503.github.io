@@ -1,0 +1,624 @@
+\chapter{Kernel methods and support vector machines}
+\label{ch:kernels}
+
+\section{From basis functions to kernels}
+
+Fixed basis functions can turn classes that are not linearly separable in input space into separable
+ones in feature space, but they cannot remove overlap already present in input space, and they do not
+adapt to the data (neural networks, by contrast, learn their basis functions). An alternative is to let
+the representation grow with the data, based on two principles: \emph{continuity} (targets rarely
+change abruptly) and \emph{similarity} (each training pair informs predictions near its input).
+Loosely, \emph{non-parametric} methods do not have a fixed number of parameters but keep (part of) the
+training set; kernels formalise this.
+
+\subsection{The representer theorem}
+
+\begin{theorem}[Representer theorem]
+\label{thm:representer}
+Let $\boldsymbol\phi:\mathcal X\to\mathcal H$ map into an inner-product space, let $L:\R^N\to\R$ be any function and
+$\Omega:[0,\infty)\to\R$ strictly increasing. Every minimiser of
+\[
+J(\bw)=L\big(\ip{\bw}{\boldsymbol\phi(\bx_1)},\dots,\ip{\bw}{\boldsymbol\phi(\bx_N)}\big)+\Omega(\norm\bw)
+\]
+lies in the span of the training features: $\bw^*=\sum_{n=1}^Na_n\boldsymbol\phi(\bx_n)$ for some $\ba\in\R^N$.
+\end{theorem}
+\begin{proof}
+Decompose $\bw=\bw_\parallel+\bw_\perp$ with $\bw_\parallel\in\mathcal S=\operatorname{span}\{\boldsymbol\phi(\bx_n)\}$ and $\bw_\perp\perp\mathcal S$. Then
+$\ip{\bw}{\boldsymbol\phi(\bx_n)}=\ip{\bw_\parallel}{\boldsymbol\phi(\bx_n)}$, so the loss term depends only on $\bw_\parallel$, while
+$\norm\bw^2=\norm{\bw_\parallel}^2+\norm{\bw_\perp}^2$. If $\bw_\perp\neq0$, replacing $\bw$ by $\bw_\parallel$ leaves $L$ unchanged and
+strictly decreases $\Omega$, so $\bw$ was not a minimiser.
+\end{proof}
+
+Consequently
+\begin{align*}
+y(\bx) &= \bw^{*\top}\boldsymbol\phi(\bx) \\
+&= \sum_na_n\boldsymbol\phi(\bx_n)\T\boldsymbol\phi(\bx)
+\end{align*}
+ depends on the features only through
+inner products.
+
+\begin{definition}[Kernel, Gram matrix]
+A \emph{kernel} is
+\begin{align*}
+k(\bx,\bx') &= \ip{\boldsymbol\phi(\bx)}{\boldsymbol\phi(\bx')} \\
+&= \sum_i\phi_i(\bx)\phi_i(\bx').
+\end{align*}
+ The \emph{Gram matrix} of
+$\bx_1,\dots,\bx_N$ is $K=\Phi\Phi\T\in\R^{N\times N}$, $K_{nm}=k(\bx_n,\bx_m)$; it is symmetric. Write
+
+\begin{align*}
+\mathbf k(\bx) &= (k(\bx_1,\bx),\dots,k(\bx_N,\bx))\T \\
+&= \Phi\boldsymbol\phi(\bx).
+\end{align*}
+
+\end{definition}
+
+\subsection{Dual representation of regularised least squares}
+
+\begin{lemma}[Push-through identity]
+\label{lem:pushthrough}
+For $\lambda>0$, $(\lambda\I_M+\Phi\T\Phi)^{-1}\Phi\T=\Phi\T(\lambda\I_N+\Phi\Phi\T)^{-1}$.
+\end{lemma}
+\begin{proof}
+Both inverses exist since the matrices are positive definite, and
+$\Phi\T(\lambda\I_N+\Phi\Phi\T)=(\lambda\I_M+\Phi\T\Phi)\Phi\T$; multiply on the left by $(\lambda\I_M+\Phi\T\Phi)^{-1}$ and on the right by
+$(\lambda\I_N+\Phi\Phi\T)^{-1}$.
+\end{proof}
+
+\begin{theorem}[Kernel ridge regression]
+\label{thm:kernelridge}
+The minimiser of $J(\bw)=\frac12\norm{\bt-\Phi\bw}^2+\frac\lambda2\norm\bw^2$, $\lambda>0$, is $\bw^*=\Phi\T\ba$ with
+$\ba=(K+\lambda\I_N)^{-1}\bt$, and its predictions are
+\[
+y(\bx)=\mathbf k(\bx)\T(K+\lambda\I_N)^{-1}\bt=\sum_{n=1}^Na_nk(\bx,\bx_n).
+\]
+\end{theorem}
+\begin{proof}
+\emph{Via the push-through identity.} By \cref{prop:ridge},
+\begin{align*}
+\bw^* &= (\lambda\I+\Phi\T\Phi)^{-1}\Phi\T\bt \\
+&= \Phi\T(\lambda\I+K)^{-1}\bt
+\end{align*}
+ by
+\cref{lem:pushthrough}; then $y(\bx)=\boldsymbol\phi(\bx)\T\Phi\T\ba=\mathbf k(\bx)\T\ba$.
+
+\emph{Via the dual objective.} By \cref{thm:representer}, $\bw=\Phi\T\ba$; substituting,
+\begin{align*}
+J(\ba) &=\tfrac12\ba\T KK\ba-\ba\T K\bt+\tfrac12\bt\T\bt+\tfrac\lambda2\ba\T K\ba, \\
+\nabla_\ba J &=K\big((K+\lambda\I)\ba-\bt\big).
+\end{align*}
+$\ba=(K+\lambda\I)^{-1}\bt$ makes the gradient vanish, and $J$ is convex in $\ba$, so it is a minimiser. (If $K$ is
+singular other minimisers exist, but they all give the same $\bw=\Phi\T\ba$ by strict convexity of $J$ in $\bw$.)
+\end{proof}
+
+\begin{remark}[Cost of primal versus dual]
+With $N$ training points and $M$ features:
+\begin{itemize}[leftmargin=*]
+  \item \emph{Primal}: forming $\Phi\T\Phi$ costs $O(NM^2)$ and solving the $M\times M$ system $O(M^3)$, total
+  $O(NM^2+M^3)$; each prediction costs $O(M)$. Preferable when $M\ll N$.
+  \item \emph{Dual}: forming $K$ costs $O(N^2)$ kernel evaluations (each $O(M)$ if done via features, often
+  much cheaper via a closed-form kernel) and solving the $N\times N$ system $O(N^3)$; each prediction costs $N$
+  kernel evaluations. Preferable when $M\gg N$, and the only option for infinite-dimensional features.
+\end{itemize}
+\end{remark}
+
+\section{Kernel functions}
+
+\begin{example}
+For $\bx,\bz\in\R^2$,
+\begin{align*}
+k(\bx,\bz) &= (\bx\T\bz)^2 \\
+&= x_1^2z_1^2+2x_1z_1x_2z_2+x_2^2z_2^2 \\
+&= \boldsymbol\phi(\bx)\T\boldsymbol\phi(\bz)
+\end{align*}
+ with
+$\boldsymbol\phi(\bx)=(x_1^2,\sqrt2x_1x_2,x_2^2)\T$. More generally $(1+\bx\T\bz)^p$ corresponds to all monomials up to degree
+$p$, without computing them.
+\end{example}
+
+\begin{definition}[Valid kernel]
+A symmetric $k:\mathcal X\times\mathcal X\to\R$ is \emph{positive semi-definite} (a \emph{valid} kernel) if for every finite
+set $\bx_1,\dots,\bx_N$ the Gram matrix is positive semi-definite: $\mathbf c\T K\mathbf c\ge0$ for all $\mathbf c\in\R^N$
+(equivalently, all eigenvalues of $K$ are non-negative).
+\end{definition}
+
+\begin{theorem}[Characterisation of kernels]
+\label{thm:mercer}
+$k$ is of the form $k(\bx,\bx')=\ip{\boldsymbol\phi(\bx)}{\boldsymbol\phi(\bx')}$ for some feature map into a Hilbert space if and only if $k$
+is symmetric and positive semi-definite.
+\end{theorem}
+\begin{proof}
+($\Rightarrow$) Symmetry is clear, and
+
+\begin{align*}
+\mathbf c\T K\mathbf c &= \sum_{i,j}c_ic_j\ip{\boldsymbol\phi(\bx_i)}{\boldsymbol\phi(\bx_j)} \\
+&= \norm{\sum_ic_i\boldsymbol\phi(\bx_i)}^2 \\
+&\ge 0.
+\end{align*}
+
+($\Leftarrow$) This is the Moore--Aronszajn theorem: a positive semi-definite $k$ defines a reproducing kernel
+Hilbert space $\mathcal H$ of functions on $\mathcal X$ with $\boldsymbol\phi(\bx)=k(\cdot,\bx)$ and
+$\ip{k(\cdot,\bx)}{k(\cdot,\bx')}_{\mathcal H}=k(\bx,\bx')$; see \cite{scholkopf2002}.
+\end{proof}
+
+\begin{remark}[Mercer's theorem]
+\emph{Mercer's theorem} is a related spectral statement, often confused with \cref{thm:mercer}: if $\mathcal X$ is compact and $k$ is continuous and positive semi-definite, then
+\[
+k(\bx,\bx')=\sum_{i=1}^\infty\lambda_i\,\psi_i(\bx)\,\psi_i(\bx'),
+\]
+with eigenvalues $\lambda_i\ge0$ and orthonormal eigenfunctions $\psi_i$ of the integral operator of $k$, the series converging
+absolutely and uniformly. This gives the explicit feature map $\boldsymbol\phi(\bx)=(\sqrt{\lambda_i}\psi_i(\bx))_{i\ge1}$.
+\end{remark}
+
+\begin{definition}[Reproducing kernel Hilbert space]
+\label{def:rkhs}
+Every positive semi-definite kernel $k$ defines a unique Hilbert space $\mathcal H_k$ of functions $f:\mathcal X\to\R$ that contains each
+$k(\cdot,\bx)$ and has the \emph{reproducing property}
+\[
+f(\bx)=\ip{f}{k(\cdot,\bx)}_{\mathcal H_k}\quad\text{for all }f\in\mathcal H_k,\ \bx\in\mathcal X .
+\]
+In particular $\ip{k(\cdot,\bx)}{k(\cdot,\bx')}_{\mathcal H_k}=k(\bx,\bx')$. The RKHS underpins the theory of regularisation in kernel
+methods, e.g.\ \cref{thm:representer}.
+\end{definition}
+
+\subsection{Constructing new kernels}
+
+\begin{proposition}[Closure properties]
+\label{prop:kernelclosure}
+Let $k_1,k_2$ be valid kernels on $\mathcal X$, $c>0$, $f:\mathcal X\to\R$ any function, $q$ a polynomial with non-negative
+coefficients, $\boldsymbol\psi:\mathcal X\to\R^M$, $k_3$ a valid kernel on $\R^M$, $\mathbf A$ symmetric positive semi-definite,
+$\bx=(\bx_a,\bx_b)$ and $k_a,k_b$ valid kernels on the respective components. Then the following are valid:
+\begin{multicols}{2}
+\begin{enumerate}[label=(\roman*)]
+  \item $ck_1(\bx,\bx')$
+  \item $f(\bx)k_1(\bx,\bx')f(\bx')$
+  \item $q\big(k_1(\bx,\bx')\big)$
+  \item $\exp\big(k_1(\bx,\bx')\big)$
+  \item $k_1(\bx,\bx')+k_2(\bx,\bx')$
+  \item $k_1(\bx,\bx')\,k_2(\bx,\bx')$
+  \item $k_3\big(\boldsymbol\psi(\bx),\boldsymbol\psi(\bx')\big)$
+  \item $\bx\T\mathbf A\bx'$
+  \item $k_a(\bx_a,\bx_a')+k_b(\bx_b,\bx_b')$
+  \item $k_a(\bx_a,\bx_a')\,k_b(\bx_b,\bx_b')$
+\end{enumerate}
+\end{multicols}
+\end{proposition}
+\begin{proof}
+Fix points $\bx_1,\dots,\bx_N$ and Gram matrices $K_1,K_2\succeq0$. (i) $cK_1\succeq0$. (ii) The Gram matrix is
+$DK_1D$ with $D=\diag(f(\bx_n))$, and $\mathbf c\T DK_1D\mathbf c=(D\mathbf c)\T K_1(D\mathbf c)\ge0$. (v) Sums of PSD matrices are PSD.
+(vi) The Gram matrix is the element-wise (Hadamard) product $K_1\circ K_2$, which is PSD by the Schur
+product theorem: writing $K_2=\sum_i\mathbf v_i\mathbf v_i\T$,
+\begin{align*}
+\mathbf c\T(K_1\circ K_2)\mathbf c &= \sum_i(\mathbf c\circ\mathbf v_i)\T K_1(\mathbf c\circ\mathbf v_i) \\
+&\ge 0.
+\end{align*}
+
+(iii) follows from (i), (v), (vi) and the constant kernel $1$. (iv) $\exp(k_1)=\lim_m\sum_{j\le m}k_1^j/j!$ is a
+pointwise limit of valid kernels, and limits of PSD matrices are PSD. (vii) Gram matrices of $k_3$ on the
+points $\boldsymbol\psi(\bx_n)$ are PSD. (viii) $\mathbf A=\mathbf B\T\mathbf B$, so $\bx\T\mathbf A\bx'=(\mathbf B\bx)\T(\mathbf B\bx')$, a linear kernel in features $\mathbf B\bx$.
+(ix), (x) $k_a(\bx_a,\bx_a')$ is a valid kernel on $\mathcal X$ by (vii) with $\boldsymbol\psi(\bx)=\bx_a$; apply (v), (vi).
+\end{proof}
+
+\begin{proposition}[Gaussian kernel]
+\label{prop:gausskernel}
+$k(\bx,\bx')=\exp\big(-\norm{\bx-\bx'}^2/(2\sigma^2)\big)$ is a valid kernel, with an infinite-dimensional feature map.
+\end{proposition}
+\begin{proof}
+$\norm{\bx-\bx'}^2=\bx\T\bx-2\bx\T\bx'+\bx'^{\top}\bx'$, so
+$k(\bx,\bx')=e^{-\bx\T\bx/2\sigma^2}\,\exp(\bx\T\bx'/\sigma^2)\,e^{-\bx'^\top\bx'/2\sigma^2}$, valid by
+\cref{prop:kernelclosure}(i), (iv), (ii). In one dimension, expanding $\exp(xx'/\sigma^2)=\sum_j\frac{(xx')^j}{\sigma^{2j}j!}$ gives the
+feature map $\phi(x)=e^{-x^2/2\sigma^2}\big(1,\frac{x}{\sigma},\frac{x^2}{\sigma^2\sqrt{2!}},\frac{x^3}{\sigma^3\sqrt{3!}},\dots\big)\T$.
+\end{proof}
+
+\begin{remark}[Common kernels and terminology]
+$(\bx\T\bx')^M$ contains only monomials of degree $M$; $(\bx\T\bx'+c)^M$ with $c>0$ all monomials up to degree $M$;
+$\bx\T\bx'$ is the \emph{linear} kernel. The sigmoidal kernel $\tanh(a\bx\T\bx'+b)$ is \emph{not} positive
+semi-definite in general, though it is sometimes used. A kernel of the form $k(\bx-\bx')$ is
+\emph{stationary} (translation invariant); one of the form $k(\norm{\bx-\bx'})$ is \emph{radial} (also called
+isotropic or homogeneous).
+\end{remark}
+
+\begin{proposition}[A kernel on sets]
+For subsets $A_1,A_2$ of a finite set $A$, $k(A_1,A_2)=2^{\lvert A_1\cap A_2\rvert}$ is a valid kernel.
+\end{proposition}
+\begin{proof}
+Let $\boldsymbol\phi(B)\in\{0,1\}^{\mathcal P(A)}$ have entry $1$ at each $U\subseteq B$. Then
+
+\begin{align*}
+\boldsymbol\phi(A_1)\T\boldsymbol\phi(A_2) &= \#\{U:U\subseteq A_1\text{ and }U\subseteq A_2\} \\
+&= \#\{U\subseteq A_1\cap A_2\} \\
+&= 2^{\lvert A_1\cap A_2\rvert}.
+\end{align*}
+
+\end{proof}
+
+\begin{proposition}[Kernels from generative models]
+For a density $p$, $k(\bx,\bx')=p(\bx)p(\bx')$ is valid (two inputs are similar if both are probable); so are
+$k(\bx,\bx')=\sum_ip(\bx\mid i)p(\bx'\mid i)p(i)$ and $k(\bx,\bx')=\int p(\bx\mid\bz)p(\bx'\mid\bz)p(\bz)\dd\bz$.
+\end{proposition}
+\begin{proof}
+The first is a rank-one kernel with one-dimensional feature $p(\bx)$. The others are non-negative
+combinations (sums or integrals with weights $p(i),p(\bz)\ge0$) of such kernels, and the PSD property is
+preserved.
+\end{proof}
+
+\begin{remark}
+Taking $\bz$ to be a hidden state sequence of a hidden Markov model gives a kernel between observation
+sequences of length $L$. In summary: \emph{parametric} methods predict from learned parameters;
+\emph{non-parametric} methods (e.g.\ $k$-nearest neighbours) predict from the stored training data; kernel
+methods predict from linear combinations of kernels between the input and training points.
+\end{remark}
+
+\subsection{Further common kernels}
+
+Besides the linear, polynomial and Gaussian kernels above, the following are widely used.
+\begin{itemize}
+  \item \textbf{Laplacian}, a product of one-dimensional Laplace kernels and hence valid:
+  \[
+  k(\bx,\bx')=\exp\Big(-\frac{\norm{\bx-\bx'}_1}{\sigma}\Big).
+  \]
+  \item \textbf{Mat\'ern}, common for Gaussian processes, with smoothness $\nu>0$, length scale $\ell>0$, and $K_\nu$ the modified Bessel
+  function of the second kind:
+  \[
+  k_\nu(\bx,\bx')=\frac{2^{1-\nu}}{\Gamma(\nu)}\Big(\frac{\sqrt{2\nu}\norm{\bx-\bx'}}{\ell}\Big)^\nu K_\nu\Big(\frac{\sqrt{2\nu}\norm{\bx-\bx'}}{\ell}\Big).
+  \]
+  Sample paths are $\lceil\nu\rceil-1$ times differentiable; $\nu=\tfrac12$ gives $\exp(-\norm{\bx-\bx'}/\ell)$, and $\nu\to\infty$ gives the Gaussian kernel.
+\end{itemize}
+
+\section{Information theory}
+
+\begin{definition}[Entropy]
+The information content $h(x)$ of an outcome should decrease with $p(x)$ and be additive for independent
+events, $h(x,y)=h(x)+h(y)$; this forces $h(x)=-\log p(x)$. The \emph{entropy} is its expectation:
+$H[x]=-\sum_xp(x)\log_2p(x)$ (bits), and for densities the differential entropy
+$H[\bx]=-\int p(\bx)\ln p(\bx)\dd\bx$ (nats).
+\end{definition}
+
+\begin{definition}[KL divergence]
+$\KL{p}{q}=-\int p(\bx)\ln\frac{q(\bx)}{p(\bx)}\dd\bx$: the extra information needed when $p$ is encoded using
+$q$. It is not symmetric, so it is not a metric.
+\end{definition}
+
+\begin{theorem}[Gibbs' inequality]
+\label{thm:gibbs}
+$\KL pq\ge0$, with equality iff $p=q$ almost everywhere.
+\end{theorem}
+\begin{proof}
+$-\ln$ is strictly convex, so by Jensen's inequality
+
+\begin{align*}
+\KL pq &= \E_p\big[-\ln\frac qp\big] \\
+&\ge -\ln\E_p\big[\frac qp\big] \\
+&= -\ln\int_{\{p>0\}}q \\
+&\ge -\ln1 \\
+&= 0,
+\end{align*}
+ with equality in Jensen iff $q/p$ is
+constant $p$-a.e., which with normalisation means $q=p$.
+\end{proof}
+
+\begin{proposition}[Conditional entropy and mutual information]
+With $H[\by\mid\bx]=-\iint p(\by,\bx)\ln p(\by\mid\bx)\dd\by\dd\bx$ and
+$I[\bx,\by]=\KL{p(\bx,\by)}{p(\bx)p(\by)}$:
+\begin{align*}
+H[\bx,\by] &=H[\by\mid\bx]+H[\bx], \\
+I[\bx,\by] &=H[\bx]-H[\bx\mid\by]=H[\by]-H[\by\mid\bx]\ge0.
+\end{align*}
+\end{proposition}
+\begin{proof}
+Take expectations of $\ln p(\bx,\by)=\ln p(\by\mid\bx)+\ln p(\bx)$ and of
+
+\begin{align*}
+\ln\frac{p(\bx,\by)}{p(\bx)p(\by)} &= \ln p(\bx\mid\by)-\ln p(\bx) \\
+&= \ln p(\by\mid\bx)-\ln p(\by).
+\end{align*}
+ Non-negativity is \cref{thm:gibbs}.
+\end{proof}
+
+\section{Lagrange multipliers and the KKT conditions}
+\label{sec:lagrange}
+
+\begin{theorem}[Lagrange multipliers]
+\label{thm:lagrange}
+Let $f,g:\R^D\to\R$ be $C^1$ and let $\bx^*$ be a local maximiser of $f$ subject to $g(\bx)=0$ with
+$\nabla g(\bx^*)\neq0$. Then there is $\lambda\in\R$ with $\nabla f(\bx^*)+\lambda\nabla g(\bx^*)=0$. Equivalently, $(\bx^*,\lambda)$ is a stationary
+point of the \emph{Lagrangian} $L(\bx,\lambda)=f(\bx)+\lambda g(\bx)$ ($\nabla_\bx L=0$, and $\partial_\lambda L=0$ is the constraint).
+\end{theorem}
+\begin{proof}[Proof sketch]
+By the implicit function theorem $\{g=0\}$ is a $(D-1)$-dimensional surface near $\bx^*$ whose tangent space is
+$\{\boldsymbol\epsilon:\boldsymbol\epsilon\T\nabla g(\bx^*)=0\}$ (to first order, $g(\bx^*+\boldsymbol\epsilon)=g(\bx^*)+\boldsymbol\epsilon\T\nabla g(\bx^*)$, so $\nabla g$ is normal to
+the surface). If $\nabla f(\bx^*)$ had a non-zero tangential component, moving a short distance along the surface in
+that direction would increase $f$; so $\nabla f(\bx^*)$ is normal too, i.e.\ parallel to $\nabla g(\bx^*)$.
+\end{proof}
+
+This treats all variables symmetrically and avoids solving the constraint explicitly (e.g.\ writing
+$x_2=h(x_1)$). It gives $D+1$ equations in $D+1$ unknowns.
+
+\begin{theorem}[KKT conditions, one inequality]
+\label{thm:kkt}
+Let $\bx^*$ be a local maximiser of $f$ subject to $g(\bx)\ge0$, with $f,g\in C^1$ and $\nabla g(\bx^*)\neq0$ if $g(\bx^*)=0$.
+Then there is $\lambda$ such that $\nabla f(\bx^*)+\lambda\nabla g(\bx^*)=0$ and
+\begin{align*}
+g(\bx^*) &\ge0, \\
+\lambda &\ge0, \\
+\lambda g(\bx^*) &=0.
+\end{align*}
+\end{theorem}
+\begin{proof}[Proof sketch]
+If $g(\bx^*)>0$ (inactive constraint), $\bx^*$ is an unconstrained local maximum, so $\nabla f(\bx^*)=0$ and $\lambda=0$ works.
+If $g(\bx^*)=0$ (active constraint), \cref{thm:lagrange} gives $\nabla f=-\lambda\nabla g$; moreover $\nabla f$ must point out of the
+feasible region $\{g>0\}$, otherwise moving into it would increase $f$, and $\nabla g$ points into it, so $\lambda\ge0$. In
+both cases $\lambda g(\bx^*)=0$.
+\end{proof}
+
+\begin{remark}[Conventions and several constraints]
+To \emph{minimise} $f$ subject to $g\ge0$, use $L=f-\lambda g$ with $\lambda\ge0$. With equality constraints $g_j(\bx)=0$ and
+inequality constraints $h_k(\bx)\ge0$, maximise using $L=f+\sum_j\lambda_jg_j+\sum_k\mu_kh_k$ with $\mu_k\ge0$ and
+$\mu_kh_k(\bx)=0$ (under a constraint qualification, e.g.\ linearly independent active gradients).
+\end{remark}
+
+\begin{remark}[Lagrangian duality]
+For a convex problem, minimise $f(\bx)$ subject to $h_k(\bx)\ge0$ with $f$ convex and $h_k$ concave, the
+\emph{dual function} $\tilde L(\boldsymbol\mu)=\inf_\bx\{f(\bx)-\sum_k\mu_kh_k(\bx)\}$ satisfies $\tilde L(\boldsymbol\mu)\le f(\bx)$ for every feasible
+$\bx$ and $\boldsymbol\mu\ge0$ (weak duality). If some $\bx$ satisfies all inequalities strictly (Slater's condition; for
+affine constraints feasibility suffices) then $\max_{\boldsymbol\mu\ge0}\tilde L=\min f$ (strong duality), and the KKT
+conditions are necessary and sufficient for optimality \cite{boyd2004}. This justifies solving the SVM
+problems below through their duals.
+\end{remark}
+
+\section{Support vector machines}
+
+SVM training is a convex optimisation problem, so every local optimum is global. An SVM is a decision
+machine: it does not provide posterior class probabilities.
+
+\subsection{Maximum-margin classifiers}
+
+Consider $y(\bx)=\bw\T\boldsymbol\phi(\bx)+b$, targets $t_n\in\{-1,1\}$, and classification by $\sign y(\bx)$. Assume for now
+that the data are linearly separable in feature space: some $(\bw,b)$ has $t_ny(\bx_n)>0$ for all $n$. Among
+the (possibly many) separating hyperplanes, the perceptron finds one; the SVM chooses the one with the
+largest \emph{margin}, the smallest distance from the boundary to any training point.
+
+\begin{proposition}[Canonical form]
+\label{prop:canonical}
+By \cref{prop:hyperplane} the distance of a correctly classified $\bx_n$ from the boundary is
+$t_ny(\bx_n)/\norm\bw$, so the maximum-margin problem is
+$\argmax_{\bw,b}\big\{\frac1{\norm\bw}\min_nt_n(\bw\T\boldsymbol\phi(\bx_n)+b)\big\}$. It is equivalent to the quadratic programme
+\begin{align*}
+\min_{\bw,b}\ \frac12\norm\bw^2\quad \text{subject to}, \\
+t_n\big(\bw\T\boldsymbol\phi(\bx_n)+b\big) &\ge1, \\
+n &=1,\dots,N.
+\end{align*}
+\end{proposition}
+\begin{proof}
+The objective is invariant under $(\bw,b)\mapsto(\kappa\bw,\kappa b)$, $\kappa>0$, so we may fix the scale by requiring
+$\min_nt_ny(\bx_n)=1$. Then the margin is $1/\norm\bw$, maximised by minimising $\frac12\norm\bw^2$; and any solution of the
+quadratic programme has some active constraint (otherwise $\bw$ could be shrunk), hence satisfies the
+normalisation.
+\end{proof}
+
+\begin{theorem}[Hard-margin dual]
+\label{thm:svmdual}
+With multipliers $a_n\ge0$ and Lagrangian
+$L(\bw,b,\ba)=\frac12\norm\bw^2-\sum_na_n\{t_n(\bw\T\boldsymbol\phi(\bx_n)+b)-1\}$, stationarity in $\bw$ and $b$ gives
+\begin{align*}
+\bw &=\sum_na_nt_n\boldsymbol\phi(\bx_n), \\
+\sum_na_nt_n &=0,
+\end{align*}
+and the dual problem is to \emph{maximise}
+\begin{align*}
+\tilde L(\ba) &=\sum_{n=1}^Na_n-\frac12\sum_{n=1}^N\sum_{m=1}^Na_na_mt_nt_mk(\bx_n,\bx_m)\quad \text{subject to}, \\
+a_n &\ge0,\ \ \sum_na_nt_n=0.
+\end{align*}
+Predictions are $y(\bx)=\sum_na_nt_nk(\bx,\bx_n)+b$.
+\end{theorem}
+\begin{proof}
+$\nabla_\bw L=\bw-\sum_na_nt_n\boldsymbol\phi_n$ and $\partial_bL=-\sum_na_nt_n$. Substituting $\bw$ into $L$, the term $b\sum_na_nt_n$ vanishes and
+\[
+L=\tfrac12\sum_{n,m}a_na_mt_nt_mk_{nm}-\sum_{n,m}a_na_mt_nt_mk_{nm}+\sum_na_n=\tilde L(\ba).
+\]
+This is the dual function, which is maximised over $\ba\ge0$; strong duality holds because the problem is convex
+with affine constraints.
+\end{proof}
+
+\begin{proposition}[Support vectors]
+At the optimum the KKT conditions $a_n\ge0$, $t_ny(\bx_n)-1\ge0$ and $a_n\{t_ny(\bx_n)-1\}=0$ hold. Hence either $a_n=0$
+(the point does not appear in the prediction) or $t_ny(\bx_n)=1$ (the point lies on the margin). The points
+with $a_n>0$ are the \emph{support vectors} $\mathcal S$. For any $n\in\mathcal S$, $b=t_n-\sum_{m\in\mathcal S}a_mt_mk(\bx_n,\bx_m)$; a
+numerically more stable choice averages over $\mathcal S$:
+\[
+b=\frac1{N_{\mathcal S}}\sum_{n\in\mathcal S}\Big(t_n-\sum_{m\in\mathcal S}a_mt_mk(\bx_n,\bx_m)\Big).
+\]
+\end{proposition}
+\begin{proof}
+The KKT conditions follow from \cref{thm:kkt}. For $n\in\mathcal S$, multiply $t_ny(\bx_n)=1$ by $t_n$ and use $t_n^2=1$.
+\end{proof}
+
+\begin{remark}
+After training, only the support vectors are needed for prediction, often a small fraction of the
+data. A QP in $M$ variables costs $O(M^3)$ in general; the dual has $N$ variables, which is worse when
+$N\gg M$, but it allows kernels and hence very high- or infinite-dimensional feature spaces (e.g.\ the
+Gaussian kernel). Equivalently, the hard-margin SVM minimises
+$\sum_nE_\infty\big(y(\bx_n)t_n-1\big)+\lambda\norm\bw^2$, where $E_\infty(z)=0$ for $z\ge0$ and $\infty$ otherwise.
+\end{remark}
+
+\subsection{Overlapping class distributions}
+
+Exact separation can generalise poorly when classes overlap. Introduce \emph{slack variables} $\xi_n\ge0$:
+$\xi_n=0$ for points on or inside the correct margin boundary and $\xi_n=\lvert t_n-y(\bx_n)\rvert$ otherwise, and relax
+the constraints to $t_ny(\bx_n)\ge1-\xi_n$. Points with $\xi_n=0$ are correctly classified on or beyond the margin;
+$0<\xi_n\le1$ inside the margin but correctly classified; $\xi_n>1$ misclassified.
+
+\begin{definition}[Soft-margin SVM]
+For $C>0$, minimise $C\sum_n\xi_n+\frac12\norm\bw^2$ subject to $t_ny(\bx_n)\ge1-\xi_n$ and $\xi_n\ge0$.
+\end{definition}
+
+Since misclassified points have $\xi_n>1$, $\sum_n\xi_n$ bounds the number of training errors; $C$ acts like an
+inverse regularisation coefficient, and $C\to\infty$ recovers the hard-margin SVM. The penalty grows linearly
+with $\xi_n$, so the method is still sensitive to outliers.
+
+\begin{theorem}[Soft-margin dual]
+With $L=\frac12\norm\bw^2+C\sum_n\xi_n-\sum_na_n\{t_ny(\bx_n)-1+\xi_n\}-\sum_n\mu_n\xi_n$, $a_n,\mu_n\ge0$, stationarity gives
+$\bw=\sum_na_nt_n\boldsymbol\phi(\bx_n)$, $\sum_na_nt_n=0$ and $a_n=C-\mu_n$. The dual is to maximise the same $\tilde L(\ba)$ as in
+\cref{thm:svmdual} subject to the \emph{box constraints} $0\le a_n\le C$ and $\sum_na_nt_n=0$. The KKT conditions are
+\begin{align*}
+a_n &\ge0, \\
+t_ny(\bx_n)-1+\xi_n &\ge0, \\
+a_n(t_ny(\bx_n)-1+\xi_n) &=0, \\
+\mu_n &\ge0, \\
+\xi_n &\ge0, \\
+\mu_n\xi_n &=0.
+\end{align*}
+\end{theorem}
+\begin{proof}
+$\partial L/\partial\xi_n=C-a_n-\mu_n=0$. Substituting, the terms in $\xi_n$ are $\xi_n(C-a_n-\mu_n)=0$, leaving $\tilde L(\ba)$; the
+constraint $\mu_n=C-a_n\ge0$ gives $a_n\le C$.
+\end{proof}
+
+\begin{remark}
+Points with $a_n=0$ do not contribute. Support vectors have $a_n>0$ and so $t_ny(\bx_n)=1-\xi_n$. If $a_n<C$ then
+$\mu_n>0$, so $\xi_n=0$ and the point lies on the margin; if $a_n=C$ it lies inside the margin or is
+misclassified. Hence $b$ is computed as in the hard-margin case, averaging over the support vectors with
+$0<a_n<C$.
+\end{remark}
+
+\subsection{Relation to logistic regression}
+
+\begin{proposition}[Hinge-loss form]
+The soft-margin SVM is equivalent to minimising
+$\sum_nE_{SV}(y_nt_n)+\lambda\norm\bw^2$ with $\lambda=(2C)^{-1}$ and the \emph{hinge loss} $E_{SV}(z)=[1-z]_+=\max(0,1-z)$.
+\end{proposition}
+\begin{proof}
+For fixed $(\bw,b)$ the optimal slack is $\xi_n=\max(0,1-t_ny_n)$. Substitute and divide the objective by $C$.
+\end{proof}
+
+\begin{remark}
+For logistic regression with $t\in\{-1,1\}$, $p(t\mid y)=\sigma(ty)$ (since $p(t=-1\mid y)=1-\sigma(y)=\sigma(-y)$), so the regularised
+negative log-likelihood is $\sum_nE_{LR}(y_nt_n)+\lambda\norm\bw^2$ with $E_{LR}(z)=\ln(1+e^{-z})$. Both losses are continuous
+convex surrogates of the misclassification error; the flat region $z\ge1$ of the hinge loss is what makes
+the SVM solution sparse.
+\end{remark}
+
+\subsection{Support vector regression}
+
+\begin{definition}[$\epsilon$-insensitive loss]
+$E_\epsilon(y-t)=0$ if $\lvert y-t\rvert<\epsilon$ and $\lvert y-t\rvert-\epsilon$ otherwise ($\epsilon>0$). SVR minimises
+$C\sum_nE_\epsilon(y(\bx_n)-t_n)+\frac12\norm\bw^2$; with slacks $\xi_n,\hat\xi_n\ge0$ this is
+\begin{align*}
+\min\ C\sum_n(\xi_n+\hat\xi_n)+\tfrac12\norm\bw^2\quad \text{s.t.}, \\
+t_n &\le y_n+\epsilon+\xi_n, \\
+t_n &\ge y_n-\epsilon-\hat\xi_n, \\
+\xi_n,\hat\xi_n &\ge0,
+\end{align*}
+where $y_n=y(\bx_n)$; $\xi_n>0$ for points above the $\epsilon$-tube and $\hat\xi_n>0$ for points below it.
+\end{definition}
+
+\begin{theorem}[SVR dual]
+With multipliers $a_n,\hat a_n,\mu_n,\hat\mu_n\ge0$ and
+\[
+L=C\sum_n(\xi_n+\hat\xi_n)+\tfrac12\norm\bw^2-\sum_n(\mu_n\xi_n+\hat\mu_n\hat\xi_n)-\sum_na_n(\epsilon+\xi_n+y_n-t_n)-\sum_n\hat a_n(\epsilon+\hat\xi_n-y_n+t_n),
+\]
+stationarity gives $\bw=\sum_n(a_n-\hat a_n)\boldsymbol\phi(\bx_n)$, $\sum_n(a_n-\hat a_n)=0$, $a_n+\mu_n=C$, $\hat a_n+\hat\mu_n=C$, and the dual is to
+maximise
+\[
+\tilde L(\ba,\hat\ba)=-\frac12\sum_{n,m}(a_n-\hat a_n)(a_m-\hat a_m)k(\bx_n,\bx_m)-\epsilon\sum_n(a_n+\hat a_n)+\sum_n(a_n-\hat a_n)t_n
+\]
+subject to $0\le a_n,\hat a_n\le C$ and $\sum_n(a_n-\hat a_n)=0$. Predictions are $y(\bx)=\sum_n(a_n-\hat a_n)k(\bx,\bx_n)+b$.
+\end{theorem}
+\begin{proof}
+Differentiate $L$ in $\bw$, $b$, $\xi_n$, $\hat\xi_n$; substituting back, all slack terms cancel and the remaining terms
+give $\tilde L$. Non-negativity of $\mu_n,\hat\mu_n$ gives the upper bounds $C$.
+\end{proof}
+
+\begin{proposition}[Sparsity and the bias]
+The complementary slackness conditions are
+$a_n(\epsilon+\xi_n+y_n-t_n)=0$, $\hat a_n(\epsilon+\hat\xi_n-y_n+t_n)=0$, $(C-a_n)\xi_n=0$, $(C-\hat a_n)\hat\xi_n=0$. Hence:
+\begin{enumerate}[label=(\roman*)]
+  \item $a_n>0$ only for points on or above the upper boundary of the tube, $\hat a_n>0$ only on or below the
+  lower boundary, and at least one of $a_n,\hat a_n$ is zero;
+  \item points strictly inside the tube have $a_n=\hat a_n=0$ and do not contribute (sparsity);
+  \item for any $n$ with $0<a_n<C$, $b=t_n-\epsilon-\sum_m(a_m-\hat a_m)k(\bx_n,\bx_m)$; averaging over all such $n$ is more
+  stable.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) If both $a_n,\hat a_n>0$, both bracketed constraints are active; adding them gives $2\epsilon+\xi_n+\hat\xi_n=0$,
+impossible since $\epsilon>0$. (ii) follows from (i). (iii) $a_n<C$ forces $\xi_n=0$, and $a_n>0$ forces
+$\epsilon+y_n-t_n=0$; solve for $b$.
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\maybefigure{REgSVM.png}{0.8\textwidth}
+\caption{Support vector regression: the $\epsilon$-tube and support vectors.}
+\end{figure}
+
+\subsection{Limitations of SVMs}
+\begin{itemize}[leftmargin=*]
+  \item Outputs are decisions, not posterior probabilities.
+  \item Extension to more than two classes is awkward (one-vs-rest or one-vs-one combinations).
+  \item The complexity parameter $C$ (and $\epsilon$ for regression) must be tuned, e.g.\ by cross-validation.
+  \item Predictions are linear combinations of kernels centred on training points.
+  \item The kernel must be positive semi-definite.
+\end{itemize}
+
+\section{Radial basis function networks}
+
+\begin{definition}
+A \emph{radial basis function} depends only on the distance from a centre: $\phi_j(\bx)=h(\norm{\bx-\boldsymbol\mu_j})$.
+\end{definition}
+
+Historically RBFs were used for exact interpolation: $f(\bx)=\sum_{n=1}^Nw_nh(\norm{\bx-\bx_n})$ with the $N$ coefficients
+chosen so that $f(\bx_n)=t_n$ (as many unknowns as constraints). With noisy targets exact interpolation
+over-fits. RBF expansions also arise from regularisation theory: for a sum-of-squares error with a
+regulariser given by a differential operator, the solution is an expansion in the operator's Green's
+functions centred on the data points, which are radial for an isotropic operator; the regulariser means
+the solution no longer interpolates exactly.
+
+\begin{proposition}[Interpolation with noisy inputs]
+\label{prop:noisyinputs}
+If the inputs are corrupted by noise $\boldsymbol\xi$ with density $\nu$, the expected error
+$E[y]=\frac12\sum_{n=1}^N\int\{y(\bx_n+\boldsymbol\xi)-t_n\}^2\nu(\boldsymbol\xi)\dd\boldsymbol\xi$ is minimised over functions $y$ by
+\begin{align*}
+y(\bx) &=\sum_{n=1}^Nt_nh(\bx-\bx_n), \\
+h(\bx-\bx_n) &=\frac{\nu(\bx-\bx_n)}{\sum_{j=1}^N\nu(\bx-\bx_j)}.
+\end{align*}
+\end{proposition}
+\begin{proof}
+Substituting $\bz=\bx_n+\boldsymbol\xi$, $E[y]=\frac12\int\sum_n\{y(\bz)-t_n\}^2\nu(\bz-\bx_n)\dd\bz$. This is minimised by minimising the integrand
+pointwise in $y(\bz)$: a quadratic $\sum_n\nu(\bz-\bx_n)(y-t_n)^2$ whose minimiser is the weighted mean of the $t_n$ with weights
+$\nu(\bz-\bx_n)$.
+\end{proof}
+
+\begin{remark}
+This is the \emph{Nadaraya--Watson} model (below). If $\nu$ is isotropic the basis functions are radial. They are
+normalised, $\sum_nh(\bx-\bx_n)=1$, which avoids regions where all basis functions are small (where
+predictions would be near zero or determined by the bias alone). With one basis function per data point
+prediction is expensive, so practical RBF networks use $M<N$ centres, chosen from the inputs alone (a random
+subset, orthogonal least squares, which greedily adds the centre giving the largest error reduction, or
+$K$-means centres); the centres are then fixed and the weights found by linear least squares.
+\end{remark}
+
+\subsection{The Nadaraya--Watson model}
+
+\begin{proposition}[Kernel regression]
+\label{prop:nw}
+Model the joint density by a Parzen estimator $p(\bx,t)=\frac1N\sum_nf(\bx-\bx_n,t-t_n)$ whose component density
+satisfies $\int t f(\bx,t)\dd t=0$ for all $\bx$. Then
+\begin{align*}
+y(\bx) &=\E[t\mid\bx]=\sum_nk(\bx,\bx_n)t_n, \\
+k(\bx,\bx_n) &=\frac{g(\bx-\bx_n)}{\sum_mg(\bx-\bx_m)}, \\
+g(\bx) &=\int f(\bx,t)\dd t.
+\end{align*}
+\end{proposition}
+\begin{proof}
+
+\begin{align*}
+\E[t\mid\bx] &= \frac{\int t\,p(\bx,t)\dd t}{\int p(\bx,t)\dd t} \\
+&= \frac{\sum_n\int tf(\bx-\bx_n,t-t_n)\dd t}{\sum_m\int f(\bx-\bx_m,t-t_m)\dd t}.
+\end{align*}
+ Substituting $c=t-t_n$ in the numerator,
+$\int(c+t_n)f(\bx-\bx_n,c)\dd c=0+t_ng(\bx-\bx_n)$; the denominator is $\sum_mg(\bx-\bx_m)$.
+\end{proof}
+
+For a localised kernel, nearby training points receive more weight. As with the equivalent kernel of
+linear regression, the weights sum to one.

@@ -1,0 +1,253 @@
+\chapter{Neural networks}
+\label{ch:nn}
+
+\section{Feed-forward networks}
+
+Linear models have the form $y(\bx,\bw)=f\big(\sum_jw_j\phi_j(\bx)\big)$ with fixed basis functions $\phi_j$ and $f$ the identity
+(regression) or a non-linearity (classification). Neural networks make the basis functions themselves
+adaptive: each is a non-linear function of a linear combination of the inputs, with coefficients learned
+together with the $w_j$.
+
+\begin{definition}[Two-layer network]
+For input $\bx\in\R^D$, $M$ hidden units and $K$ outputs,
+\begin{align*}
+a_j&=\sum_{i=1}^Dw_{ji}^{(1)}x_i+w_{j0}^{(1)},&z_j&=h(a_j),&&j=1,\dots,M,\\
+a_k&=\sum_{j=1}^Mw_{kj}^{(2)}z_j+w_{k0}^{(2)},&y_k&=f(a_k),&&k=1,\dots,K,
+\end{align*}
+where $w_{ji}$ are \emph{weights}, $w_{j0}$ \emph{biases}, $a_j$ \emph{(pre-)activations} and $z_j$ \emph{hidden units}. The hidden
+non-linearity $h$ is differentiable (sigmoid, $\tanh$, or ReLU and its variants such as Leaky ReLU, GELU
+and Swish, which are differentiable almost everywhere). The output non-linearity $f$ is chosen by the
+nature of the targets: identity for regression, sigmoid for binary and softmax for multi-class
+classification.
+\end{definition}
+
+\begin{remark}
+Each layer resembles a perceptron, hence the name \emph{multilayer perceptron} (MLP). Unlike the perceptron's
+step function, the non-linearities are continuous, so the network is differentiable in its parameters,
+which is what makes gradient training possible. More general architectures follow from network diagrams,
+restricted to \emph{feed-forward} topologies (no directed cycles) so that outputs are deterministic
+functions of the inputs.
+\end{remark}
+
+\begin{proposition}
+If every hidden activation is linear, the network computes a linear map and is equivalent to a network
+without hidden units. If moreover $M<\min(D,K)$, the map has rank at most $M$, so it is not a general linear map.
+\end{proposition}
+\begin{proof}
+A composition of affine maps is affine, and the overall matrix $W^{(2)}W^{(1)}$ has rank at most $M$.
+\end{proof}
+
+\begin{theorem}[Universal approximation, \cite{leshno1993}]
+Let $h$ be continuous and not a polynomial. For every continuous $g$ on a compact $\mathcal K\subset\R^D$ and every
+$\varepsilon>0$, there is a two-layer network with linear outputs and finitely many hidden units such that
+$\sup_{\bx\in\mathcal K}\lvert y(\bx)-g(\bx)\rvert<\varepsilon$.
+\end{theorem}
+
+\begin{remark}
+This is reassuring but does not say how to find suitable weights from data, or how many hidden units
+are needed.
+\end{remark}
+
+\subsection{Weight-space symmetries}
+
+\begin{proposition}
+For a two-layer network with $M$ $\tanh$ hidden units, at least $2^MM!$ weight vectors give the same input--output
+map.
+\end{proposition}
+\begin{proof}
+Since $\tanh(-a)=-\tanh(a)$, flipping the signs of all weights and the bias into a hidden unit, and of all
+weights out of it, leaves the output unchanged; this can be done independently for each unit ($2^M$ ways).
+Permuting the hidden units together with their weights also leaves the map unchanged ($M!$ ways).
+\end{proof}
+
+\begin{remark}
+Hence the error function is non-convex (apart from degenerate cases). For a weight vector $\bw$ and its
+sign-flipped copy $\bw'$ for one unit, the midpoint $\frac12(\bw+\bw')$ sets that unit's weights to zero, so the unit
+contributes nothing and the error is generally larger than $E(\bw)=E(\bw')$, which convexity would forbid.
+\end{remark}
+
+\section{Network training}
+
+\subsection{Error functions from likelihoods}
+
+\begin{proposition}[Regression]
+With $p(t\mid\bx,\bw)=\N(t\mid y(\bx,\bw),\beta^{-1})$ and i.i.d.\ data, the negative log-likelihood is
+\[
+\frac\beta2\sum_{n=1}^N\big(y(\bx_n,\bw)-t_n\big)^2-\frac N2\ln\beta+\frac N2\ln(2\pi).
+\]
+So $\bw_{\mathrm{ML}}$ minimises $E(\bw)=\frac12\sum_n(y(\bx_n,\bw)-t_n)^2$, and then
+\[
+\frac1{\beta_{\mathrm{ML}}}=\frac1N\sum_n\big(y(\bx_n,\bw_{\mathrm{ML}})-t_n\big)^2 .
+\]
+For $K$ targets that are conditionally independent with a shared precision,
+\[
+\frac1{\beta_{\mathrm{ML}}}=\frac1{NK}\sum_n\norm{\mathbf y(\bx_n,\bw_{\mathrm{ML}})-\bt_n}^2 .
+\]
+\end{proposition}
+\begin{proof}
+As in \cref{thm:normaleq}: the $\bw$-dependent part is $\beta E(\bw)$, and for fixed $\bw$ the likelihood is concave in $\beta$ with the
+stated maximiser.
+\end{proof}
+
+\begin{remark}
+Because $y$ is non-linear in $\bw$, $E$ is non-convex and optimisation finds local minima of $E$ (local maxima
+of the likelihood). Dropping the conditional independence of targets is possible at the price of a
+harder optimisation.
+\end{remark}
+
+\begin{proposition}[Classification losses]
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Binary}: $y=\sigma(a)$ interpreted as $p(\mathcal C_1\mid\bx)$; the negative log-likelihood is the cross-entropy
+  \[
+  E(\bw)=-\sum_n\{t_n\ln y_n+(1-t_n)\ln(1-y_n)\}.
+  \]
+  \item \emph{$K$ independent binary labels}: $K$ sigmoid outputs and
+  \[
+  E(\bw)=-\sum_n\sum_k\{t_{nk}\ln y_{nk}+(1-t_{nk})\ln(1-y_{nk})\}.
+  \]
+  \item \emph{$K$ exclusive classes}: softmax outputs $y_k=\exp(a_k)/\sum_j\exp(a_j)$ (so $0\le y_k\le1$, $\sum_ky_k=1$) and
+  \[
+  E(\bw)=-\sum_n\sum_kt_{nk}\ln y_{nk}.
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proposition}[Canonical pairs]
+\label{prop:canonicallink}
+In all four pairings (identity output with sum of squares; sigmoid with binary cross-entropy; sigmoid
+outputs with the multi-label cross-entropy; softmax with multi-class cross-entropy), the derivative of the
+per-pattern error with respect to an output pre-activation is
+\[
+\frac{\partial E_n}{\partial a_k}=y_k-t_k .
+\]
+\end{proposition}
+\begin{proof}
+Identity: $E_n=\frac12\sum_k(a_k-t_k)^2$. Sigmoid:
+\begin{align*}
+\frac{\partial}{\partial a}\{-t\ln\sigma(a)-(1-t)\ln(1-\sigma(a))\} &= -t(1-\sigma)+(1-t)\sigma \\
+&= \sigma-t.
+\end{align*}
+ Softmax:
+$\frac{\partial\ln y_j}{\partial a_k}=\delta_{jk}-y_k$, so $\frac{\partial E_n}{\partial a_k}=-\sum_jt_j(\delta_{jk}-y_k)=y_k-t_k$ using $\sum_jt_j=1$.
+\end{proof}
+
+\begin{remark}
+With two layers, the first layer acts as a feature extractor shared by all outputs, which saves
+computation and can improve generalisation.
+\end{remark}
+
+\subsection{The optimisation landscape}
+
+A small step $\delta\bw$ changes the error by $\delta E\approx\delta\bw\T\nabla E(\bw)$, so $\nabla E$ points in the direction of steepest
+increase, and at a minimum $\nabla E(\bw)=0$. Such stationary points may be minima, maxima or saddle points;
+there are typically very many, and finding the global minimum is neither guaranteed nor generally
+verifiable, so one often compares several local minima. Since $\nabla E=0$ has no analytic solution,
+iterative methods are used: $\bw^{(\tau+1)}=\bw^{(\tau)}+\Delta\bw^{(\tau)}$.
+
+\begin{proposition}[Local quadratic approximation]
+\label{prop:quadapprox}
+Near $\hat\bw$,
+\begin{align*}
+E(\bw)&\approx E(\hat\bw)+(\bw-\hat\bw)\T\mathbf b+\frac12(\bw-\hat\bw)\T\mathbf H(\bw-\hat\bw),\\
+\nabla E(\bw)&\approx\mathbf b+\mathbf H(\bw-\hat\bw),
+\end{align*}
+with $\mathbf b=\nabla E(\hat\bw)$ and $\mathbf H=\nabla\nabla E(\hat\bw)$. At a stationary point $\bw^*$, with $\mathbf H\bu_i=\lambda_i\bu_i$ (orthonormal
+eigenvectors) and $\bw-\bw^*=\sum_i\alpha_i\bu_i$,
+\[
+E(\bw)\approx E(\bw^*)+\frac12\sum_i\lambda_i\alpha_i^2 .
+\]
+Hence $\bw^*$ is a strict local minimum if $\mathbf H\succ0$ (all $\lambda_i>0$), and a saddle point if $\mathbf H$ has eigenvalues of both signs.
+\end{proposition}
+\begin{proof}
+The first display is the second-order Taylor expansion; differentiate it for the gradient. At $\bw^*$, $\mathbf b=0$
+and
+\begin{align*}
+\frac12\sum_{i,j}\alpha_i\alpha_j\bu_i\T\mathbf H\bu_j &= \frac12\sum_{i,j}\alpha_i\alpha_j\lambda_j\delta_{ij} \\
+&= \frac12\sum_i\lambda_i\alpha_i^2.
+\end{align*}
+In these rotated coordinates centred at $\bw^*$ the contours of $E$ are ellipsoids when $\mathbf H\succ0$.
+\end{proof}
+
+\subsection{Gradient descent}
+
+\begin{definition}
+\emph{Batch gradient descent} (steepest descent): $\bw^{(\tau+1)}=\bw^{(\tau)}-\eta\nabla E(\bw^{(\tau)})$ with learning rate $\eta>0$, using
+the whole training set for each gradient. For $E=\sum_nE_n$, \emph{stochastic} (on-line, sequential) gradient
+descent updates with one point or a mini-batch at a time:
+\[
+\bw^{(\tau+1)}=\bw^{(\tau)}-\eta\nabla E_n(\bw^{(\tau)}),
+\]
+cycling through the data in order or sampling points at random.
+\end{definition}
+
+\begin{remark}
+Plain batch gradient descent is inefficient. Conjugate gradients and quasi-Newton methods, with line
+search, are faster and guarantee a decrease at every iteration until a stationary point is reached. To
+find a good minimum one may restart from several random initialisations and compare on a validation set.
+On-line methods handle redundancy well: duplicating every data point doubles the batch cost but leaves
+the per-step cost of SGD unchanged. They can also escape stationary points of $E$, since a stationary point
+of the full error is generally \emph{not} a stationary point of each $E_n$.
+\end{remark}
+
+\section{Error backpropagation}
+
+We compute $\nabla E_n$ for one term of $E=\sum_nE_n$, by local message passing forwards and backwards through the
+network.
+
+\begin{example}[Linear model]
+For $y_k=\sum_iw_{ki}x_i$ and $E_n=\frac12\sum_k(y_{nk}-t_{nk})^2$,
+\begin{align*}
+\frac{\partial E_n}{\partial w_{ji}} &= \sum_k(y_{nk}-t_{nk})\frac{\partial y_{nk}}{\partial w_{ji}} \\
+&= (y_{nj}-t_{nj})\,x_{ni}:
+\end{align*}
+the error signal at the output end of the link times the variable at its input end.
+\end{example}
+
+In a general feed-forward network, each unit $j$ computes
+\begin{align*}
+a_j&=\sum_iw_{ji}z_i,\\
+z_j&=h(a_j),
+\end{align*}
+where the $z_i$ are the outputs of units (or inputs) sending connections to $j$ (biases are absorbed by a unit
+with $z_0=1$). Define the \emph{errors} $\delta_j=\partial E_n/\partial a_j$.
+
+\begin{theorem}[Backpropagation]
+\label{thm:backprop}
+\begin{align*}
+\frac{\partial E_n}{\partial w_{ji}}&=\delta_jz_i,\\
+\delta_k&=y_k-t_k\quad\text{for output units with canonical pairs (\cref{prop:canonicallink})},\\
+\delta_j&=h'(a_j)\sum_kw_{kj}\delta_k\quad\text{for hidden units},
+\end{align*}
+where the sum runs over all units $k$ to which $j$ sends connections.
+\end{theorem}
+\begin{proof}
+$E_n$ depends on $w_{ji}$ only through $a_j$, and $\partial a_j/\partial w_{ji}=z_i$, which gives the first line. For a hidden unit,
+$E_n$ depends on $a_j$ only through the $a_k$ of the units $k$ that $j$ feeds, so by the chain rule
+\[
+\delta_j=\sum_k\frac{\partial E_n}{\partial a_k}\frac{\partial a_k}{\partial a_j}=\sum_k\delta_k\,w_{kj}\,h'(a_j).\qedhere
+\]
+\end{proof}
+
+\begin{algorithm}[Backpropagation]
+\begin{enumerate}[label=\arabic*.]
+  \item \emph{Forward pass}: apply $\bx_n$ and compute all $a_j$ and $z_j$.
+  \item Evaluate $\delta_k$ at the output units.
+  \item \emph{Backward pass}: compute $\delta_j$ for all hidden units in reverse topological order (dynamic
+  programming: each $\delta$ is computed once and reused).
+  \item Compute $\partial E_n/\partial w_{ji}=\delta_jz_i$; for batch methods sum over $n$.
+\end{enumerate}
+The cost is $O(W)$ per pattern for $W$ weights, the same order as a forward pass.
+\end{algorithm}
+
+\section{Why deep networks?}
+
+\begin{remark}
+\emph{Conceptually}: visual scenes are hierarchical (pixels, edges and blobs, object parts, objects);
+biological vision is organised hierarchically; and shallow architectures can be exponentially less
+efficient at representing some deep functions. \emph{Practically}: algorithmic advances (activation functions,
+initialisation, batch normalisation), data and compute have revived neural networks; implementation is
+modular, needing only stochastic gradients; mature frameworks exist; and performance on perception tasks in
+vision and language is strong. On the other hand, many scientific and safety-critical applications still
+prefer linear or logistic regression, because networks can get stuck in poor local optima, are less
+interpretable, and handle sparse inputs less naturally (embeddings help but are costly).
+\end{remark}

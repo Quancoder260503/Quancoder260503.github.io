@@ -1,0 +1,111 @@
+\section{Multilayer Perceptron} 
+The most simple types of neural networks, only consists of multiple layers of neurons each fully connected to the layer below and those above. Since these models tends to consist of large number of parameters, we can run into the risk of overfitting. 
+
+\subsection{Hidden Layers} 
+The softmax regression model that maps the inputs directly to the outputs via a single affine transformation, followed by a softmax operations. If the labels truly were related to the input data by an affine transformation, then this approach would be sufficient. In practice, linearity in affine transformation is typically a strong assumption. 
+\subsubsection{Incorporating Hidden Layers} 
+We can overcome the limitations of linear models and handle a more general class of functions by incorporating one or more hidden layers. The easiest way to do this is to stack many fully-connected layers on top of each other. Each layer feeds into the layer above it, until we generate the outputs. We can first think of the first $L - 1$ layers as our representation and the final layer as the predictor. This architecture is known as Multilayer Perceptron (MLP). 
+
+\subsubsection{From Linear to Non-linear}
+
+As before, let $X \in \mathbb{R}^{n \times d}$ denote a mini-batch of $n$ examples, where each example has $d$ features. For a one-hidden-layer multilayer perceptron (MLP) with $h$ hidden units, let $H \in \mathbb{R}^{n \times h}$ denote the hidden-layer activations (also called the \emph{hidden variables}).
+
+Since both the hidden layer and the output layer are fully connected, we define:
+\begin{itemize}
+    \item hidden-layer weights $W^{(1)} \in \mathbb{R}^{d \times h}$ and biases $b^{(1)} \in \mathbb{R}^{1 \times h}$,
+    \item output-layer weights $W^{(2)} \in \mathbb{R}^{h \times q}$ and biases $b^{(2)} \in \mathbb{R}^{1 \times q}$,
+\end{itemize}
+where $q$ is the dimensionality of the output layer.
+
+The forward pass of the one-hidden-layer MLP is then computed as:
+\[
+    H = X W^{(1)} + b^{(1)}, \qquad
+    O = H W^{(2)} + b^{(2)},
+\]
+where $O \in \mathbb{R}^{n \times q}$ denotes the output of the network for the mini-batch.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.45\textwidth]{Example1.png}
+    \caption{Example configuration of MLP}
+\end{figure}
+
+
+Note that after adding a hidden layer, our model noew requires us to track and update the additional set of parameters. If the transformation is linear then we gain nothing from adding more transformations since the model is equivalent to a single layer perceptron since multiple applications of affine function yields the same result as a single one. We can view the equivalence formally as follow : 
+\[
+ O = H W ^ {(2)} + b^{(2)} = (X W ^ {(1)} + b^{(1)}) W ^ {2}) + b^{(2)}) = X W ^ {(1)} W ^ {(2)} + b ^ {(1)} W ^ {(2)} + b ^ {(2)} = X W + b
+\]
+In order to realize the potential of multilayer architectures, we need one key ingredients : a non-linear activation function $\sigma$ to be applied to each hidden unit following the affine transformation. The outputs of activation functions (i.e. the output of $\sigma(.)$) are called activations. In general, with activation functions in place, its no longer possible to collapse our MLP into a linear model : 
+\[
+    H = \sigma(X W^{(1)} + b^{(1)}), \qquad
+    O = H W^{(2)} + b^{(2)},
+\]
+Here, we understand $\sigma$ as a row-wise operation since each row a represents a sample of training data. 
+
+
+\subsection{Universal Approximators}
+MLP can capture complex interaction among our inputs via their neurons, which depends on the value of each input. We can easily design a hidden nodes to perform arbitrary computation, for example, basic operation on inputs. Moreover, with several choices of activation function, MLP is known as the universal approximators. Even with a single hidden layer network, given a sufficiently large number of hidden units, and the right set of weights, we can model any arbitrary function, it is just difficult to train these functions.
+\subsection{Back Propagation} 
+In this section, we are going describe the Back Propagation algorithm, which can be used to compute the gradient of loss function applied to the output of the network with respect to the parameters of each layer. This gradient can be passed to a gradient-based optimization algorithm 
+
+\subsection{Activation Function} 
+Activation functions decide whether a neuron should be activated or not by calculating the weighted sum and further adding bias with it. They are differentiable operators to transform input signals to outputs, while most of them add non-linearity.  
+\subsubsection{ReLU Function} 
+The most popular choice,\ due to both simplicity of implementation and its good performance on a variety of predictive task , is the rectified Linear Unit (ReLU). ReLU provides a simple non linear transformation. Given an element $x$, the function is defined as the maximum of $x$ and 0. 
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Example6.png}
+    \caption{Plot of Rectified Linear Unit}
+\end{figure}
+When the input is negative, the derivative of the ReLU function is 0, and the derivative of ReLU function when x is positive, is 1. 
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Example7.png}
+    \caption{Gradient of Rectified Linear Unit}
+\end{figure}
+The main reason for selecting ReLU is that its derivatives are particularly well-behaved : either they vanished (negative) or they just let the argument through. This make optimization better behaved and it mitigated the well-documented problems of vanishing gradients that plagued previous versions of the neural network. \\ 
+Some other variants of ReLU including the parametrized ReLU (pReLU) function. This variation adds a linear term to ReLU, so some information still get through, even when the argument is negative: 
+\[
+ pReLU(x) = max(0, x) + \alpha min(0, x)
+\]
+\subsection{Sigmoid function} 
+The sigmoid activation function transforms its inputs, for which values lie in the domain $\mathbb{R}$, to outputs that lie in the interval $(0, 1)$. For that reason, the sigmoid is often called a squashing function, it squashes any input from range $(-\inf, \inf)$
+to the range $(0, 1)$ : 
+\[
+ sigmoid(x) = \frac{1}{1 + exp(-x)}
+\]
+Sigmoid are still widely used as a activation functions on the output units (especially for binary classification problem) or when we want to interpret the probabilistic output of the model (sigmoid is actually the special case of softmax). 
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Example8.png}
+    \caption{Plot of Sigmoid}
+\end{figure}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Example9.png}
+    \caption{Gradient of Sigmoid}
+\end{figure}
+\subsection{Tanh function}
+Like the sigmod function, the tanh (hyperbolic tangent) function also squashes its inpu, transforming them into the 
+value in the range $(-1,1)$ : 
+\[
+ tanh(x) = \frac{1 - exp(-2x)}{1 + exp(-2x)} 
+\]
+Note that as the input nears 0, the tanh function approaches a linear transformation. Although the shape of the function 
+is similar to that of sigmoid function, the tanh function exhibits point symmetry about the origin of the coordinate system, and also observe that the gradient of both Tanh and Sigmoid are symmetric around the origin.  
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Example10.png}
+    \caption{Plot of Tanh}
+\end{figure}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Example11.png}
+    \caption{Gradient of Tanh}
+\end{figure}
+\subsection{Loss Function} 
+\subsubsection{Log-Likelihood}
+\subsubsection{Softmax and Derivative} 
+\subsubsection{Cross-Entropy Loss}
+\subsubsection{Information Theory Basic}
+

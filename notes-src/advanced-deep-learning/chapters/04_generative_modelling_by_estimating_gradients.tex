@@ -1,0 +1,182 @@
+\section{Generative modelling by estimating gradients of the data distribution}
+\label{sec:ncsn}
+
+This section follows \cite{song2019}.
+
+\subsection{Score-based generative modelling}
+
+Let $\{x_i\in\R^D\}_{i=1}^N$ be i.i.d.\ samples from an unknown $p_{\mathrm{data}}$. A \emph{score network}
+$s_\theta:\R^D\to\R^D$ is trained to approximate $\nabla_x\log p_{\mathrm{data}}(x)$; samples are then
+produced with Langevin dynamics. The two ingredients are score matching and Langevin dynamics.
+
+\subsubsection{Score matching for score estimation}
+
+Unlike the classical use of score matching (\cref{sec:hyvarinen}), $s_\theta$ is a free network, not the
+gradient of an energy model, avoiding extra back-propagation through gradients.
+
+\begin{proposition}[Implicit score matching]
+\label{prop:ism}
+Under the regularity conditions of \cref{ass:hyv} (with $\psi=s_\theta$),
+\[
+\frac12\E_{p_{\mathrm{data}}}\big[\norm{s_\theta(x)-\nabla_x\log p_{\mathrm{data}}(x)}^2\big]
+=\E_{p_{\mathrm{data}}}\Big[\tr\big(\nabla_xs_\theta(x)\big)+\frac12\norm{s_\theta(x)}^2\Big]+C,
+\]
+where $\nabla_xs_\theta$ is the Jacobian of $s_\theta$ and $C$ does not depend on $\theta$. If the model is
+rich enough, the minimiser satisfies $s_{\theta^*}=\nabla_x\log p_{\mathrm{data}}$ almost surely.
+\end{proposition}
+\begin{proof}
+This is \cref{thm:hyv1}, since $\sum_i\partial_i\psi_i=\tr(\nabla_x\psi)$. (The proof of \cref{thm:hyv1}
+never uses that $\psi$ is a gradient field.)
+\end{proof}
+
+Computing $\tr(\nabla_xs_\theta)$ needs $D$ backward passes, which does not scale to deep networks and
+high-dimensional data. Two scalable variants:
+
+\begin{definition}[Denoising score matching, DSM \cite{vincent2011}]
+Perturb data with a fixed kernel $q_\sigma(\tilde x\mid x)$ and let $q_\sigma(\tilde x)=\int q_\sigma(\tilde x\mid x)p_{\mathrm{data}}(x)\dd x$.
+Minimise
+\[
+\frac12\E_{p_{\mathrm{data}}(x)\,q_\sigma(\tilde x\mid x)}\big[\norm{s_\theta(\tilde x)-\nabla_{\tilde x}\log q_\sigma(\tilde x\mid x)}^2\big].
+\]
+\end{definition}
+By \cref{thm:dsm} this equals the explicit score matching objective for $q_\sigma$ up to a constant, so
+the optimum is $s_{\theta^*}=\nabla\log q_\sigma$ almost surely. However
+$\nabla\log q_\sigma\approx\nabla\log p_{\mathrm{data}}$ only when the noise is small enough that $q_\sigma\approx p_{\mathrm{data}}$.
+
+\begin{definition}[Sliced score matching \cite{song2020sliced}]
+With random projection vectors $v\sim p_v$ satisfying $\E[vv^{\top}]=\I$ (e.g.\ $p_v=\N(0,\I)$), minimise
+\[
+\E_{p_v}\E_{p_{\mathrm{data}}}\Big[v^{\top}\nabla_xs_\theta(x)\,v+\frac12\norm{s_\theta(x)}^2\Big].
+\]
+\end{definition}
+Since $\E_v[v^{\top}Av]=\tr(A)$ (\cref{lem:quadform}), this has the same expectation as the implicit
+objective. The term $v^{\top}\nabla_xs_\theta v$ is computed with one forward-mode automatic
+differentiation pass. Sliced score matching estimates the score of the \emph{unperturbed} data but needs
+roughly four times more computation than DSM.
+
+\subsubsection{Sampling with Langevin dynamics}
+
+\begin{definition}[Langevin dynamics, discrete form]
+\label{def:langevin}
+Given a step size $\epsilon>0$ and $\tilde x_0\sim\pi$ (a prior),
+\[
+\tilde x_t=\tilde x_{t-1}+\frac\epsilon2\nabla_x\log p(\tilde x_{t-1})+\sqrt\epsilon\,z_t,\qquad z_t\sim\N(0,\I).
+\]
+\end{definition}
+Under regularity conditions the distribution of $\tilde x_T$ converges to $p$ as $\epsilon\to0$ and
+$T\to\infty$ (for $\epsilon>0$ a Metropolis--Hastings correction would make it exact, but it is ignored in
+practice). Only the score is needed, so one first trains $s_\theta\approx\nabla\log p_{\mathrm{data}}$ and then
+runs Langevin dynamics with $s_\theta$.
+
+\subsection{Challenges of score-based generative modelling}
+
+\begin{remark}[Manifold hypothesis]
+Real data tend to concentrate on low-dimensional manifolds in the ambient space. Then (a) the score, a
+gradient in the ambient space, is undefined off the manifold, and (b) score matching yields a consistent
+estimator only when the data distribution has full support. Perturbing the data with very small
+Gaussian noise gives full support on $\R^D$, and the training loss then converges.
+\end{remark}
+
+\begin{remark}[Inaccurate score in low-density regions]
+The objective is estimated with i.i.d.\ samples. For a region $\mathcal R$ with $p_{\mathrm{data}}(\mathcal R)\approx0$,
+typically $\{x_i\}_{i=1}^N\cap\mathcal R=\emptyset$, so score matching has no data to estimate the score
+there, and Langevin chains started in $\mathcal R$ may not escape.
+\end{remark}
+
+\begin{proposition}[Mixture weights are invisible to the score]
+\label{prop:mixtureweights}
+Let $p_{\mathrm{data}}=\pi p_1+(1-\pi)p_2$ with $\pi\in(0,1)$ and normalised densities $p_1,p_2$ with
+disjoint open supports $S_1,S_2$. Then $\nabla\log p_{\mathrm{data}}=\nabla\log p_1$ on $S_1$ and
+$\nabla\log p_{\mathrm{data}}=\nabla\log p_2$ on $S_2$; in particular the score does not depend on $\pi$.
+\end{proposition}
+\begin{proof}
+On $S_1$, $p_2=0$, so $\log p_{\mathrm{data}}=\log\pi+\log p_1$ and the constant vanishes under $\nabla$.
+Symmetrically on $S_2$.
+\end{proof}
+
+\begin{remark}[Slow mixing]
+Hence Langevin dynamics driven by the exact score cannot recover the relative weight $\pi$ of modes
+with disjoint supports. When the supports are only approximately disjoint (connected by low-density
+regions) Langevin dynamics is correct in theory but needs a very small step size and a very large
+number of steps to mix.
+\end{remark}
+
+\subsection{Noise-conditional score networks}
+
+Gaussian perturbation (i) removes the manifold problem (full support), (ii) fills low-density regions
+when the noise is large, and (iii) a sequence of noise levels yields intermediate distributions that
+converge to the data distribution, improving mixing in the spirit of simulated annealing and annealed
+importance sampling.
+
+\begin{definition}[NCSN]
+Let $\sigma_1>\sigma_2>\dots>\sigma_L>0$ be a geometric sequence ($\sigma_{i-1}/\sigma_i$ constant $>1$), with
+$\sigma_1$ large enough to mitigate the problems above and $\sigma_L$ small enough that
+$q_{\sigma_L}\approx p_{\mathrm{data}}$, where $q_\sigma(x)=\int p_{\mathrm{data}}(t)\N(x\mid t,\sigma^2\I)\dd t$.
+A \emph{noise-conditional score network} is a single network $s_\theta(x,\sigma)\in\R^D$ trained so that
+$s_\theta(x,\sigma_i)\approx\nabla_x\log q_{\sigma_i}(x)$ for all $i$. Any architecture whose output has
+the input's shape can be used; \cite{song2019} use a U-Net-type architecture with (conditional) instance
+normalisation.
+\end{definition}
+
+\begin{definition}[NCSN objective]
+With $q_\sigma(\tilde x\mid x)=\N(\tilde x\mid x,\sigma^2\I)$, so that
+$\nabla_{\tilde x}\log q_\sigma(\tilde x\mid x)=-(\tilde x-x)/\sigma^2$,
+\[
+\ell(\theta;\sigma)=\frac12\E_{p_{\mathrm{data}}(x)}\E_{\tilde x\sim\N(x,\sigma^2\I)}\Big[\Big\lVert s_\theta(\tilde x,\sigma)+\frac{\tilde x-x}{\sigma^2}\Big\rVert^2\Big],
+\qquad
+\mathcal L\big(\theta;\{\sigma_i\}\big)=\frac1L\sum_{i=1}^L\lambda(\sigma_i)\,\ell(\theta;\sigma_i),
+\]
+with weights $\lambda(\sigma_i)>0$. DSM is used because it is fast and naturally estimates the scores of
+noise-perturbed distributions.
+\end{definition}
+
+\begin{proposition}
+If the network class is rich enough to represent $(x,\sigma_i)\mapsto\nabla_x\log q_{\sigma_i}(x)$ for all
+$i$ simultaneously, then $\theta^*$ minimises $\mathcal L$ iff $s_{\theta^*}(\cdot,\sigma_i)=\nabla\log q_{\sigma_i}$
+$q_{\sigma_i}$-a.e.\ for all $i$.
+\end{proposition}
+\begin{proof}
+By \cref{thm:dsm} each $\ell(\theta;\sigma_i)$ equals $\frac12\E_{q_{\sigma_i}}\norm{s_\theta(\cdot,\sigma_i)-\nabla\log q_{\sigma_i}}^2$
+plus a constant, and is minimised exactly at the stated function. A conical combination
+(positive weights) of functions that can be minimised simultaneously is minimised exactly where all of
+them are.
+\end{proof}
+
+\begin{remark}[Choice of $\lambda$]
+One wants every term $\lambda(\sigma_i)\ell(\theta;\sigma_i)$ to have the same magnitude. Empirically, for a
+near-optimal network, $\norm{s_\theta(x,\sigma)}\propto1/\sigma$. This suggests $\lambda(\sigma)=\sigma^2$, for which
+\[
+\lambda(\sigma)\ell(\theta;\sigma)=\frac12\E\Big[\Big\lVert\sigma s_\theta(\tilde x,\sigma)+\frac{\tilde x-x}{\sigma}\Big\rVert^2\Big],
+\]
+where $(\tilde x-x)/\sigma\sim\N(0,\I)$ and $\norm{\sigma s_\theta}\propto1$; so the magnitude no longer depends on $\sigma$.
+\end{remark}
+
+\subsection{Sampling with annealed Langevin dynamics}
+
+\begin{algorithm}[Annealed Langevin dynamics]
+\label{alg:annealed}
+Input: $\{\sigma_i\}_{i=1}^L$, $\epsilon>0$, $T\in\mathbb N$.
+\begin{enumerate}[label=\arabic*.]
+  \item Initialise $\tilde x_0$ from a fixed prior (e.g.\ uniform noise).
+  \item For $i=1,\dots,L$: set $\alpha_i=\epsilon\,\sigma_i^2/\sigma_L^2$; for $t=1,\dots,T$ draw
+  $z_t\sim\N(0,\I)$ and set $\tilde x_t=\tilde x_{t-1}+\frac{\alpha_i}2s_\theta(\tilde x_{t-1},\sigma_i)+\sqrt{\alpha_i}z_t$;
+  then set $\tilde x_0\leftarrow\tilde x_T$.
+  \item Return $\tilde x_T$, an approximate sample of $q_{\sigma_L}\approx p_{\mathrm{data}}$.
+\end{enumerate}
+\end{algorithm}
+
+\begin{remark}[Why annealing helps]
+All $q_{\sigma_i}$ have full support, so their scores are well defined. For large $\sigma_1$,
+low-density regions of $q_{\sigma_1}$ are small and modes are less isolated, so score estimation is more
+accurate and Langevin mixes faster. Samples from $q_{\sigma_{i-1}}$ likely lie in high-density regions of
+$q_{\sigma_{i-1}}$, hence (as consecutive levels differ only slightly) of $q_{\sigma_i}$, where score
+estimation and Langevin dynamics work well. They are therefore good initialisations for level $i$.
+\end{remark}
+
+\begin{remark}[Choice of the step size]
+The choice $\alpha_i\propto\sigma_i^2$ fixes the magnitude of the ``signal-to-noise'' ratio
+$\frac{\alpha_is_\theta(x,\sigma_i)}{2\sqrt{\alpha_i}z}$ of a Langevin step. Heuristically (treating
+$\norm z$ as constant), $\E\big\lVert\frac{\alpha_is_\theta}{2\sqrt{\alpha_i}z}\big\rVert^2\approx\E\big[\frac{\alpha_i\norm{s_\theta}^2}{4}\big]
+\propto\frac14\E\norm{\sigma_is_\theta(x,\sigma_i)}^2\propto\frac14$, independent of $\sigma_i$, using
+$\norm{s_\theta(x,\sigma)}\propto1/\sigma$.
+\end{remark}

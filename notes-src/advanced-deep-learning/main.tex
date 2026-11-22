@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,amsfonts,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\allowdisplaybreaks
+
+% ------------------------------------------------------------------
+% Theorem-like environments (numbered within sections)
+% ------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{algorithm}[theorem]{Algorithm}
+\newtheorem{technique}[theorem]{Technique}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\crefname{assumption}{Assumption}{Assumptions}
+\crefname{technique}{Technique}{Techniques}
+\crefname{algorithm}{Algorithm}{Algorithms}
+
+% ------------------------------------------------------------------
+% Notation
+% ------------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\I}{\mathbf{I}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ab}{\bar{\alpha}}
+\newcommand{\KL}[2]{D_{\mathrm{KL}}\!\left(#1\,\middle\|\,#2\right)}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\divg}{div}
+\DeclareMathOperator{\sgm}{sigmoid}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\SNR}{SNR}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\ip}[2]{\left\langle #1, #2 \right\rangle}
+
+% Include a figure if the file exists, otherwise print a placeholder box.
+\newcommand{\maybefigure}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}%
+  {\fbox{\parbox{0.8\textwidth}{\centering\small Figure file \texttt{#1} not found; place it next to this .tex file.}}}}
+
+\title{Advanced Deep Learning\\[4pt]}
+\author{Minh Quan Le}
+\date{March 2026 \quad (formalised edition, November 2026)}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+% ------------------------------------------------------------------
+% One file per chapter, grouped into parts. To add a chapter: create
+% chapters/NN_name.tex starting with \section{...}, then add an \input line.
+% Moving \input lines changes the order on the website too.
+% ------------------------------------------------------------------
+
+\part{Foundations}
+\input{chapters/01_introduction}
+\input{chapters/02_auto_encoding_variational_bayes}
+
+\part{Score matching}
+\input{chapters/03_estimation_of_non_normalised_statistical}
+\input{chapters/04_generative_modelling_by_estimating_gradients}
+\input{chapters/05_a_connection_between_score_matching}
+\input{chapters/06_improved_techniques_for_training_score}
+
+\part{Diffusion models}
+\input{chapters/07_mathematics_behind_diffusion_models}
+\input{chapters/08_score_based_generative_modelling_through}
+\input{chapters/09_denoising_diffusion_implicit_models}
+\input{chapters/10_diffusion_probabilistic_model_solvers_dpm}
+\input{chapters/11_diffusion_models_beat_gans_on}
+\input{chapters/12_classifier_free_guidance}
+
+\part{Flows and continuous-time models}
+\input{chapters/13_normalizing_flows}
+\input{chapters/14_neural_ordinary_differential_equations}
+\input{chapters/15_flow_matching_for_generative_modelling}
+\input{chapters/16_building_normalising_flows_with_stochastic}
+
+\input{references}
+\end{document}

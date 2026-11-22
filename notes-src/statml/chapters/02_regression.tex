@@ -1,0 +1,368 @@
+\chapter{Linear regression and Bayesian inference}
+\label{ch:regression}
+
+\section{Linear basis-function models}
+
+\begin{definition}[Linear basis-function model]
+For input $\bx\in\R^D$ and fixed basis functions $\phi_0,\dots,\phi_{M-1}:\R^D\to\R$ with the convention
+$\phi_0\equiv1$,
+\begin{align*}
+y(\bx,\bw) &=\sum_{j=0}^{M-1}w_j\phi_j(\bx)=\bw\T\boldsymbol\phi(\bx), \\
+\bw &=(w_0,\dots,w_{M-1})\T, \\
+\boldsymbol\phi &=(\phi_0,\dots,\phi_{M-1})\T,
+\end{align*}
+where $w_0$ is the bias. Given $N$ inputs, the \emph{design matrix} $\Phi\in\R^{N\times M}$ has entries
+$\Phi_{nj}=\phi_j(\bx_n)$, i.e.\ its $n$-th row is $\boldsymbol\phi(\bx_n)\T$; $\mathbf X\in\R^{N\times D}$ is the matrix of raw
+inputs.
+\end{definition}
+
+The model is linear in $\bw$ but, with non-linear $\phi_j$, non-linear in $\bx$; the basis functions act as
+fixed feature extractors. Advantages: a closed-form least-squares solution, well-understood behaviour,
+and efficient algorithms for convex losses and regularisers. Common choices:
+\begin{itemize}[leftmargin=*]
+  \item polynomial: $\phi_j(x)=x^j$ (for $x\in\R$; multivariate versions use monomials);
+  \item Gaussian: $\phi_j(\bx)=\exp\!\big(-\norm{\bx-\boldsymbol\mu_j}^2/(2s^2)\big)$, with location $\boldsymbol\mu_j$ and scale $s$;
+  \item sigmoidal: $\phi_j(x)=\sigma\big(\frac{x-\mu_j}s\big)$ with $\sigma(a)=\frac1{1+e^{-a}}$; equivalently
+  $\tanh$, since $\tanh(a)=2\sigma(2a)-1$.
+\end{itemize}
+
+\section{Maximum likelihood and least squares}
+
+\begin{assumption}[Gaussian noise]
+\label{ass:gaussnoise}
+$t=y(\bx,\bw)+\epsilon$ with $\epsilon\sim\N(0,\beta^{-1})$, where $\beta>0$ is the noise precision, independently
+across data points. Hence $p(t\mid\bx,\bw,\beta)=\N(t\mid\bw\T\boldsymbol\phi(\bx),\beta^{-1})$.
+\end{assumption}
+
+\begin{proposition}[Log-likelihood]
+Under \cref{ass:gaussnoise}, with
+\begin{align*}
+E_D(\bw) &= \frac12\sum_{n=1}^N(t_n-\bw\T\boldsymbol\phi(\bx_n))^2 \\
+&= \frac12\norm{\bt-\Phi\bw}^2,
+\end{align*}
+
+\begin{align*}
+\ln p(\bt\mid\mathbf X,\bw,\beta) &= \sum_{n=1}^N\ln\N\big(t_n\mid\bw\T\boldsymbol\phi(\bx_n),\beta^{-1}\big) \\
+&= \frac N2\ln\beta-\frac N2\ln2\pi-\beta E_D(\bw).
+\end{align*}
+In particular $\argmax_\bw\ln p(\bt\mid\mathbf X,\bw,\beta)=\argmin_\bw E_D(\bw)$.
+\end{proposition}
+\begin{proof}
+The likelihood is the product of the $N$ Gaussian densities (independence), so the log-likelihood is a
+sum; each term is $\frac12\ln\beta-\frac12\ln2\pi-\frac\beta2(t_n-\bw\T\boldsymbol\phi_n)^2$.
+\end{proof}
+
+\begin{theorem}[Normal equations]
+\label{thm:normaleq}
+If $\Phi\T\Phi$ is invertible (i.e.\ $\Phi$ has full column rank), the ML estimates are
+\begin{align*}
+\bw_{\mathrm{ML}} &=(\Phi\T\Phi)^{-1}\Phi\T\bt, \\
+\frac1{\beta_{\mathrm{ML}}} &=\frac1N\norm{\bt-\Phi\bw_{\mathrm{ML}}}^2.
+\end{align*}
+\end{theorem}
+\begin{proof}
+$E_D(\bw)=\frac12(\bt\T\bt-2\bw\T\Phi\T\bt+\bw\T\Phi\T\Phi\bw)$, so
+$\nabla_\bw E_D=\Phi\T\Phi\bw-\Phi\T\bt$. $E_D$ is convex (its Hessian $\Phi\T\Phi$ is positive semi-definite),
+so its minimisers are exactly the solutions of $\Phi\T\Phi\bw=\Phi\T\bt$, unique when $\Phi\T\Phi$ is
+invertible. Then $\partial_\beta\ln p=\frac N{2\beta}-E_D(\bw_{\mathrm{ML}})$, which vanishes at the stated
+$\beta_{\mathrm{ML}}$, a maximum since $\ln p$ is concave in $\beta$.
+\end{proof}
+
+\begin{proposition}[Geometry of least squares]
+\label{prop:lsgeometry}
+Let $\boldsymbol\varphi_j=(\phi_j(\bx_1),\dots,\phi_j(\bx_N))\T\in\R^N$ be the columns of $\Phi$ and
+$\mathcal S=\operatorname{span}\{\boldsymbol\varphi_j\}$. The vector of fitted values $\by=\Phi\bw_{\mathrm{ML}}$ is the
+orthogonal projection of $\bt$ onto $\mathcal S$.
+\end{proposition}
+\begin{proof}
+Any $\Phi\bw$ lies in $\mathcal S$, and minimising $\norm{\bt-\Phi\bw}$ over $\bw$ finds the closest point of $\mathcal S$
+to $\bt$. The normal equations say $\Phi\T(\bt-\Phi\bw_{\mathrm{ML}})=0$: the residual is orthogonal to every
+column, which characterises the orthogonal projection.
+\end{proof}
+
+\begin{remark}[Numerical issues]
+When $\Phi\T\Phi$ is close to singular (e.g.\ nearly collinear $\boldsymbol\varphi_j$, common with real data), solving
+the normal equations directly is unstable and gives large-magnitude parameters. The singular value
+decomposition (pseudo-inverse $\Phi^{+}$, with $\bw=\Phi^+\bt$) or regularisation addresses this.
+\end{remark}
+
+\subsection{Sequential learning}
+
+\begin{algorithm}[Stochastic gradient descent]
+For large datasets, or online settings where not all data are in memory, if $E=\sum_nE_n$ then start from
+$\bw^{(0)}$ and, presenting data point $n$ at step $\tau$, update
+$\bw^{(\tau+1)}=\bw^{(\tau)}-\eta\nabla E_n(\bw^{(\tau)})$ with learning rate $\eta>0$. For the sum-of-squares error
+this is the least-mean-squares (LMS) rule
+$\bw^{(\tau+1)}=\bw^{(\tau)}+\eta\,(t_n-\bw^{(\tau)\top}\boldsymbol\phi_n)\boldsymbol\phi_n$.
+\end{algorithm}
+Each step is cheap, and the stochasticity often speeds up early progress relative to full-batch updates.
+
+\section{Regularisation and MAP estimation}
+
+\begin{proposition}[MAP with a Gaussian prior is ridge regression]
+\label{prop:ridge}
+Under \cref{ass:gaussnoise} and the prior $p(\bw)=\N(\bw\mid0,\alpha^{-1}\I)$,
+\[
+\ln p(\bw\mid\bt)=-\beta E_D(\bw)-\frac\alpha2\norm\bw^2+\text{const},
+\]
+so the MAP estimate minimises $E_D(\bw)+\frac\lambda2\norm\bw^2$ with $\lambda=\alpha/\beta$, and
+$\bw_{\mathrm{MAP}}=(\lambda\I+\Phi\T\Phi)^{-1}\Phi\T\bt$.
+\end{proposition}
+\begin{proof}
+By Bayes' theorem $\ln p(\bw\mid\bt)=\ln p(\bt\mid\bw)+\ln p(\bw)+\text{const}$, and
+$\ln\N(\bw\mid0,\alpha^{-1}\I)=-\frac\alpha2\norm\bw^2+\text{const}$. Dividing by $\beta$, the objective is strictly
+convex with gradient $\Phi\T\Phi\bw-\Phi\T\bt+\lambda\bw$; since $\lambda\I+\Phi\T\Phi\succ0$ for $\lambda>0$, the unique
+stationary point is the stated one.
+\end{proof}
+
+\begin{proposition}[Penalised and constrained forms]
+Let $L(\theta)=\frac1N\sum_n(y_n-f_\theta(x_n))^2$, $q\ge1$ and $\lambda>0$. If $\theta^*$ minimises
+$L(\theta)+\lambda\norm\theta_q^q$, then $\theta^*$ minimises $L(\theta)$ subject to $\norm\theta_q^q\le\eta$ with
+$\eta=\norm{\theta^*}_q^q$.
+\end{proposition}
+\begin{proof}
+If some $\theta$ had $\norm\theta_q^q\le\eta$ and $L(\theta)<L(\theta^*)$, then
+$L(\theta)+\lambda\norm\theta_q^q<L(\theta^*)+\lambda\norm{\theta^*}_q^q$, a contradiction.
+\end{proof}
+
+\begin{remark}
+Conversely, for convex $L$ every solution of the constrained problem (with a strictly feasible point)
+solves the penalised problem for some $\lambda\ge0$, by Lagrangian duality (\cref{sec:lagrange}); $\lambda$ is
+the Lagrange multiplier. The regulariser thus restricts the solution to a ball, preventing the model from
+fitting the training data too closely.
+\end{remark}
+
+\section{The bias--variance decomposition}
+
+So far the number and form of basis functions were fixed. ML can over-fit complex models on small
+datasets, while limiting the basis functions risks under-fitting; and $\lambda$ cannot itself be chosen by
+minimising the regularised training error (that would give $\lambda=0$). The bias--variance decomposition
+gives a frequentist view of this trade-off. Treat $(\bx,t)\sim p(\bx,t)$ as random.
+
+\begin{theorem}[Decomposition of the expected squared loss]
+\label{thm:sqloss}
+Let $h(\bx)=\E[t\mid\bx]=\int t\,p(t\mid\bx)\dd t$ and assume $\E[t^2]<\infty$. For any square-integrable
+predictor $y(\bx)$,
+\begin{align*}
+\E[L] &= \iint\big(y(\bx)-t\big)^2p(\bx,t)\dd\bx\,\dd t \\
+&= \int\big(y(\bx)-h(\bx)\big)^2p(\bx)\dd\bx+\iint\big(h(\bx)-t\big)^2p(\bx,t)\dd\bx\,\dd t.
+\end{align*}
+Hence the regression function $h$ is the optimal predictor, and the second term (the noise) is the
+minimum achievable expected loss.
+\end{theorem}
+\begin{proof}
+Write $y-t=(y-h)+(h-t)$ and expand. The cross term is
+
+\begin{align*}
+2\E\big[(y(\bx)-h(\bx))(h(\bx)-t)\big] &= 2\E\big[(y(\bx)-h(\bx))\,\E[h(\bx)-t\mid\bx]\big] \\
+&= 0
+\end{align*}
+ by the tower property, since
+$\E[t\mid\bx]=h(\bx)$.
+\end{proof}
+
+In practice $h$ is unknown and is estimated from a dataset $\mathcal D$ of size $N$. Imagine many
+datasets drawn independently from $p(\bx,t)$, each giving a predictor $y(\bx;\mathcal D)$, and let
+$\bar y(\bx)=\E_{\mathcal D}[y(\bx;\mathcal D)]$.
+
+\begin{theorem}[Bias--variance decomposition]
+\label{thm:biasvar}
+For each fixed $\bx$,
+\[
+\E_{\mathcal D}\big[(y(\bx;\mathcal D)-h(\bx))^2\big]=\underbrace{\big(\bar y(\bx)-h(\bx)\big)^2}_{(\text{bias})^2}+\underbrace{\E_{\mathcal D}\big[(y(\bx;\mathcal D)-\bar y(\bx))^2\big]}_{\text{variance}} .
+\]
+Consequently, averaging \cref{thm:sqloss} over $\mathcal D$,
+\[
+\E_{\mathcal D}\E[L]=(\text{bias})^2+\text{variance}+\text{noise},
+\]
+with $(\text{bias})^2=\int(\bar y-h)^2p(\bx)\dd\bx$, $\text{variance}=\int\E_{\mathcal D}[(y(\bx;\mathcal D)-\bar y(\bx))^2]p(\bx)\dd\bx$ and
+$\text{noise}=\iint(h(\bx)-t)^2p(\bx,t)\dd\bx\dd t$.
+\end{theorem}
+\begin{proof}
+Write $y-h=(y-\bar y)+(\bar y-h)$; the cross term
+$2(\bar y(\bx)-h(\bx))\E_{\mathcal D}[y(\bx;\mathcal D)-\bar y(\bx)]$ vanishes because $\bar y(\bx)-h(\bx)$ does not depend on
+$\mathcal D$ and $\E_{\mathcal D}[y-\bar y]=0$. Integrate over $p(\bx)$ and add the noise term.
+\end{proof}
+
+\begin{remark}
+The bias measures how far the average prediction is from $h$; the variance measures how sensitive the
+fitted function is to the particular dataset. Flexible models have low bias and high variance; rigid
+models the reverse; the best expected loss balances the two. The noise term comes from the data and
+cannot be removed. The decomposition requires many datasets, so it is a conceptual rather than a
+practical tool. For a simple estimator, \cref{prop:gaussml} computes bias and variance exactly: the
+sample mean has zero bias and variance $\sigma^2/N$, while $\sigma^2_{\mathrm{ML}}$ has bias $-\sigma^2/N$.
+\end{remark}
+
+\section{The multivariate Gaussian}
+\label{sec:mvgauss}
+
+The Gaussian maximises entropy among distributions with given mean and covariance, and by the central
+limit theorem sums of many i.i.d.\ variables (with finite variance) are approximately Gaussian.
+
+\begin{proposition}[Geometry]
+Let $\Sigma\succ0$ have eigen-decomposition $\Sigma\bu_i=\lambda_i\bu_i$ with orthonormal $\bu_i$ ($\bu_i\T\bu_j=\delta_{ij}$)
+and $\lambda_i>0$. Then $\Sigma=\sum_i\lambda_i\bu_i\bu_i\T$, $\Sigma^{-1}=\sum_i\lambda_i^{-1}\bu_i\bu_i\T$, and the squared
+\emph{Mahalanobis distance} satisfies
+\begin{align*}
+\Delta^2: &=(\bx-\boldsymbol\mu)\T\Sigma^{-1}(\bx-\boldsymbol\mu) \\
+&=\sum_{i=1}^D\frac{y_i^2}{\lambda_i}, \\
+\by &=\mathbf U(\bx-\boldsymbol\mu),
+\end{align*}
+where $\mathbf U$ is the orthogonal matrix with rows $\bu_i\T$. The density is constant on the ellipsoids
+$\Delta^2=\text{const}$, centred at $\boldsymbol\mu$ with axes along $\bu_i$ and semi-axis lengths proportional to
+$\lambda_i^{1/2}$. For $\Sigma=\I$, $\Delta$ is the Euclidean distance.
+\end{proposition}
+\begin{proof}
+A real symmetric matrix has real eigenvalues and an orthonormal eigenbasis (spectral theorem), giving
+$\Sigma=\mathbf U\T\Lambda\mathbf U$ and $\Sigma^{-1}=\mathbf U\T\Lambda^{-1}\mathbf U$ with $\lambda_i>0$ because $\Sigma\succ0$. Substitute and use
+$y_i=\bu_i\T(\bx-\boldsymbol\mu)$.
+\end{proof}
+
+\subsection{Partitioned Gaussians}
+
+Partition $\bx=(\bx_a,\bx_b)$ with $\bx_a\in\R^M$, and correspondingly
+\begin{align*}
+\boldsymbol\mu &=\begin{pmatrix}\boldsymbol\mu_a\\\boldsymbol\mu_b\end{pmatrix}, \\
+\Sigma &=\begin{pmatrix}\Sigma_{aa}&\Sigma_{ab}\\\Sigma_{ba}&\Sigma_{bb}\end{pmatrix}, \\
+\Lambda: &=\Sigma^{-1}=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\\Lambda_{ba}&\Lambda_{bb}\end{pmatrix}.
+\end{align*}
+Symmetry gives $\Sigma_{aa},\Sigma_{bb}$ symmetric and $\Sigma_{ab}=\Sigma_{ba}\T$ (likewise for $\Lambda$). $\Lambda$ is the
+\emph{precision matrix}.
+
+\begin{lemma}[Block inverse via the Schur complement]
+\label{lem:schur}
+If $D$ and $A-BD^{-1}C$ are invertible, then with $M=(A-BD^{-1}C)^{-1}$,
+\[
+\begin{pmatrix}A&B\\C&D\end{pmatrix}^{-1}=\begin{pmatrix}M&-MBD^{-1}\\-D^{-1}CM&D^{-1}+D^{-1}CMBD^{-1}\end{pmatrix}.
+\]
+\end{lemma}
+\begin{proof}
+Multiply the original matrix by the proposed inverse. The top-left block is $AM-BD^{-1}CM=(A-BD^{-1}C)M=\I$;
+the top-right is $-AMBD^{-1}+BD^{-1}+BD^{-1}CMBD^{-1}=-(A-BD^{-1}C)MBD^{-1}+BD^{-1}=0$; the bottom-left is
+$CM-DD^{-1}CM=0$; the bottom-right is $-CMBD^{-1}+\I+CMBD^{-1}=\I$.
+\end{proof}
+
+\begin{lemma}[Affine maps of Gaussians]
+\label{lem:affine}
+If $\bx\sim\N(\boldsymbol\mu,\Sigma)$ and $\by=A\bx+\mathbf b$, then $\by\sim\N(A\boldsymbol\mu+\mathbf b,A\Sigma A\T)$ (possibly degenerate). In
+particular the marginal of a jointly Gaussian vector is Gaussian: $p(\bx_a)=\N(\bx_a\mid\boldsymbol\mu_a,\Sigma_{aa})$.
+\end{lemma}
+\begin{proof}
+The characteristic function of $\bx$ is $\E e^{i\mathbf s\T\bx}=\exp(i\mathbf s\T\boldsymbol\mu-\frac12\mathbf s\T\Sigma\mathbf s)$, so
+
+\begin{align*}
+\E e^{i\mathbf s\T\by} &= e^{i\mathbf s\T\mathbf b}\E e^{i(A\T\mathbf s)\T\bx} \\
+&= \exp\big(i\mathbf s\T(A\boldsymbol\mu+\mathbf b)-\frac12\mathbf s\T A\Sigma A\T\mathbf s\big),
+\end{align*}
+ the
+characteristic function of the stated Gaussian. For the marginal take $A=(\I_M\ 0)$, $\mathbf b=0$.
+\end{proof}
+
+\begin{theorem}[Conditional Gaussian]
+\label{thm:condgauss}
+If $\bx\sim\N(\boldsymbol\mu,\Sigma)$, then $p(\bx_a\mid\bx_b)=\N(\bx_a\mid\boldsymbol\mu_{a\mid b},\Sigma_{a\mid b})$ with
+\begin{align*}
+\Sigma_{a\mid b} &=\Lambda_{aa}^{-1}=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}, \\
+\boldsymbol\mu_{a\mid b} &=\boldsymbol\mu_a-\Lambda_{aa}^{-1}\Lambda_{ab}(\bx_b-\boldsymbol\mu_b) \\
+&=\boldsymbol\mu_a+\Sigma_{ab}\Sigma_{bb}^{-1}(\bx_b-\boldsymbol\mu_b).
+\end{align*}
+\end{theorem}
+\begin{proof}
+As a function of $\bx_a$ with $\bx_b$ fixed, $p(\bx_a\mid\bx_b)\propto p(\bx_a,\bx_b)$. Expanding the exponent with the
+partitioned precision and using $\Lambda_{ba}=\Lambda_{ab}\T$,
+\[
+-\tfrac12(\bx-\boldsymbol\mu)\T\Lambda(\bx-\boldsymbol\mu)=-\tfrac12(\bx_a-\boldsymbol\mu_a)\T\Lambda_{aa}(\bx_a-\boldsymbol\mu_a)-(\bx_a-\boldsymbol\mu_a)\T\Lambda_{ab}(\bx_b-\boldsymbol\mu_b)+\text{const}.
+\]
+The quadratic term in $\bx_a$ is $-\frac12\bx_a\T\Lambda_{aa}\bx_a$ and the linear term is
+$\bx_a\T\big(\Lambda_{aa}\boldsymbol\mu_a-\Lambda_{ab}(\bx_b-\boldsymbol\mu_b)\big)$. A density
+$\propto\exp(-\frac12\bx\T P\bx+\bx\T\mathbf c)$ with $P\succ0$ is $\N(P^{-1}\mathbf c,P^{-1})$ (complete the square), which gives the
+precision forms. ($\Lambda_{aa}\succ0$ as a principal block of $\Lambda\succ0$.) Applying \cref{lem:schur} to $\Lambda=\Sigma^{-1}$, i.e.\
+reading off the blocks of the inverse of $\Sigma$ with $A=\Sigma_{aa}$, $B=\Sigma_{ab}$, $C=\Sigma_{ba}$, $D=\Sigma_{bb}$, gives
+$\Lambda_{aa}=(\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba})^{-1}$ and $\Lambda_{ab}=-\Lambda_{aa}\Sigma_{ab}\Sigma_{bb}^{-1}$, hence the covariance forms.
+\end{proof}
+
+\subsection{Bayes' theorem for linear-Gaussian models}
+
+\begin{theorem}[Linear-Gaussian model]
+\label{thm:lingauss}
+Let $p(\bx)=\N(\bx\mid\boldsymbol\mu,\Lambda^{-1})$ and $p(\by\mid\bx)=\N(\by\mid A\bx+\mathbf b,L^{-1})$ with $\Lambda,L\succ0$. Then
+\begin{align*}
+p(\by)&=\N\big(\by\mid A\boldsymbol\mu+\mathbf b,\;L^{-1}+A\Lambda^{-1}A\T\big),\\
+p(\bx\mid\by)&=\N\big(\bx\mid\Sigma\{A\T L(\by-\mathbf b)+\Lambda\boldsymbol\mu\},\;\Sigma\big),\\
+\Sigma&=(\Lambda+A\T LA)^{-1}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+Let $\bz=(\bx,\by)$. Then
+$\ln p(\bz)=-\frac12(\bx-\boldsymbol\mu)\T\Lambda(\bx-\boldsymbol\mu)-\frac12(\by-A\bx-\mathbf b)\T L(\by-A\bx-\mathbf b)+\text{const}$, a quadratic in
+$\bz$, so $\bz$ is jointly Gaussian. The second-order terms are
+\begin{align*}
+-\tfrac12\bx\T(\Lambda+A\T LA)\bx-\tfrac12\by\T L\by+\tfrac12\by\T LA\bx+\tfrac12\bx\T A\T L\by &=-\tfrac12\bz\T R\bz, \\
+R &=\begin{pmatrix}\Lambda+A\T LA&-A\T L\\-LA&L\end{pmatrix}.
+\end{align*}
+By \cref{lem:schur} (with $D=L$, $A-BD^{-1}C=\Lambda$),
+
+\[
+R^{-1}=\begin{pmatrix}\Lambda^{-1}&\Lambda^{-1}A\T\\A\Lambda^{-1}&L^{-1}+A\Lambda^{-1}A\T\end{pmatrix}.
+\]
+ The linear terms are
+$\bx\T(\Lambda\boldsymbol\mu-A\T L\mathbf b)+\by\T L\mathbf b$, so
+\[
+\E[\bz]=R^{-1}\begin{pmatrix}\Lambda\boldsymbol\mu-A\T L\mathbf b\\L\mathbf b\end{pmatrix}=\begin{pmatrix}\boldsymbol\mu\\A\boldsymbol\mu+\mathbf b\end{pmatrix}.
+\]
+
+The marginal of $\by$ follows from \cref{lem:affine}. For the conditional apply \cref{thm:condgauss} in precision
+form with $a=\bx$, $b=\by$: $\Sigma=R_{xx}^{-1}=(\Lambda+A\T LA)^{-1}$ and mean
+
+\begin{align*}
+\boldsymbol\mu-\Sigma R_{xy}(\by-A\boldsymbol\mu-\mathbf b) &= \boldsymbol\mu+\Sigma A\T L(\by-A\boldsymbol\mu-\mathbf b) \\
+&= \Sigma\{\Sigma^{-1}\boldsymbol\mu-A\T LA\boldsymbol\mu+A\T L(\by-\mathbf b)\},
+\end{align*}
+
+which equals the stated expression since $\Sigma^{-1}-A\T LA=\Lambda$.
+\end{proof}
+
+\section{Bayesian linear regression}
+
+\begin{definition}[Conjugate prior]
+A family of priors $p(\bw)$ is \emph{conjugate} to a likelihood $p(\bx\mid\bw)$ if every posterior
+$p(\bw\mid\bx)$ lies in the same family as the prior.
+\end{definition}
+
+\begin{theorem}[Posterior]
+\label{thm:blrpost}
+Under \cref{ass:gaussnoise}, $p(\bt\mid\mathbf X,\bw,\beta)=\N(\bt\mid\Phi\bw,\beta^{-1}\I)$. With prior
+$p(\bw)=\N(\bw\mid\mathbf m_0,S_0)$, the posterior is $p(\bw\mid\bt)=\N(\bw\mid\mathbf m_N,S_N)$ with
+\begin{align*}
+S_N^{-1} &=S_0^{-1}+\beta\Phi\T\Phi, \\
+\mathbf m_N &=S_N\big(S_0^{-1}\mathbf m_0+\beta\Phi\T\bt\big).
+\end{align*}
+In particular the Gaussian prior is conjugate to this likelihood.
+\end{theorem}
+\begin{proof}
+Apply \cref{thm:lingauss} with $\bx=\bw$, $\Lambda=S_0^{-1}$, $\boldsymbol\mu=\mathbf m_0$, $\by=\bt$, $A=\Phi$, $\mathbf b=0$, $L=\beta\I$.
+\end{proof}
+
+\begin{corollary}
+For $p(\bw)=\N(\bw\mid0,\alpha^{-1}\I)$, $S_N^{-1}=\alpha\I+\beta\Phi\T\Phi$ and $\mathbf m_N=\beta S_N\Phi\T\bt=(\lambda\I+\Phi\T\Phi)^{-1}\Phi\T\bt$
+with $\lambda=\alpha/\beta$: the posterior mean is the ridge/MAP solution of \cref{prop:ridge}.
+\end{corollary}
+
+\begin{theorem}[Predictive distribution]
+\label{thm:blrpred}
+With the posterior of \cref{thm:blrpost}, the predictive distribution at a new input $\bx$ is
+\begin{align*}
+p(t\mid\bx,\bt) &=\int p(t\mid\bx,\bw,\beta)p(\bw\mid\bt)\dd\bw \\
+&=\N\big(t\mid\mathbf m_N\T\boldsymbol\phi(\bx),\;\sigma_N^2(\bx)\big), \\
+\sigma_N^2(\bx) &=\frac1\beta+\boldsymbol\phi(\bx)\T S_N\boldsymbol\phi(\bx).
+\end{align*}
+\end{theorem}
+\begin{proof}
+Apply the marginal of \cref{thm:lingauss} with $\bx=\bw\sim\N(\mathbf m_N,S_N)$, $A=\boldsymbol\phi(\bx)\T$, $\mathbf b=0$, $L=\beta$.
+(Training inputs are omitted from the conditioning to lighten notation.)
+\end{proof}
+
+\begin{remark}
+The predictive variance has two parts: the noise $1/\beta$ and the parameter uncertainty
+$\boldsymbol\phi\T S_N\boldsymbol\phi$, which shrinks as more data are observed.
+\end{remark}

@@ -1,0 +1,112 @@
+\section{On Policy Control with Approximation}
+In this part, we return to the control problem, now with parametric approximation of the state-action value function $\hat{q}(s, a, \mathbf{w}) \approx q_{*}(s,a)$, where $\mathbf{w} \in \mathbb{R} ^ d$ is a finite dimensional weight vector. 
+
+\subsection{Episodic Semi Gradient Control}
+The extension of the semi-gradient prediction methods to action values is straightforward. In this case, it is the approximate action value function $\tilde{q} \approx q_{\pi}$, that is represented as a parameterized functional form with weight vector $\mathbf{w}$. Whereas before we considered random training examples of the form $S_t \to U_t$, now we consider examples of the form $S_t, A_t\to U_t$. The update  target $U_t$ can be any approximation of $q_{\pi}(S_t, A_t)$, including the usual backed-up values such as the full Monte Carlo return $G_t$ or any of $n-$step Sarsa returns. The general gradient-descent update for action value prediction is \[ 
+ \mathbf{w}_{t + 1} = \mathbf{w}_t + \alpha[U_t - \tilde{q} (S_t, A_t, \mathbf{w}_t)] \nabla\hat{q}(S_t, A_t, \mathbf{w}_t) 
+\]
+To form  control methods, we need to couple such action value prediction methods with techniques for policy improvement and action selection. Suitable techniques applicable to continuous actions, or to actions from large discrete sets, are topic of ongoing research with as yet no clear solution. On the other hand, if the action set is discrete not too large, then we can use the techniques already developed. That is for each possible action $a$ available in the current state $S_t$, we can compute $\hat{q}(S_t, a, \mathbf{w}_t) $ and then find the greedy action $A_t ^ * = \arg \max _a \hat{q}(S_t, a, \mathbf{w}_t) $. Policy improvement is then done by changing the estimation policy to a soft approximation of the greedy policy such as $\epsilon$-greedy policy. Actions are selected according to this same policy. 
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img8.png}  
+\end{figure}
+\subsection{Semi-Gradient $n$-step Sarsa}
+We can obtain an $n$-step version of episodic semi-gradient Sarsa by using an $n$-step return as the update target in the semi-gradient Sarsa update equation. The $n$-step return immediately generalizes from its tabular form to a function approximate form : \[
+G_{t : t + n} = R_{t + 1} + \gamma R_{t + 2} + \cdots + \gamma ^ {n - 1 } R_{t + n} + \gamma ^ n \hat{q}(S_{t + n}, A_{t + n}, \mathbf{w}_{t + n -1}) 
+\]
+The $n$-step update equation is \[ 
+\mathbf{w}_{t + n} = \mathbf{w}_{t + n - 1} + \alpha
+\]
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img9.png}  
+\end{figure}
+
+\subsection{Average Reward}
+We now introduce the third classical setting alongside the episodic and discounted settings, for formulating the goal in Markov Decision Problems. Like the discounted setting, the \textbf{average reward} setting applies to continuing problems, problems for which the interaction between agent and environment goes on and on forever without termination or start states. Unlike that setting, however, there is no discounting, the agent cares just as much about delayed rewards as it does about immediate reward. The average reward setting is one of setting is one of the major settings commonly considered in the classical theory of DP and less commonly in reinforcement learning. As we discuss in the next section, the discounted setting is problematic with function approximation, and thus the average reward setting is needed to replace it. 
+In the average reward setting, the quality of a policy $\pi$ is defined as the average rate of reward, or simply average reward, while following that policy, which we denote as $r(\pi)$:\[
+r(\pi) = \lim_{h \to \infty}\frac{1}{h}\sum_{t = 1} ^ h \mathbb{E}[R_t \mid A_{0 : t - 1} \sim \pi] = \lim_{t \to \infty} \mathbb{E}
+[R_t \mid A_{0 : t - 1} \sim \pi] 
+\]
+\[
+= \sum_s \mu_{\pi}(s) \sum_a \pi(a \mid s) \sum_{s', r}p(s', r \mid s,a) r 
+\]
+where the expectations are conditioned on the prior, $\mu_{\pi}(s) = \lim_{t \to \infty} \text{Pr}(S_t = s \mid A_{0 : t - 1} \sim \pi)$, which assumed\ to exist for any $\pi$ and to be independent of $S_0$. This assumption about the MDP is known as \textbf{ergodicity}. It means that where the MDP starts or any early decision made by the agent can have only a temporary effect, in the long run the expectation of being in a state depends only on the policy and the MDP transition probabilities. Ergodicity is sufficient to guarantee the existence of limits in the equation above.
+
+There are subtle distinctions that can be drawn between different kinds of optimality in the undiscounted continuing case. Nevertheless, for most practical purposes it may be adequate simply to order policies according to their average reward per time step, in other words, according to their $r(\pi)$. This quantity is essentially the average reward under $\pi$. In particular, we consider all policies that attain the maximal values of $r(\pi)$ to be optimal. 
+
+Note that the steady state distribution is the special distribution under which, if you select actions according to $\pi$, you remain in the same distribution. \[ 
+\sum_s \mu_{\pi}(s) \sum_a \pi(a \mid s) p(s' \mid s,a) =\mu_{\pi}(s')
+\]
+That is, for which rewards and the average reward : \[
+G_t = R_{t + 1} - r(\pi) + R_{t + 2} - r(\pi) + R_{t + 3} - r(\pi) + ... 
+\]
+This is known as the differential return, and the corresponding value functions are known as differential value functions. They are defined in the same way and we will use the same notation for them as we have all along : $v_{\pi}(s) = \mathbb{E}_{\pi}[G_t \mid S_t = s] $ and $q_{\pi}(s,a) = \mathbb{E}_{\pi}[G_t \mid S_t = s, A_t = a]$. Differential value functions also have Bellman equations, just slightly different from those we have seen earlier. We simply remove all $\gamma s$ and replace all rewards by the difference between the reward and the true average reward : \[ 
+ v_{\pi}(s) = \sum_a \pi(a \mid s) \sum_{r, s'} p(r, s' \mid s,a)\bigg[ r - r(\pi) + v_{\pi}(s')\bigg]
+\]
+\[
+q_{\pi}(s,a) = \sum_{r,s'}p(r, s'\mid s,a) [r - r(\pi) + \sum_{a'}\pi(a'\mid s') q_{\pi}(s', a') ]
+\]
+\[
+ v_{*}(s) = \max_a \pi(a \mid s) \sum_{r, s'} p(r, s' \mid s,a)\bigg[ r - \max_{\pi}r(\pi) + v_{*}(s')\bigg]
+\]
+\[
+q_{*}(s,a) = \sum_{r,s'}p(r, s'\mid s,a) [r - \max_{\pi}r(\pi) + \max_{a'} q_{*}(s', a') ]
+\]
+
+There is also a differential form of the two TD errors : \[ 
+\delta_t = R_{t + 1} - \bar{R}_{t + 1} + \hat{v}(S_{t + 1}, \mathbf{w}_t) - \hat{v} (S_t, \mathbf{w}_t) \] 
+\[
+\delta_t = R_{t + 1} - \bar{R}_{t + 1} + \hat{q}(S_{t + 1}, A_{t + 1}, \mathbf{w}_t) - \hat{q}(S_t, A_t, \mathbf{w}_t) 
+\]
+where $\bar{R}_t$ is an estimate at time $t$ of the average reward $r(\pi)$. With these alternate definitions, most of algorithms and theoretical results carry through the average-reward setting without change. 
+
+\subsection{Deprecating the Discounted Setting}
+The continuing, discounted problem, formulation has been very useful in tabular case. But in the approximated case it is questionable whether one should ever use this formulation. 
+
+To see why, consider an infinite sequence of returns with no beginning or end, and no clearly identified states. The states might be represented only by feature vectors, which may do little distinguish the states from each other. As a special case, all of the feature vectors may be the same. Thus one really has only the reward sequence (and the actions), and performance has to be assessed purely from these. One way of doing these is by averaging the rewards over a long interval, which is the idea of \textbf{Average Reward Setting}. For each time step, we could measure the discounted return. Some returns would be small and some big, so again we have to average them over a sufficiently large interval, this turn out to be proportional to the average reward. In fact, for policy $\pi$, the average of the discounted returns is always $r(\pi) / (1 - \gamma)$, that is essentially the average reward, $r(\pi)$. In particular, the ordering of all policies in the average discounted return setting would be exactly the same as in the average reward setting. The discount rate $\gamma$ thus has no effect on the problem formulation. It could in fact be zero and the ranking would be unchanged.
+
+Since each time step is exactly the same as every other. With discounting, every reward will appear exactly once in each position in some return. The $t$-th reward will appear undiscounted in the $t - 1$ return, etc.\ The weight of the $t$-th reward is the same, hence $r(\pi) \gamma + r(\pi) \gamma ^ 2 + \cdots = r(\pi) / (1 - \gamma) $
+
+
+The proof is depicted as follow, discounting can be saved by choosing an objective that sums discounted values over the distribution with which states occur under the policy : \[ 
+ J(\pi) = \sum_s \mu_{\pi}(s) v_{\pi} ^ {\gamma}( s) 
+\]
+\[
+=  \sum_s \mu_{\pi}(s) \sum_a \pi(a \mid s) \sum_{s, r'} p(s, r'  \mid s, a)[r + \gamma v_{\pi} ^ {\gamma}(s')]
+\]
+\[ 
+ = r(\pi) + \sum_s \mu_{\pi}(s) \sum_a \pi(a \mid s) \sum_{r, s'}p(s', r\mid s,a) \gamma v_{\pi} ^ {\gamma}(s') 
+\]
+\[
+ = r(\pi) + \sum_{s'} \gamma v_{\pi} ^ {\gamma}(s') \sum_s \mu_{\pi}(s) \sum_a \pi(a \mid s)p(s'\mid s,a) 
+\]
+\[
+= r(\pi) + \gamma \sum_{s'}v_{\pi} ^ {\gamma}(s') \mu_{\pi}(s') 
+\]
+\[ 
+=r (\pi) + \gamma J(\pi) 
+\]
+\[
+= r(\pi) + \gamma r
+(\pi) + \gamma ^ 2 r(\pi) + \cdots 
+\]
+\[
+= \frac{1}{1 - \gamma} r(\pi) 
+\]
+
+This have shown that even if we optimized the discounted value over on-policy distribution, then the effect would still be identical to optimizing undiscounted average reward, the actual value of $\gamma$ would have no effect. This strongly suggests that discounting has no role to play in the definition of the control problem with function approximation. One can  nevertheless go ahead and use discounting solution methods. However in this case, we would not be guaranteed to optimize average reward. 
+
+The root cause of difficulties with the discounted control setting is that with function approximation, we have lost the policy improvement theorem. It is no longer true that if we change the policy to improve the discounted value of one state then we are guaranteed to improve the overall policy in any useful sense.  That guarantee was key of reinforcement learning control method and function approximation has lost it. 
+
+\subsection{Differential Semi Gradient $n$-step Sarsa}
+In order to generalize $n$-step bootstrapping, we need an $n$-step version of $\text{TD}$ error. We begin by generalizing the $n$-step return of its differential form with function approximation : \[
+  G_{t :  t + n} = R_{t + 1} - \bar{R}_{t + 1} + R _{t + 2} - \bar{R}_{t + 2} +\cdots +  R_{t + n} - \bar{R}_{t + n}+ \hat{q}(S_{t + n}, A_{t + n}, \mathbf{w}_{t + n -1}) 
+\]
+where $\bar{R}$ is the estimate of $r(\pi)$. The $n$-step TD error is then \[
+  \delta_t = G_{t : t + n} - \hat{q}(S_t, A_t, \mathbf{w}) 
+\]
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img10.png}  
+\end{figure}
+
+

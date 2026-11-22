@@ -1,0 +1,224 @@
+\chapter{Mixture models and the EM algorithm}
+\label{ch:mixtures}
+
+\section{Density estimation}
+
+Density estimation estimates the data distribution $p(\bx)$ from samples. A good estimate can be used to
+generate new data, to explore structure (are there clusters? is the data skewed?), and to evaluate the
+probability of new points (e.g.\ outlier detection). A single Gaussian is often too simple: data that come
+from several distinct sources are better described by a mixture.
+
+\section{Mixture models}
+
+\begin{definition}[Mixture model, GMM]
+A \emph{mixture model} is a convex combination of $K$ base densities,
+\begin{align*}
+p(\bx) &=\sum_{k=1}^K\pi_kp_k(\bx), \\
+\pi_k &\ge0, \\
+\sum_k\pi_k &=1,
+\end{align*}
+with \emph{mixing coefficients} $\pi_k$. With Gaussian components it is a \emph{Gaussian mixture model} (GMM),
+\begin{align*}
+p_\theta(\bx) &=\sum_{k=1}^K\pi_k\N(\bx\mid\boldsymbol\mu_k,\Sigma_k), \\
+\theta &=\{\pi_k,\boldsymbol\mu_k,\Sigma_k\}_{k=1}^K.
+\end{align*}
+\end{definition}
+
+\begin{definition}[Latent-variable form]
+Let $\bz\in\{0,1\}^K$ be one-hot with $p(z_k=1)=\pi_k$, i.e.\ $p(\bz)=\prod_k\pi_k^{z_k}$, and
+$p(\bx\mid\bz)=\prod_k\N(\bx\mid\boldsymbol\mu_k,\Sigma_k)^{z_k}$. Then $\sum_{\bz}p(\bz)p(\bx\mid\bz)$ is the GMM: the latent $\bz$ records which component
+generated $\bx$.
+\end{definition}
+
+\subsection{Maximum likelihood}
+
+For i.i.d.\ data $X=\{\bx_1,\dots,\bx_N\}$ the log-likelihood is
+\[
+L(\theta)=\ln p(X\mid\theta)=\sum_{n=1}^N\ln\sum_{k=1}^K\pi_k\N(\bx_n\mid\boldsymbol\mu_k,\Sigma_k).
+\]
+The logarithm of a sum couples all parameters, and the stationarity conditions have no closed-form
+solution, so an iterative method is needed.
+
+\begin{definition}[Responsibilities]
+\begin{align*}
+r_{nk} &= p(z_{nk}=1\mid\bx_n,\theta) \\
+&= \frac{\pi_k\N(\bx_n\mid\boldsymbol\mu_k,\Sigma_k)}{\sum_{j=1}^K\pi_j\N(\bx_n\mid\boldsymbol\mu_j,\Sigma_j)}.
+\end{align*}
+$r_{nk}\ge0$ and $\sum_kr_{nk}=1$, so $\mathbf r_n=(r_{n1},\dots,r_{nK})\T$ is the posterior over components for $\bx_n$: a \emph{soft
+assignment} of $\bx_n$ to clusters, unlike hard assignments that give each point a single cluster. Write
+$N_k=\sum_nr_{nk}$.
+\end{definition}
+
+\begin{proof}[Justification]
+By Bayes' theorem in the latent-variable form,
+\begin{align*}
+p(z_{nk}=1\mid\bx_n,\theta)&=\frac{p(\bx_n\mid z_{nk}=1,\theta)\,p(z_{nk}=1)}{\sum_jp(\bx_n\mid z_{nj}=1,\theta)\,p(z_{nj}=1)}\\
+&=\frac{\pi_k\N(\bx_n\mid\boldsymbol\mu_k,\Sigma_k)}{\sum_j\pi_j\N(\bx_n\mid\boldsymbol\mu_j,\Sigma_j)}.\qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Matrix derivatives]
+\label{lem:matderiv}
+For invertible $X$ and vectors $\ba,\mathbf b$,
+\begin{align*}
+\frac{\partial\lvert X\rvert}{\partial X}&=\lvert X\rvert X^{-\top},\\
+\frac{\partial\,\ba\T X\mathbf b}{\partial X}&=\ba\mathbf b\T,\\
+\frac{\partial\,\ba\T X^{-1}\mathbf b}{\partial X}&=-X^{-\top}\ba\mathbf b\T X^{-\top}.
+\end{align*}
+\end{lemma}
+\begin{proof}
+The first is Jacobi's formula ($\dd\lvert X\rvert=\lvert X\rvert\tr(X^{-1}\dd X)$); the second is immediate; the third follows from
+$\dd(X^{-1})=-X^{-1}(\dd X)X^{-1}$.
+\end{proof}
+
+\begin{theorem}[Stationarity conditions]
+\label{thm:gmmstat}
+At a stationary point of $L$ (subject to $\sum_k\pi_k=1$), with $r_{nk}$ evaluated at that point,
+\begin{align*}
+\boldsymbol\mu_k&=\frac1{N_k}\sum_{n=1}^Nr_{nk}\bx_n,\\
+\Sigma_k&=\frac1{N_k}\sum_{n=1}^Nr_{nk}(\bx_n-\boldsymbol\mu_k)(\bx_n-\boldsymbol\mu_k)\T,\\
+\pi_k&=\frac{N_k}N .
+\end{align*}
+\end{theorem}
+\begin{proof}
+\emph{Means.} Since $\nabla_{\boldsymbol\mu_k}\N(\bx\mid\boldsymbol\mu_k,\Sigma_k)=\N(\bx\mid\boldsymbol\mu_k,\Sigma_k)\Sigma_k^{-1}(\bx-\boldsymbol\mu_k)$,
+\begin{align*}
+\nabla_{\boldsymbol\mu_k}L&=\sum_n\frac{\pi_k\N(\bx_n\mid\boldsymbol\mu_k,\Sigma_k)}{p(\bx_n\mid\theta)}\Sigma_k^{-1}(\bx_n-\boldsymbol\mu_k)\\
+&=\Sigma_k^{-1}\sum_nr_{nk}(\bx_n-\boldsymbol\mu_k).
+\end{align*}
+Setting this to zero and multiplying by $\Sigma_k$ gives the mean.
+
+\emph{Covariances.} By \cref{lem:matderiv} and symmetry of $\Sigma_k$,
+\[
+\frac{\partial\N(\bx\mid\boldsymbol\mu_k,\Sigma_k)}{\partial\Sigma_k}=-\frac12\N(\bx\mid\boldsymbol\mu_k,\Sigma_k)\big(\Sigma_k^{-1}-\Sigma_k^{-1}(\bx-\boldsymbol\mu_k)(\bx-\boldsymbol\mu_k)\T\Sigma_k^{-1}\big),
+\]
+so
+\[
+\frac{\partial L}{\partial\Sigma_k}=-\frac12\sum_nr_{nk}\big(\Sigma_k^{-1}-\Sigma_k^{-1}(\bx_n-\boldsymbol\mu_k)(\bx_n-\boldsymbol\mu_k)\T\Sigma_k^{-1}\big).
+\]
+Setting this to zero and multiplying by $\Sigma_k$ on both sides gives $\sum_nr_{nk}\big(\Sigma_k-(\bx_n-\boldsymbol\mu_k)(\bx_n-\boldsymbol\mu_k)\T\big)=0$.
+
+\emph{Weights.} With the Lagrangian $L+\lambda(\sum_k\pi_k-1)$,
+\begin{align*}
+\frac{\partial}{\partial\pi_k} &= \sum_n\frac{\N(\bx_n\mid\boldsymbol\mu_k,\Sigma_k)}{p(\bx_n\mid\theta)}+\lambda \\
+&= \frac{N_k}{\pi_k}+\lambda.
+\end{align*}
+Setting this to zero gives $\lambda\pi_k=-N_k$; summing over $k$ gives $\lambda=-\sum_kN_k=-N$.
+\end{proof}
+
+\begin{remark}
+These are not closed-form solutions, because $r_{nk}$ depends on the parameters. They suggest iterating:
+compute responsibilities with the current parameters, then update the parameters with the
+responsibilities fixed. The new covariance is the responsibility-weighted covariance of the data.
+\end{remark}
+
+\begin{algorithm}[EM for Gaussian mixtures]
+\label{alg:emgmm}
+Initialise $\theta$ (e.g.\ from $K$-means). Repeat until the log-likelihood (or $\theta$) converges:
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{E-step}: compute $r_{nk}$ for all $n,k$ with the current $\theta$.
+  \item \textbf{M-step}: update $\boldsymbol\mu_k$, $\Sigma_k$ and $\pi_k$ by the formulas of \cref{thm:gmmstat}, with the $r_{nk}$ held fixed (first
+  $\boldsymbol\mu_k$, then $\Sigma_k$ with the new means).
+\end{enumerate}
+\end{algorithm}
+
+\begin{remark}
+The GMM likelihood is unbounded: if a component collapses onto a single data point ($\boldsymbol\mu_k=\bx_n$, $\Sigma_k\to0$),
+$L\to\infty$. In practice one detects and resets collapsing components, or adds a prior on $\Sigma_k$.
+\end{remark}
+
+\section{Relation to $K$-means}
+
+\begin{definition}[$K$-means]
+Given centres $\boldsymbol\mu_k$, assign each point to its nearest centre, $r_{nk}=1$ if $k=\argmin_j\norm{\bx_n-\boldsymbol\mu_j}^2$ and $0$
+otherwise; then set each centre to the mean of its assigned points. Repeat. Each step does not increase
+the distortion $J=\sum_n\sum_kr_{nk}\norm{\bx_n-\boldsymbol\mu_k}^2$.
+\end{definition}
+
+\begin{proposition}[$K$-means as a limit of EM]
+Let all components have covariance $\epsilon\I$ with $\epsilon>0$ shared and fixed, so
+\[
+\N(\bx\mid\boldsymbol\mu_k,\epsilon\I)=(2\pi\epsilon)^{-D/2}\exp\!\Big(-\frac1{2\epsilon}\norm{\bx-\boldsymbol\mu_k}^2\Big).
+\]
+As $\epsilon\to0$, if $\bx_n$ has a unique nearest centre $\boldsymbol\mu_j$ and all $\pi_k>0$, then $r_{nk}\to\mathbf 1[k=j]$. The EM mean update becomes the
+$K$-means update, and
+\[
+\epsilon\,\E_{\bz}\big[\ln p(X,Z\mid\theta)\big]\to-\frac12\sum_n\sum_kr_{nk}\norm{\bx_n-\boldsymbol\mu_k}^2 ,
+\]
+so maximising the expected complete-data log-likelihood becomes minimising the $K$-means distortion.
+\end{proposition}
+\begin{proof}
+\begin{align*}
+r_{nk} &= \frac{\pi_k\exp(-\norm{\bx_n-\boldsymbol\mu_k}^2/2\epsilon)}{\sum_i\pi_i\exp(-\norm{\bx_n-\boldsymbol\mu_i}^2/2\epsilon)} \\
+&= \frac{1}{\sum_i\frac{\pi_i}{\pi_k}\exp\big(-(\norm{\bx_n-\boldsymbol\mu_i}^2-\norm{\bx_n-\boldsymbol\mu_k}^2)/2\epsilon\big)}.
+\end{align*}
+For $k=j$ every exponent with $i\neq j$ tends to $-\infty$, so $r_{nj}\to1$; for $k\neq j$ the $i=j$ term tends to $+\infty$, so $r_{nk}\to0$.
+The complete-data log-likelihood is $\sum_{n,k}z_{nk}\{\ln\pi_k-\frac D2\ln(2\pi\epsilon)-\frac1{2\epsilon}\norm{\bx_n-\boldsymbol\mu_k}^2\}$; multiply its expectation by $\epsilon$
+and let $\epsilon\to0$.
+\end{proof}
+
+\begin{remark}
+$K$-means estimates only the means, not covariances; the mixing coefficients are updated by EM but play
+no role in the limit. A hard-assignment version of GMMs with general covariances is the
+\emph{elliptical $K$-means} algorithm.
+\end{remark}
+
+\section{An alternative view of EM}
+
+Let $Z$ be all latent variables and $q(Z)$ any distribution over them.
+
+\begin{theorem}[Evidence decomposition]
+\label{thm:emdecomp}
+For any $q$ with $q(Z)>0\Rightarrow p(Z\mid X,\theta)>0$,
+\begin{align*}
+\ln p(X\mid\theta) &=\mathcal L(q,\theta)+\KL{q(Z)}{p(Z\mid X,\theta)}, \\
+\mathcal L(q,\theta) &=\E_{q}\Big[\ln\frac{p(X,Z\mid\theta)}{q(Z)}\Big].
+\end{align*}
+Hence $\mathcal L(q,\theta)\le\ln p(X\mid\theta)$, with equality iff $q(Z)=p(Z\mid X,\theta)$.
+\end{theorem}
+\begin{proof}
+\begin{align*}
+\ln p(X\mid\theta)&=\E_q\big[\ln p(X\mid\theta)\big]\\
+&=\E_q\Big[\ln\frac{p(X,Z\mid\theta)}{p(Z\mid X,\theta)}\Big]\\
+&=\E_q\Big[\ln\frac{p(X,Z\mid\theta)}{q(Z)}\Big]+\E_q\Big[\ln\frac{q(Z)}{p(Z\mid X,\theta)}\Big].
+\end{align*}
+The KL term is non-negative and zero iff the two distributions agree (\cref{thm:gibbs}). Equivalently,
+$\mathcal L\le\ln p$ follows from Jensen's inequality, $\ln\E_q[p(X,Z)/q(Z)]\ge\E_q[\ln(p(X,Z)/q(Z))]$.
+\end{proof}
+
+\begin{algorithm}[EM, general form]
+\label{alg:em}
+Given $\theta^{(t)}$:
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{E-step}: $q^{(t+1)}=\argmax_q\mathcal L(q,\theta^{(t)})=p(Z\mid X,\theta^{(t)})$ (fill in the hidden variables according to their
+  posterior).
+  \item \textbf{M-step}:
+\begin{align*}
+\theta^{(t+1)} &= \argmax_\theta\mathcal L(q^{(t+1)},\theta) \\
+&= \argmax_\theta\E_{q^{(t+1)}}[\ln p(X,Z\mid\theta)]
+\end{align*}
+ (learn the model as if the
+  hidden variables were observed, weighted by $q$).
+\end{enumerate}
+\end{algorithm}
+
+\begin{theorem}[Monotonicity of EM]
+\label{thm:emmono}
+$\ln p(X\mid\theta^{(t+1)})\ge\ln p(X\mid\theta^{(t)})$.
+\end{theorem}
+\begin{proof}
+\begin{align*}
+\ln p(X\mid\theta^{(t)})&=\mathcal L(q^{(t+1)},\theta^{(t)})&&\text{(KL is zero after the E-step)}\\
+&\le\mathcal L(q^{(t+1)},\theta^{(t+1)})&&\text{(M-step)}\\
+&\le\ln p(X\mid\theta^{(t+1)})&&\text{(\cref{thm:emdecomp})}.\qedhere
+\end{align*}
+\end{proof}
+
+\begin{remark}
+The E-step closes the gap between the bound and the log-likelihood, since $\ln p(X\mid\theta^{(t)})$ does not depend on $q$ and
+the KL term vanishes. The M-step raises the bound, and hence the log-likelihood. After the M-step $q^{(t+1)}$,
+computed with the old parameters, generally differs from $p(Z\mid X,\theta^{(t+1)})$, so the KL term becomes positive again.
+For the GMM, $q^{(t+1)}$ is given by the responsibilities and the M-step gives exactly the updates of
+\cref{thm:gmmstat}. EM converges to a stationary point (typically a local maximum), not necessarily the
+global maximum.
+\end{remark}

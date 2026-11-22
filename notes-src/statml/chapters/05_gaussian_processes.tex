@@ -1,0 +1,463 @@
+\chapter{Gaussian processes}
+\label{ch:gp}
+
+Kernels arose in \cref{ch:kernels} from duality in a non-probabilistic model. Here they arise naturally in
+a Bayesian setting, as covariance functions of distributions over functions.
+
+\section{Linear regression revisited}
+
+Consider $y(\bx)=\bw\T\boldsymbol\phi(\bx)$ with $M$ fixed basis functions and prior $p(\bw)=\N(\bw\mid0,\alpha^{-1}\I)$. The distribution
+over $\bw$ induces a distribution over functions $y$.
+
+\begin{proposition}
+\label{prop:gpweight}
+For inputs $\bx_1,\dots,\bx_N$ let $\by=(y(\bx_1),\dots,y(\bx_N))\T=\Phi\bw$. Then $\by\sim\N(0,K)$ with
+\[
+K_{nm}=k(\bx_n,\bx_m)=\frac1\alpha\boldsymbol\phi(\bx_n)\T\boldsymbol\phi(\bx_m).
+\]
+\end{proposition}
+\begin{proof}
+$\by$ is a linear function of the Gaussian $\bw$, hence Gaussian (\cref{lem:affine}), with
+$\E[\by]=\Phi\E[\bw]=0$ and
+\begin{align*}
+\Cov[\by]&=\E[\Phi\bw\bw\T\Phi\T]\\
+&=\Phi\,\E[\bw\bw\T]\,\Phi\T\\
+&=\frac1\alpha\Phi\Phi\T.\qedhere
+\end{align*}
+\end{proof}
+
+\begin{definition}[Gaussian process]
+A \emph{Gaussian process} (GP) is a distribution over functions $y(\bx)$ such that for every finite set of
+inputs $\bx_1,\dots,\bx_N$ the values $y(\bx_1),\dots,y(\bx_N)$ are jointly Gaussian. (For two-dimensional inputs it
+is also called a Gaussian random field.) A GP is determined by its mean function and its covariance
+function $k(\bx,\bx')=\Cov[y(\bx),y(\bx')]$; we take the mean to be zero, which corresponds to a zero-mean weight
+prior. By the Kolmogorov extension theorem, any positive semi-definite $k$ defines such a process,
+because the finite-dimensional Gaussians it specifies are consistent.
+\end{definition}
+
+\begin{remark}
+\Cref{prop:gpweight} is the GP with kernel $k(\bx,\bx')=\alpha^{-1}\boldsymbol\phi(\bx)\T\boldsymbol\phi(\bx')$. One can also specify $k$ directly,
+for example the Gaussian kernel $\exp(-\norm{\bx-\bx'}^2/2\ell^2)$, or the exponential kernel $\exp(-\theta\lvert x-x'\rvert)$,
+which gives the Ornstein--Uhlenbeck process.
+\end{remark}
+
+\section{Gaussian process regression}
+
+\begin{assumption}
+\label{ass:gpreg}
+$t_n=y_n+\epsilon_n$ with $y_n=y(\bx_n)$, $y\sim\mathrm{GP}(0,k)$, and independent noise $\epsilon_n\sim\N(0,\beta^{-1})$.
+\end{assumption}
+
+\begin{proposition}[Marginal of the targets]
+\label{prop:gpmarg}
+Under \cref{ass:gpreg}, $p(\bt)=\N(\bt\mid0,C_N)$ with
+\[
+(C_N)_{nm}=k(\bx_n,\bx_m)+\beta^{-1}\delta_{nm}.
+\]
+\end{proposition}
+\begin{proof}
+$p(\bt\mid\by)=\N(\bt\mid\by,\beta^{-1}\I_N)$ and $p(\by)=\N(\by\mid0,K)$; apply \cref{thm:lingauss} with $A=\I$, $\mathbf b=0$.
+The two independent sources of randomness (function and noise) add their covariances.
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\maybefigure{ConditionalDistribution.png}{0.85\textwidth}
+\end{figure}
+
+\begin{example}[A common kernel]
+$k(\bx_n,\bx_m)=\theta_0\exp\!\big(-\frac{\theta_1}2\norm{\bx_n-\bx_m}^2\big)+\theta_2+\theta_3\bx_n\T\bx_m$. The $\theta_3$ term gives a parametric
+linear component. Larger $\theta_1$ means a shorter length-scale: correlations decay faster with distance and
+sample functions are less smooth.
+\end{example}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Visualizing KErnels with Colors.png}{0.85\textwidth}
+\end{figure}
+\begin{figure}[h]
+\centering
+\maybefigure{Visualizing kernels.png}{0.85\textwidth}
+\end{figure}
+
+\begin{theorem}[GP predictive distribution]
+\label{thm:gppred}
+Let $\bt_N$ be the training targets and $\bx_{N+1}$ a new input. Partition
+\[
+C_{N+1}=\begin{pmatrix}C_N&\mathbf k\\\mathbf k\T&c\end{pmatrix},
+\]
+where $\mathbf k_n=k(\bx_n,\bx_{N+1})$ and $c=k(\bx_{N+1},\bx_{N+1})+\beta^{-1}$. Then $p(t_{N+1}\mid\bt_N)=\N\big(t_{N+1}\mid m(\bx_{N+1}),\sigma^2(\bx_{N+1})\big)$
+with
+\begin{align*}
+m(\bx_{N+1})&=\mathbf k\T C_N^{-1}\bt_N,\\
+\sigma^2(\bx_{N+1})&=c-\mathbf k\T C_N^{-1}\mathbf k .
+\end{align*}
+\end{theorem}
+\begin{proof}
+By \cref{prop:gpmarg} applied to $N+1$ points, $\bt_{N+1}\sim\N(0,C_{N+1})$. Apply \cref{thm:condgauss} with $a=t_{N+1}$ and
+$b=\bt_N$.
+\end{proof}
+
+\begin{remark}
+\begin{enumerate}[label=(\roman*)]
+  \item The only requirement on $k$ is that $C_N$ be positive definite. If $K$ has eigenvalues $\lambda_i\ge0$, then $C_N$
+  has eigenvalues $\lambda_i+\beta^{-1}>0$, so a positive semi-definite kernel suffices.
+  \item The mean is $m(\bx)=\sum_na_nk(\bx_n,\bx)$ with $\ba=C_N^{-1}\bt_N$, an instance of the representer theorem; for a radial
+  kernel this is an RBF expansion.
+  \item The variance is the prior variance $c$ minus a non-negative term measuring what the data reveal about
+  the function. It does not depend on the targets $\bt_N$, only on the inputs. The variance of the
+  noise-free value $y(\bx_{N+1})$ is $\sigma^2-\beta^{-1}$.
+  \item Although the GP is a joint distribution over infinitely many variables, prediction only needs the
+  $(N+1)$-dimensional marginal; marginalising a Gaussian just selects a block of the covariance.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[Cost: GP versus Bayesian linear regression]
+GP training requires factorising the $N\times N$ matrix $C_N$, $O(N^3)$; Bayesian linear regression inverts the
+$M\times M$ matrix $S_N^{-1}$, $O(M^3)$. Per test point, the GP mean costs $O(N)$ and the variance $O(N^2)$, versus
+$O(M)$ and $O(M^2)$. If $M\ll N$ the basis-function model is cheaper; otherwise the GP is preferable, and it is
+the only option for kernels with infinitely many basis functions.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{FunctionSpacePerspective.png}{0.85\textwidth}
+\end{figure}
+
+\subsection{Computation with the Cholesky decomposition}
+
+\begin{algorithm}[GP prediction via Cholesky]
+\label{alg:gpchol}
+Write $A\backslash\mathbf b$ for the solution $\bx$ of $A\bx=\mathbf b$.
+\begin{enumerate}[label=\arabic*.]
+  \item Factorise $C_N=K+\beta^{-1}\I_N=LL\T$ with $L$ lower triangular (about $N^3/3$ flops).
+  \item Compute $\boldsymbol\alpha=L\T\backslash(L\backslash\bt_N)$, so that $\boldsymbol\alpha=C_N^{-1}\bt_N$.
+  \item For a test input $\bx_*$, compute $m(\bx_*)=\mathbf k_*\T\boldsymbol\alpha$, where $\mathbf k_*=(k(\bx_n,\bx_*))_n$.
+  \item Compute $\mathbf v=L\backslash\mathbf k_*$.
+  \item Return $\mathrm{var}[y(\bx_*)]=k(\bx_*,\bx_*)-\mathbf v\T\mathbf v$, and add $\beta^{-1}$ for the variance of $t_*$.
+\end{enumerate}
+\end{algorithm}
+
+\begin{proof}[Correctness]
+$C_N^{-1}=L^{-\top}L^{-1}$, so $\boldsymbol\alpha=C_N^{-1}\bt_N$, and
+\begin{align*}
+\mathbf v\T\mathbf v &= \mathbf k_*\T L^{-\top}L^{-1}\mathbf k_* \\
+&= \mathbf k_*\T C_N^{-1}\mathbf k_*.
+\end{align*}
+
+\end{proof}
+
+Triangular solves avoid forming $C_N^{-1}$ explicitly and are more stable. The log-determinant needed below is
+$\ln\lvert C_N\rvert=2\sum_i\ln L_{ii}$.
+
+\begin{figure}[h]
+\centering
+\maybefigure{Cholesky.png}{0.85\textwidth}
+\end{figure}
+
+\section{Learning the hyperparameters}
+
+Rather than fixing $k$, we use a parametric family with hyperparameters $\boldsymbol\theta$ (length-scales, noise
+precision, \ldots) and fit them to data.
+
+\begin{proposition}[Marginal likelihood and its gradient]
+\label{prop:gpml}
+\begin{align*}
+\ln p(\bt\mid\boldsymbol\theta)&=-\frac12\ln\lvert C_N\rvert-\frac12\bt\T C_N^{-1}\bt-\frac N2\ln(2\pi),\\
+\frac{\partial}{\partial\theta_i}\ln p(\bt\mid\boldsymbol\theta)&=-\frac12\tr\Big(C_N^{-1}\frac{\partial C_N}{\partial\theta_i}\Big)+\frac12\bt\T C_N^{-1}\frac{\partial C_N}{\partial\theta_i}C_N^{-1}\bt .
+\end{align*}
+\end{proposition}
+\begin{proof}
+The first line is the log-density of $\N(\bt\mid0,C_N)$. The gradient uses the identities
+\begin{align*}
+\frac{\partial}{\partial\theta}\ln\det A&=\tr\Big(A^{-1}\frac{\partial A}{\partial\theta}\Big),\\
+\frac{\partial}{\partial\theta}A^{-1}&=-A^{-1}\frac{\partial A}{\partial\theta}A^{-1}.
+\end{align*}
+The first follows from Jacobi's formula; the second from differentiating $AA^{-1}=\I$.
+\end{proof}
+
+\begin{remark}
+The log-likelihood is generally non-convex and may have several local maxima; it is maximised with
+gradient methods (e.g.\ conjugate gradients). A prior over $\boldsymbol\theta$ gives MAP estimates; full Bayesian
+marginalisation over $\boldsymbol\theta$ is intractable and needs approximations. For \emph{heteroscedastic} noise, whose
+variance depends on $\bx$, a second GP can model $\ln\beta(\bx)$ (the logarithm keeps the variance positive).
+\end{remark}
+
+\section{Gaussian processes for classification}
+
+For $t\in\{0,1\}$, place a GP on a latent function $a(\bx)$ and set $p(t\mid a)=\sigma(a)^t(1-\sigma(a))^{1-t}$. The prior over
+$\ba_{N+1}=(a(\bx_1),\dots,a(\bx_{N+1}))\T$ is $\N(\ba_{N+1}\mid0,C_{N+1})$ with $C(\bx_n,\bx_m)=k(\bx_n,\bx_m)+\nu\delta_{nm}$. There is no label
+noise term; the small fixed $\nu>0$ only ensures positive definiteness. The predictive distribution is
+\[
+p(t_{N+1}=1\mid\bt_N)=\int\sigma(a_{N+1})\,p(a_{N+1}\mid\bt_N)\dd a_{N+1},
+\]
+which is intractable. It can be approximated by Monte Carlo, or analytically.
+
+\begin{remark}
+The usual justification for Gaussian approximations of posteriors (they become Gaussian as data grow)
+does not apply directly, since the number of latent variables grows with the data. It does apply to
+the function values in a fixed region of input space as more data fall in that region.
+\end{remark}
+
+\subsection{The Laplace approximation}
+
+\begin{lemma}
+\label{lem:gpcdecomp}
+$p(a_{N+1}\mid\bt_N)=\int p(a_{N+1}\mid\ba_N)\,p(\ba_N\mid\bt_N)\dd\ba_N$, where
+\[
+p(a_{N+1}\mid\ba_N)=\N\big(a_{N+1}\mid\mathbf k\T C_N^{-1}\ba_N,\;c-\mathbf k\T C_N^{-1}\mathbf k\big)
+\]
+and $c=k(\bx_{N+1},\bx_{N+1})+\nu$.
+\end{lemma}
+\begin{proof}
+Marginalise over $\ba_N$ and use that $\bt_N$ depends only on $\ba_N$:
+$p(a_{N+1},\ba_N\mid\bt_N)=p(a_{N+1}\mid\ba_N)p(\ba_N\mid\bt_N)$. The conditional is \cref{thm:condgauss} applied to the GP prior.
+\end{proof}
+
+We therefore need a Gaussian approximation to $p(\ba_N\mid\bt_N)$. Up to a constant, its logarithm is
+\begin{align*}
+\Psi(\ba_N)&=\ln p(\ba_N)+\ln p(\bt_N\mid\ba_N)\\
+&=-\frac12\ba_N\T C_N^{-1}\ba_N-\frac N2\ln2\pi-\frac12\ln\lvert C_N\rvert+\bt_N\T\ba_N-\sum_{n=1}^N\ln(1+e^{a_n}),
+\end{align*}
+using $\sigma(a)^t(1-\sigma(a))^{1-t}=e^{at}\sigma(-a)=e^{at}/(1+e^{a})$.
+
+\begin{proposition}
+\label{prop:gpcpsi}
+With $\boldsymbol\sigma_N=(\sigma(a_n))_n$ and $W_N=\diag\big(\sigma(a_n)(1-\sigma(a_n))\big)$,
+\begin{align*}
+\nabla\Psi(\ba_N)&=\bt_N-\boldsymbol\sigma_N-C_N^{-1}\ba_N,\\
+\nabla\nabla\Psi(\ba_N)&=-W_N-C_N^{-1}.
+\end{align*}
+The Hessian is negative definite, so $\Psi$ is strictly concave: the posterior is log-concave and has a unique
+mode $\ba_N^*$.
+\end{proposition}
+\begin{proof}
+The derivatives follow from $\frac{\dd}{\dd a}\ln(1+e^a)=\sigma(a)$ and $\sigma'=\sigma(1-\sigma)$. The diagonal entries of $W_N$ lie in
+$(0,\frac14]$, so $\mathbf v\T W_N\mathbf v=\sum_iv_i^2\sigma(a_i)(1-\sigma(a_i))\ge0$; and $C_N^{-1}\succ0$. Hence $W_N+C_N^{-1}\succ0$.
+\end{proof}
+
+The mode cannot be found in closed form since $\boldsymbol\sigma_N$ depends on $\ba_N$.
+
+\begin{algorithm}[Newton--Raphson / IRLS]
+Iterate
+\[
+\ba_N^{\mathrm{new}}=C_N(\I+W_NC_N)^{-1}\big(\bt_N-\boldsymbol\sigma_N+W_N\ba_N\big)
+\]
+until convergence to $\ba_N^*$, which satisfies $\ba_N^*=C_N(\bt_N-\boldsymbol\sigma_N)$ (gradient zero).
+\end{algorithm}
+\begin{proof}[Derivation]
+Newton's step is $\ba-(\nabla\nabla\Psi)^{-1}\nabla\Psi=\ba+(W_N+C_N^{-1})^{-1}(\bt_N-\boldsymbol\sigma_N-C_N^{-1}\ba)$. Using
+$(W_N+C_N^{-1})^{-1}=C_N(\I+W_NC_N)^{-1}$, this equals
+\[
+C_N(\I+W_NC_N)^{-1}\big\{(\I+W_NC_N)C_N^{-1}\ba+\bt_N-\boldsymbol\sigma_N-C_N^{-1}\ba\big\},
+\]
+and the bracket simplifies to $\bt_N-\boldsymbol\sigma_N+W_N\ba$.
+\end{proof}
+
+The Laplace approximation is $q(\ba_N)=\N(\ba_N\mid\ba_N^*,\mathbf A^{-1})$ with $\mathbf A=W_N+C_N^{-1}$ evaluated at $\ba_N^*$.
+
+\begin{lemma}[Woodbury identity]
+\label{lem:woodbury}
+For invertible $A$, $B$,
+\[
+(A+UBV)^{-1}=A^{-1}-A^{-1}U(B^{-1}+VA^{-1}U)^{-1}VA^{-1}.
+\]
+In particular $(A+B)^{-1}=A^{-1}-A^{-1}(B^{-1}+A^{-1})^{-1}A^{-1}$.
+\end{lemma}
+\begin{proof}
+Multiply the right-hand side by $A+UBV$ and simplify; the special case takes $U=V=\I$.
+\end{proof}
+
+\begin{theorem}[Approximate predictive distribution]
+Under $q$, $p(a_{N+1}\mid\bt_N)\approx\N(a_{N+1}\mid\mu_*,\sigma_*^2)$ with
+\begin{align*}
+\mu_*&=\mathbf k\T(\bt_N-\boldsymbol\sigma_N),\\
+\sigma_*^2&=c-\mathbf k\T(W_N^{-1}+C_N)^{-1}\mathbf k,
+\end{align*}
+and then $p(t_{N+1}=1\mid\bt_N)\approx\sigma\big(\kappa(\sigma_*^2)\mu_*\big)$ as in \cref{ch:classification}.
+\end{theorem}
+\begin{proof}
+By \cref{lem:gpcdecomp} and \cref{thm:lingauss} (marginal), the mean is $\mathbf k\T C_N^{-1}\ba_N^*=\mathbf k\T(\bt_N-\boldsymbol\sigma_N)$, and the variance is
+\begin{align*}
+\sigma_*^2&=c-\mathbf k\T C_N^{-1}\mathbf k+\mathbf k\T C_N^{-1}(W_N+C_N^{-1})^{-1}C_N^{-1}\mathbf k\\
+&=c-\mathbf k\T\big(C_N^{-1}-C_N^{-1}(W_N+C_N^{-1})^{-1}C_N^{-1}\big)\mathbf k\\
+&=c-\mathbf k\T(C_N+W_N^{-1})^{-1}\mathbf k,
+\end{align*}
+where the last step is the special case of \cref{lem:woodbury} with $A=C_N$, $B=W_N^{-1}$.
+\end{proof}
+
+\begin{remark}
+As in Bayesian logistic regression, the decision boundary $p=\frac12$ depends only on the mean $\mu_*$.
+\end{remark}
+
+\subsection{Learning the kernel parameters}
+
+The likelihood $p(\bt_N\mid\boldsymbol\theta)=\int p(\bt_N\mid\ba_N)p(\ba_N\mid\boldsymbol\theta)\dd\ba_N$ is intractable; the Laplace approximation of the
+normaliser (\cref{def:laplace}) gives
+\[
+\ln p(\bt_N\mid\boldsymbol\theta)\approx\Psi(\ba_N^*)-\frac12\ln\lvert W_N+C_N^{-1}\rvert+\frac N2\ln(2\pi).
+\]
+
+\begin{proposition}[Gradient]
+\label{prop:gpcgrad}
+The derivative with respect to $\theta_j$ is the sum of an explicit and an implicit part:
+\begin{align*}
+\Big(\frac{\partial\ln p}{\partial\theta_j}\Big)_{\mathrm{explicit}}&=\frac12\ba_N^{*\top}C_N^{-1}\frac{\partial C_N}{\partial\theta_j}C_N^{-1}\ba_N^*-\frac12\tr\Big((\I+C_NW_N)^{-1}W_N\frac{\partial C_N}{\partial\theta_j}\Big),\\
+\Big(\frac{\partial\ln p}{\partial\theta_j}\Big)_{\mathrm{implicit}}&=-\frac12\sum_{n=1}^N\big[(\I+C_NW_N)^{-1}C_N\big]_{nn}\,\sigma_n^*(1-\sigma_n^*)(1-2\sigma_n^*)\,\frac{\partial a_n^*}{\partial\theta_j},
+\end{align*}
+with $\sigma_n^*=\sigma(a_n^*)$ and
+\[
+\frac{\partial\ba_N^*}{\partial\theta_j}=(\I+C_NW_N)^{-1}\frac{\partial C_N}{\partial\theta_j}(\bt_N-\boldsymbol\sigma_N).
+\]
+\end{proposition}
+\begin{proof}
+\emph{Explicit part.} Combine $-\frac12\ln\lvert C_N\rvert$ in $\Psi$ with $-\frac12\ln\lvert W_N+C_N^{-1}\rvert$ to get $-\frac12\ln\lvert\I+C_NW_N\rvert$, whose
+derivative is $-\frac12\tr\big((\I+C_NW_N)^{-1}\frac{\partial C_N}{\partial\theta_j}W_N\big)$, equal to the stated trace by cyclicity and
+$(\I+C_NW_N)^{-1}C_N=C_N(\I+W_NC_N)^{-1}$. The quadratic term $-\frac12\ba\T C_N^{-1}\ba$ contributes the first term by the inverse-derivative
+identity of \cref{prop:gpml}.
+
+\emph{Implicit part.} Since $\nabla\Psi(\ba_N^*)=0$, $\Psi$ contributes nothing through $\ba_N^*$; only $-\frac12\ln\lvert\I+C_NW_N\rvert$ does, through
+$W_N$. Its derivative with respect to $W_{nn}$ is $-\frac12[(\I+C_NW_N)^{-1}C_N]_{nn}$, and
+$\frac{\partial W_{nn}}{\partial a_n}=\sigma_n(1-\sigma_n)(1-2\sigma_n)$. Finally, differentiating $\ba_N^*=C_N(\bt_N-\boldsymbol\sigma_N)$ gives
+$\frac{\partial\ba_N^*}{\partial\theta_j}=\frac{\partial C_N}{\partial\theta_j}(\bt_N-\boldsymbol\sigma_N)-C_NW_N\frac{\partial\ba_N^*}{\partial\theta_j}$; solve.
+\end{proof}
+
+\section{Scaling Gaussian processes to large datasets}
+
+Exact inference costs $O(N^3)$ time and $O(N^2)$ memory. Several approximations reduce this.
+
+\subsection{Subset of data}
+
+Use only $M<N$ points, so inference costs $O(M^3)$. The subset should cover the data's patterns without
+redundancy: clustering or coreset methods choose it from the inputs alone; the \emph{informative vector
+machine} greedily adds the point whose label most reduces the posterior entropy at that point.
+
+\begin{proposition}
+If $p(f_j)=\N(\mu_j,v_j)$ and $y_j\mid f_j\sim\N(f_j,\sigma^2)$, the entropy reduction from observing $y_j$ is
+\[
+\Delta_j=\mathbb H(p(f_j))-\mathbb H(p(f_j\mid y_j))=\frac12\log\Big(1+\frac{v_j}{\sigma^2}\Big),
+\]
+increasing in $v_j$; so the greedy rule picks the point with the largest posterior variance.
+\end{proposition}
+\begin{proof}
+The posterior precision is $(v_j^{\mathrm{new}})^{-1}=v_j^{-1}+\sigma^{-2}$ (\cref{thm:lingauss}), and $\mathbb H(\N(\mu,v))=\frac12\log(2\pi ev)$. Hence
+
+\begin{align*}
+\Delta_j &= \frac12\log(v_j/v_j^{\mathrm{new}}) \\
+&= \frac12\log(1+v_j/\sigma^2).
+\end{align*}
+
+\end{proof}
+
+Discarding data loses accuracy and inflates uncertainty; the following methods summarise all of it instead.
+
+\subsection{The Nystr\"om approximation}
+
+\begin{proposition}[Low-rank inversion]
+If $K_{X,X}\approx U\Lambda U\T$ with $U\in\R^{N\times M}$ and $\Lambda\in\R^{M\times M}$ diagonal and positive, then with
+$K_\sigma=K_{X,X}+\sigma^2\I_N$,
+\begin{align*}
+K_\sigma^{-1}&\approx\sigma^{-2}\I_N-\sigma^{-2}U(\sigma^2\Lambda^{-1}+U\T U)^{-1}U\T,\\
+\lvert K_\sigma\rvert&\approx\sigma^{2(N-M)}\lvert\Lambda\rvert\,\lvert\sigma^2\Lambda^{-1}+U\T U\rvert,
+\end{align*}
+both computable in $O(NM^2)$.
+\end{proposition}
+\begin{proof}
+Apply \cref{lem:woodbury} with $A=\sigma^2\I$, $B=\Lambda$, and the matrix determinant lemma
+$\lvert A+UBU\T\rvert=\lvert A\rvert\lvert B\rvert\lvert B^{-1}+U\T A^{-1}U\rvert$.
+\end{proof}
+
+An exact eigen-decomposition of $K_{X,X}$ costs $O(N^3)$. Instead, pick $M$ points $Z\subset X$, eigen-decompose
+$K_{Z,Z}=\sum_i\lambda_i\bu_i\bu_i\T$, and extend the eigenvectors to all of $X$ with the scalings
+\begin{align*}
+\tilde\lambda_i &=\frac NM\lambda_i, \\
+\tilde\bu_i &=\sqrt{\frac MN}\,\frac1{\lambda_i}K_{X,Z}\bu_i,
+\end{align*}
+chosen so that $\norm{\tilde\bu_i}\approx1$.
+
+\begin{proposition}[Nystr\"om approximation]
+If $K_{Z,Z}$ is invertible,
+\[
+\sum_{i=1}^M\tilde\lambda_i\tilde\bu_i\tilde\bu_i\T=K_{X,Z}K_{Z,Z}^{-1}K_{Z,X}.
+\]
+\end{proposition}
+\begin{proof}
+\begin{align*}
+\sum_i\tilde\lambda_i\tilde\bu_i\tilde\bu_i\T&=\sum_i\frac NM\lambda_i\cdot\frac MN\cdot\frac1{\lambda_i^2}K_{X,Z}\bu_i\bu_i\T K_{Z,X}\\
+&=K_{X,Z}\Big(\sum_i\frac1{\lambda_i}\bu_i\bu_i\T\Big)K_{Z,X}\\
+&=K_{X,Z}K_{Z,Z}^{-1}K_{Z,X}.\qedhere
+\end{align*}
+\end{proof}
+Only an $M\times M$ matrix is inverted, at cost $O(M^3)$, with $M$ chosen to fit the budget.
+
+\subsection{Inducing-point methods}
+
+Introduce $M$ \emph{inducing inputs} (pseudo-inputs) $Z$ with function values $\mathbf f_Z$, a learned summary of the
+data. Let $\mathbf f_X=f(X)$ (observed with noise as $\by$) and $\mathbf f_*$ the values at test inputs. The exact prior is
+\[
+p(\mathbf f_X,\mathbf f_*)=\int p(\mathbf f_X,\mathbf f_*\mid\mathbf f_Z)p(\mathbf f_Z)\dd\mathbf f_Z=\N\left(0,\begin{pmatrix}K_{X,X}&K_{X,*}\\K_{*,X}&K_{*,*}\end{pmatrix}\right).
+\]
+Write $Q_{A,B}=K_{A,Z}K_{Z,Z}^{-1}K_{Z,B}$. Assume $\mathbf f_X$ and $\mathbf f_*$ are conditionally independent given $\mathbf f_Z$:
+\[
+p(\mathbf f_*,\mathbf f_X,\mathbf f_Z)\approx p(\mathbf f_*\mid\mathbf f_Z)\,p(\mathbf f_X\mid\mathbf f_Z)\,p(\mathbf f_Z),
+\]
+with exact conditionals (\cref{thm:condgauss})
+\begin{align*}
+p(\mathbf f_X\mid\mathbf f_Z)&=\N\big(\mathbf f_X\mid K_{X,Z}K_{Z,Z}^{-1}\mathbf f_Z,\;K_{X,X}-Q_{X,X}\big),\\
+p(\mathbf f_*\mid\mathbf f_Z)&=\N\big(\mathbf f_*\mid K_{*,Z}K_{Z,Z}^{-1}\mathbf f_Z,\;K_{*,*}-Q_{*,*}\big).
+\end{align*}
+Further approximating the conditional covariances gives the methods below; all have training cost
+$O(NM^2+M^3)$ and per-test cost $O(M)$ for the mean and $O(M^2)$ for the variance. Let
+\begin{align*}
+\hat Q_{X,X}&=Q_{X,X}+\sigma^2\I_N,\\
+\Sigma&=\big(\sigma^{-2}K_{Z,X}K_{X,Z}+K_{Z,Z}\big)^{-1}.
+\end{align*}
+
+\begin{proposition}[Subset of regressors / DIC]
+Setting both conditional covariances to zero (deterministic inducing conditional) gives the prior
+
+\[
+\N\big(0,\begin{pmatrix}Q_{X,X}&Q_{X,*}\\Q_{*,X}&Q_{*,*}\end{pmatrix}\big),
+\]
+ i.e.\ a GP with the rank-$M$ kernel
+$k_{\mathrm{SOR}}(\bx,\bx')=k(\bx,Z)K_{Z,Z}^{-1}k(Z,\bx')$, and predictive distribution
+\begin{align*}
+q_{\mathrm{SOR}}(\mathbf f_*\mid\by)&=\N\big(Q_{*,X}\hat Q_{X,X}^{-1}\by,\;Q_{*,*}-Q_{*,X}\hat Q_{X,X}^{-1}Q_{X,*}\big)\\
+&=\N\big(\sigma^{-2}K_{*,Z}\Sigma K_{Z,X}\by,\;K_{*,Z}\Sigma K_{Z,*}\big).
+\end{align*}
+\end{proposition}
+\begin{proof}
+The first form is \cref{thm:gppred} with $K$ replaced by $Q$. The second follows by applying \cref{lem:woodbury} to
+$\hat Q_{X,X}^{-1}=(\sigma^2\I+K_{X,Z}K_{Z,Z}^{-1}K_{Z,X})^{-1}$ and simplifying.
+\end{proof}
+
+\begin{remark}
+The SOR kernel is degenerate (rank $M$) and is close to zero when $\bx$ is far from all inducing points, so
+the predictive variance is underestimated (overconfidence).
+\end{remark}
+
+\begin{proposition}[Deterministic training conditional, DTC]
+Setting only the training conditional covariance to zero, but keeping $p(\mathbf f_*\mid\mathbf f_Z)$ exact, gives the same mean and the
+predictive variance
+\[
+K_{*,*}-Q_{*,X}\hat Q_{X,X}^{-1}Q_{X,*}=K_{*,*}-Q_{*,*}+K_{*,Z}\Sigma K_{Z,*},
+\]
+larger than the SOR variance by $K_{*,*}-Q_{*,*}\succeq0$.
+\end{proposition}
+\begin{proof}
+The joint prior now has $K_{*,*}$ in the test block; condition as before.
+\end{proof}
+
+\subsection{Further topics}
+
+\subsubsection{Sparse variational methods}
+\planned{Variational inducing-point methods (e.g.\ the evidence lower bound of Titsias).}
+
+\subsubsection{Converting a Gaussian process to a state-space model}
+\planned{Linear-time inference for stationary kernels in one dimension via Kalman filtering.}
+
+\section{Learning the kernel}
+\planned{Kernel learning and automatic relevance determination.}
+
+\section{Gaussian processes and deep neural networks}
+\planned{Infinitely wide networks as Gaussian processes.}

@@ -1,0 +1,140 @@
+\section{Introduction}
+
+These are personal notes for reading, documenting and reproducing the proofs behind several
+state-of-the-art deep generative models. Every paper used is listed in the references. In this
+edition every statement is given as a definition, assumption, lemma, proposition or theorem, the
+hypotheses under which it holds are stated explicitly, and every claimed formula is either proved or
+explicitly attributed to a reference.
+
+\subsection{Conventions}
+
+\begin{itemize}[leftmargin=*]
+  \item All random vectors live in $\R^d$ (or $\R^D$, $\R^n$, as indicated) and all distributions
+  considered have densities with respect to Lebesgue measure unless stated otherwise. We use the same
+  symbol for a distribution and its density.
+  \item $\N(x\mid\mu,\Sigma)$ is the Gaussian density with mean $\mu$ and covariance $\Sigma\succ 0$:
+  \[
+    \N(x\mid\mu,\Sigma)=(2\pi)^{-d/2}\lvert\Sigma\rvert^{-1/2}\exp\!\Big(-\tfrac12(x-\mu)^{\top}\Sigma^{-1}(x-\mu)\Big).
+  \]
+  \item $\KL{p}{q}=\E_{p}[\log p-\log q]$ is the Kullback--Leibler divergence.
+  \item $\nabla$ without subscript is the gradient with respect to the data variable; the
+  \emph{score} of a density $p$ is $\nabla_x\log p(x)$ (gradient with respect to the data, not the
+  parameters).
+  \item $\norm{\cdot}$ is the Euclidean norm, $\tr$ the trace, $\divg F=\sum_i\partial_iF_i$ the
+  divergence of a vector field.
+  \item \textbf{Diffusion notation.} $\alpha_t\in(0,1)$ is the per-step signal coefficient and
+  $\ab_t=\prod_{i=1}^t\alpha_i$ the cumulative one (with $\ab_0:=1$). Some papers (DDIM, Song et al.)
+  write $\alpha_t$ for what we call $\ab_t$; we always translate to $\ab_t$. In the continuous-time
+  sections (\cref{sec:sde,sec:dpm}) we write $\alpha_t,\sigma_t$ for the scalar mean and standard
+  deviation coefficients of $q(x_t\mid x_0)$; this is stated again where it is used.
+  \item $O(\cdot)$ is the usual Landau symbol; constants hidden in $O(\cdot)$ never depend on the step
+  size or on the number of steps.
+\end{itemize}
+
+\subsection{A Gaussian toolbox}
+\label{sec:toolbox}
+
+The following facts are used repeatedly.
+
+\begin{lemma}[Expectation of a quadratic form]
+\label{lem:quadform}
+Let $x$ be a random vector with mean $\mu$ and covariance $\Sigma$, and let $A$ be a fixed $d\times d$
+matrix. Then $\E[x^{\top}Ax]=\tr(A\Sigma)+\mu^{\top}A\mu$.
+\end{lemma}
+\begin{proof}
+Using that a scalar equals its own trace, cyclicity of the trace and linearity of expectation,
+\[
+\E[x^{\top}Ax]=\E[\tr(Axx^{\top})]=\tr\!\big(A\,\E[xx^{\top}]\big)=\tr\!\big(A(\Sigma+\mu\mu^{\top})\big)
+=\tr(A\Sigma)+\mu^{\top}A\mu.\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[KL divergence between Gaussians]
+\label{lem:gaussKL}
+For $\Sigma_x,\Sigma_y\succ0$ in dimension $d$,
+\[
+\KL{\N(\mu_x,\Sigma_x)}{\N(\mu_y,\Sigma_y)}=\frac12\Big[\log\frac{\lvert\Sigma_y\rvert}{\lvert\Sigma_x\rvert}-d
++\tr(\Sigma_y^{-1}\Sigma_x)+(\mu_y-\mu_x)^{\top}\Sigma_y^{-1}(\mu_y-\mu_x)\Big].
+\]
+In particular, if $\Sigma_x=\Sigma_y=\sigma^2\I$, the divergence equals $\frac{1}{2\sigma^2}\norm{\mu_x-\mu_y}^2$.
+\end{lemma}
+\begin{proof}
+Let $z\sim\N(\mu_x,\Sigma_x)$. Taking logarithms of the two densities,
+\[
+\KL{\cdot}{\cdot}=\frac12\log\frac{\lvert\Sigma_y\rvert}{\lvert\Sigma_x\rvert}
+-\frac12\E\big[(z-\mu_x)^{\top}\Sigma_x^{-1}(z-\mu_x)\big]
++\frac12\E\big[(z-\mu_y)^{\top}\Sigma_y^{-1}(z-\mu_y)\big].
+\]
+By \cref{lem:quadform} applied to $z-\mu_x$ (mean $0$, covariance $\Sigma_x$) the first expectation is
+$\tr(\Sigma_x^{-1}\Sigma_x)=d$; applied to $z-\mu_y$ (mean $\mu_x-\mu_y$, covariance $\Sigma_x$) the
+second is $\tr(\Sigma_y^{-1}\Sigma_x)+(\mu_x-\mu_y)^{\top}\Sigma_y^{-1}(\mu_x-\mu_y)$. The special case
+follows since then the log-determinant term is $0$ and $\tr(\Sigma_y^{-1}\Sigma_x)=d$.
+\end{proof}
+
+\begin{lemma}[Linear--Gaussian marginalisation]
+\label{lem:lingauss}
+If $u\sim\N(m,P)$ and $v\mid u\sim\N(Au+b,Q)$, then $v\sim\N(Am+b,\;APA^{\top}+Q)$.
+\end{lemma}
+\begin{proof}
+Write $v=Au+b+\eta$ with $\eta\sim\N(0,Q)$ independent of $u$. Then $v$ is an affine function of the
+jointly Gaussian vector $(u,\eta)$, hence Gaussian, with mean $Am+b$ and covariance
+$A\Cov(u)A^{\top}+\Cov(\eta)=APA^{\top}+Q$.
+\end{proof}
+
+\begin{lemma}[Completing the square]
+\label{lem:completesquare}
+Let $\Lambda\succ0$ and $b\in\R^d$. If a density satisfies
+$p(x)\propto\exp\!\big(-\tfrac12x^{\top}\Lambda x+b^{\top}x\big)$, then $p=\N(\Lambda^{-1}b,\Lambda^{-1})$.
+\end{lemma}
+\begin{proof}
+$-\tfrac12x^{\top}\Lambda x+b^{\top}x=-\tfrac12(x-\Lambda^{-1}b)^{\top}\Lambda(x-\Lambda^{-1}b)+\tfrac12b^{\top}\Lambda^{-1}b$,
+and the last term does not depend on $x$; a density is determined by its unnormalised form.
+\end{proof}
+
+\begin{lemma}[Tweedie's formula, \cite{efron2011}]
+\label{lem:tweedie}
+Let $\mu$ be a random vector with (prior) distribution $\pi$ and let $z\mid\mu\sim\N(\mu,\Sigma)$ with
+$\Sigma\succ0$ fixed. Let $p(z)=\int\N(z\mid\mu,\Sigma)\,\pi(\dd\mu)$ be the marginal density of $z$. Then
+\[
+\E[\mu\mid z]=z+\Sigma\,\nabla_z\log p(z).
+\]
+\end{lemma}
+\begin{proof}
+Since $\nabla_z\N(z\mid\mu,\Sigma)=\Sigma^{-1}(\mu-z)\N(z\mid\mu,\Sigma)$ and differentiation under the
+integral is justified by dominated convergence (the Gaussian and its gradient are bounded by an
+integrable envelope uniformly in a neighbourhood of $z$),
+\[
+\Sigma\nabla_zp(z)=\int(\mu-z)\N(z\mid\mu,\Sigma)\,\pi(\dd\mu)=p(z)\big(\E[\mu\mid z]-z\big),
+\]
+where Bayes' rule $\pi(\dd\mu\mid z)=\N(z\mid\mu,\Sigma)\pi(\dd\mu)/p(z)$ was used. Divide by $p(z)>0$.
+\end{proof}
+
+\begin{lemma}[Itô's lemma, \cite{oksendal2003}]
+\label{lem:ito}
+Let $\dd x=b(x,t)\,\dd t+G(x,t)\,\dd w$ with $w$ an $m$-dimensional Wiener process, and let
+$\varphi:\R^d\times[0,T]\to\R$ be $C^{2,1}$. Then
+\[
+\dd\varphi(x,t)=\Big(\partial_t\varphi+\nabla\varphi^{\top}b+\tfrac12\tr\!\big(GG^{\top}\nabla^2\varphi\big)\Big)\dd t
++\nabla\varphi^{\top}G\,\dd w.
+\]
+Equivalently, one expands $\varphi$ to second order and uses the rules $\dd t^2=\dd t\,\dd w_i=0$,
+$\dd w_i\,\dd w_j=\delta_{ij}\,\dd t$.
+\end{lemma}
+
+\begin{lemma}[Scalar-drift linear SDEs, cf.\ \cite{sarkka2019}]
+\label{lem:linsde}
+Let $f,g:[0,T]\to\R$ be continuous and consider $\dd x=f(t)x\,\dd t+g(t)\,\dd w$ in $\R^d$. For
+$0\le s\le t\le T$ put $\Psi(t,s)=\exp\!\big(\int_s^tf(r)\,\dd r\big)$. Then
+\[
+x(t)=\Psi(t,s)x(s)+\int_s^t\Psi(t,\tau)g(\tau)\,\dd w(\tau),
+\]
+and, conditionally on $x(s)$, $x(t)\sim\N\!\Big(\Psi(t,s)x(s),\;\int_s^t\Psi(t,\tau)^2g(\tau)^2\,\dd\tau\;\I\Big)$.
+\end{lemma}
+\begin{proof}
+Let $y(t)=\Psi(s,t)x(t)=\Psi(t,s)^{-1}x(t)$. By Itô's product rule (the factor $\Psi(s,t)$ is
+deterministic and of bounded variation, so no correction term appears)
+$\dd y=\Psi(s,t)\big(-f(t)x\,\dd t+\dd x\big)=\Psi(s,t)g(t)\,\dd w$. Integrating from $s$ to $t$ and
+multiplying by $\Psi(t,s)$ gives the representation. The stochastic integral of a deterministic
+square-integrable integrand is a centred Gaussian vector, independent of $x(s)$, with covariance
+$\int_s^t\Psi(t,\tau)^2g(\tau)^2\dd\tau\,\I$ by the Itô isometry.
+\end{proof}

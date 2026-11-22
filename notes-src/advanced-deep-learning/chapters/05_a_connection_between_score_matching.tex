@@ -1,0 +1,140 @@
+\section{A connection between score matching and denoising auto-encoders}
+\label{sec:vincent}
+
+This section follows \cite{vincent2011}, which links score matching for non-normalised continuous
+density models to the training of denoising auto-encoders.
+
+\subsection{Denoising auto-encoders}
+
+Denoising auto-encoders (DAEs) are trained not to reconstruct their input but to denoise an
+artificially corrupted version of it. An over-complete ordinary auto-encoder can learn the useless
+identity map, whereas the harder denoising task forces it to extract useful features.
+
+\begin{definition}[Tied-weight Gaussian DAE]
+\label{def:dae}
+Let $x\in\R^d$, $W\in\R^{d_h\times d}$, $b\in\R^{d_h}$, $c\in\R^d$, $\theta=\{W,b,c\}$.
+\begin{enumerate}[label=(\roman*)]
+  \item Corrupt: $\tilde x=x+\epsilon$, $\epsilon\sim\N(0,\sigma^2\I)$, i.e.\ $q_\sigma(\tilde x\mid x)=\N(\tilde x\mid x,\sigma^2\I)$.
+  \item Encode: $h=\sgm(W\tilde x+b)\in\R^{d_h}$ (element-wise).
+  \item Decode with tied weights and a linear output: $x^r=W^{\top}h+c$.
+  \item Train by minimising
+  $J_{\mathrm{DAE}}(\theta)=\E_{q_\sigma(x,\tilde x)}\big[\norm{W^{\top}\sgm(W\tilde x+b)+c-x}^2\big]$, where
+  $q_\sigma(x,\tilde x)=q_0(x)q_\sigma(\tilde x\mid x)$ and $q_0$ is the empirical data distribution.
+\end{enumerate}
+\end{definition}
+
+\subsection{Score matching}
+
+\begin{definition}[Explicit score matching, ESM]
+For a model $p(x;\theta)=\exp(-E(x;\theta))/Z(\theta)$ with energy $E$, let $\psi(x;\theta)=\nabla_x\log p(x;\theta)=-\nabla_xE(x;\theta)$
+(independent of $Z$). Given a target density $q$,
+\[
+J_{\mathrm{ESM},q}(\theta)=\E_{q(x)}\Big[\frac12\norm{\psi(x;\theta)-\nabla_x\log q(x)}^2\Big].
+\]
+\end{definition}
+
+\begin{definition}[Implicit score matching, ISM]
+\[
+J_{\mathrm{ISM},q}(\theta)=\E_{q(x)}\Big[\frac12\norm{\psi(x;\theta)}^2+\sum_{i=1}^d\frac{\partial\psi_i(x;\theta)}{\partial x_i}\Big].
+\]
+\end{definition}
+
+\begin{proposition}[\cite{hyvarinen2005}]
+If $q$ and $\psi$ satisfy the regularity conditions of \cref{ass:hyv}, then $J_{\mathrm{ESM},q}=J_{\mathrm{ISM},q}+C_1$
+with $C_1$ independent of $\theta$.
+\end{proposition}
+\begin{proof}
+This is \cref{thm:hyv1}.
+\end{proof}
+
+\begin{remark}[Finite-sample version and regularisation]
+With samples $D_n=\{x^{(1)},\dots,x^{(n)}\}$ from $q$, one minimises the Monte Carlo estimate
+$\frac1n\sum_{t=1}^n\big(\frac12\norm{\psi(x^{(t)};\theta)}^2+\sum_i\partial_i\psi_i(x^{(t)};\theta)\big)$,
+which converges to $J_{\mathrm{ISM},q}$ by the law of large numbers. \cite{kingma2010} propose a regularised version
+\[
+J_{\mathrm{ISMreg}}(\theta)=J_{\mathrm{ISM}}(\theta)+\lambda\,\frac1n\sum_{t=1}^n\sum_{i=1}^d\Big(\frac{\partial\psi_i(x^{(t)};\theta)}{\partial x_i}\Big)^2,\qquad\lambda>0.
+\]
+\end{remark}
+
+\subsection{Linking score matching to the denoising auto-encoder objective}
+
+\subsubsection{Matching the score of a non-parametric estimator}
+
+\begin{definition}[Parzen target]
+The Gaussian kernel (Parzen window) density estimate is
+$q_\sigma(\tilde x)=\frac1n\sum_{t=1}^n\N(\tilde x\mid x^{(t)},\sigma^2\I)=\int q_\sigma(\tilde x\mid x)q_0(x)\dd x$, and
+\[
+J_{\mathrm{ESM},q_\sigma}(\theta)=\E_{q_\sigma(\tilde x)}\Big[\frac12\Big\lVert\psi(\tilde x;\theta)-\frac{\partial\log q_\sigma(\tilde x)}{\partial\tilde x}\Big\rVert^2\Big].
+\]
+\end{definition}
+
+\begin{remark}
+For $\sigma>0$, $q_\sigma$ is smooth, positive, decays to $0$ at infinity and
+$\E_{q_\sigma}\norm{\nabla\log q_\sigma}^2<\infty$; so the regularity conditions hold and
+$J_{\mathrm{ESM},q_\sigma}=J_{\mathrm{ISM},q_\sigma}+C$. The equivalence breaks down as $\sigma\to0$, since $q_\sigma$
+then converges to a sum of Dirac masses.
+\end{remark}
+
+\subsubsection{Denoising score matching}
+
+\begin{definition}[DSM]
+For the joint density $q_\sigma(x,\tilde x)=q_\sigma(\tilde x\mid x)q_0(x)$,
+\[
+J_{\mathrm{DSM},q_\sigma}(\theta)=\E_{q_\sigma(x,\tilde x)}\Big[\frac12\Big\lVert\psi(\tilde x;\theta)-\frac{\partial\log q_\sigma(\tilde x\mid x)}{\partial\tilde x}\Big\rVert^2\Big].
+\]
+For the Gaussian kernel, $\frac{\partial}{\partial\tilde x}\log q_\sigma(\tilde x\mid x)=\frac{\partial}{\partial\tilde x}\big(-\frac{1}{2\sigma^2}\norm{\tilde x-x}^2\big)=\frac{x-\tilde x}{\sigma^2}$,
+which points from the corrupted $\tilde x$ back to the clean $x$.
+\end{definition}
+
+\begin{theorem}[DSM is equivalent to ESM, \cite{vincent2011}]
+\label{thm:dsm}
+Let $q_\sigma(\tilde x\mid x)$ be any kernel differentiable in $\tilde x$, $q_0$ any distribution and
+$q_\sigma(\tilde x)=\int q_\sigma(\tilde x\mid x)q_0(\dd x)>0$. If
+$\E\norm{\psi}^2$, $\E\norm{\nabla\log q_\sigma(\tilde x)}^2$ and $\E\norm{\nabla\log q_\sigma(\tilde x\mid x)}^2$ are finite and
+differentiation under the integral is allowed, then $J_{\mathrm{ESM},q_\sigma}(\theta)=J_{\mathrm{DSM},q_\sigma}(\theta)+C$
+with $C$ independent of $\theta$. In particular the two objectives have the same minimisers.
+\end{theorem}
+\begin{proof}
+Expanding the squares,
+\begin{align*}
+J_{\mathrm{ESM},q_\sigma}(\theta)&=\E_{q_\sigma(\tilde x)}\Big[\tfrac12\norm{\psi(\tilde x;\theta)}^2\Big]-S(\theta)+C_2,\qquad
+S(\theta)=\E_{q_\sigma(\tilde x)}\Big[\psi(\tilde x;\theta)^{\top}\frac{\partial\log q_\sigma(\tilde x)}{\partial\tilde x}\Big],\\
+J_{\mathrm{DSM},q_\sigma}(\theta)&=\E_{q_\sigma(x,\tilde x)}\Big[\tfrac12\norm{\psi(\tilde x;\theta)}^2\Big]-\E_{q_\sigma(x,\tilde x)}\Big[\psi(\tilde x;\theta)^{\top}\frac{\partial\log q_\sigma(\tilde x\mid x)}{\partial\tilde x}\Big]+C_3 .
+\end{align*}
+The first terms agree because the $\tilde x$-marginal of $q_\sigma(x,\tilde x)$ is $q_\sigma(\tilde x)$. For the
+cross terms,
+\begin{align*}
+S(\theta)&=\int\psi(\tilde x;\theta)^{\top}\frac{\partial q_\sigma(\tilde x)}{\partial\tilde x}\dd\tilde x
+=\int\psi(\tilde x;\theta)^{\top}\Big(\int q_0(x)\frac{\partial q_\sigma(\tilde x\mid x)}{\partial\tilde x}\dd x\Big)\dd\tilde x\\
+&=\iint q_0(x)q_\sigma(\tilde x\mid x)\,\psi(\tilde x;\theta)^{\top}\frac{\partial\log q_\sigma(\tilde x\mid x)}{\partial\tilde x}\dd x\,\dd\tilde x
+=\E_{q_\sigma(x,\tilde x)}\Big[\psi(\tilde x;\theta)^{\top}\frac{\partial\log q_\sigma(\tilde x\mid x)}{\partial\tilde x}\Big].
+\end{align*}
+Hence $J_{\mathrm{ESM}}-J_{\mathrm{DSM}}=C_2-C_3$, which does not depend on $\theta$, and so
+$\argmin_\theta J_{\mathrm{ESM}}=\argmin_\theta J_{\mathrm{DSM}}$.
+\end{proof}
+
+\begin{proposition}[DSM with a particular energy is the DAE objective]
+\label{prop:dae}
+Consider the energy
+\[
+E(x;\theta)=-\frac{1}{\sigma^2}\Big(\ip cx-\frac12\norm x^2+\sum_{j=1}^{d_h}\operatorname{softplus}\big(\ip{W_j}{x}+b_j\big)\Big),
+\]
+where $W_j$ is the $j$-th row of $W$ and $\operatorname{softplus}(u)=\log(1+e^u)$. Then
+$\psi(x;\theta)=\frac{1}{\sigma^2}\big(W^{\top}\sgm(Wx+b)+c-x\big)$ and
+\[
+J_{\mathrm{DSM},q_\sigma}(\theta)=\frac{1}{2\sigma^4}J_{\mathrm{DAE}}(\theta).
+\]
+Hence training the DAE of \cref{def:dae} is equivalent to score matching (ESM against the Parzen
+density $q_\sigma$) for this energy model.
+\end{proposition}
+\begin{proof}
+Since $\operatorname{softplus}'=\sgm$,
+\[
+-\nabla_xE=\frac1{\sigma^2}\Big(c-x+\sum_jW_j^{\top}\sgm(\ip{W_j}x+b_j)\Big)=\frac1{\sigma^2}\big(W^{\top}\sgm(Wx+b)+c-x\big).
+\]
+Then
+\[
+\psi(\tilde x;\theta)-\frac{x-\tilde x}{\sigma^2}=\frac{1}{\sigma^2}\big(W^{\top}\sgm(W\tilde x+b)+c-\tilde x-x+\tilde x\big)=\frac1{\sigma^2}\big(x^r(\tilde x)-x\big),
+\]
+so $\frac12\norm{\cdot}^2=\frac{1}{2\sigma^4}\norm{x^r(\tilde x)-x}^2$; take expectations.
+\end{proof}

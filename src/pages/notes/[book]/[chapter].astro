@@ -1,10 +1,13 @@
 ---
-// One chapter: your visualisations (optional MDX file) above the chapter's PDF.
+// One chapter of your notes as a web page, converted from LaTeX.
 import { getCollection, render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
-import PdfViewer from '../../../components/PdfViewer.astro';
 import { withBase } from '../../../lib/url';
-import { getNotes, noteInfo, topicTitle } from '../../../lib/content';
+import { getNotes, noteInfo, readChapter, topicTitle } from '../../../lib/content';
+
+// Every component in src/components/viz/ can be placed in your LaTeX with \viz{Name}.
+const vizModules = import.meta.glob('../../../components/viz/*.astro', { eager: true }) as Record<string, { default: any }>;
+const viz = Object.fromEntries(Object.entries(vizModules).map(([p, m]) => [p.split('/').pop()!.replace('.astro', ''), m.default]));
 
 export async function getStaticPaths() {
   const notes = await getNotes();
@@ -12,15 +15,13 @@ export async function getStaticPaths() {
   const paths = [];
   for (const note of notes) {
     const chapters = noteInfo(note).chapters.filter((c) => !c.empty);
-    chapters.forEach((chapter, i) => {
-      const extra = extras.find((e) => e.id === `${note.id}/${chapter.slug}`);
+    chapters.forEach((c, i) => {
       paths.push({
-        params: { book: note.id, chapter: chapter.slug },
-        props: { note, chapter, extra, prev: chapters[i - 1], next: chapters[i + 1], total: chapters.length },
+        params: { book: note.id, chapter: c.slug },
+        props: { note, slug: c.slug, extra: extras.find((e) => e.id === `${note.id}/${c.slug}`), prev: chapters[i - 1], next: chapters[i + 1] },
       });
     });
   }
-  // Warn about extras files that don't match any chapter (e.g. after renaming a chapter).
   for (const e of extras) {
     if (!paths.some((p) => `${p.params.book}/${p.params.chapter}` === e.id)) {
       console.warn(`[notes] src/content/chapters/${e.id} doesn't match any chapter; check the file name.`);
@@ -29,57 +30,89 @@ export async function getStaticPaths() {
   return paths;
 }
 
-const { note, chapter, extra, prev, next, total } = Astro.props;
+const { note, slug, extra, prev, next } = Astro.props;
+const chapter = readChapter(note.id, slug);
 const Extra = extra ? (await render(extra)).Content : null;
-const info = noteInfo(note);
 const base = `/notes/${note.id}`;
+const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+const fix = (html: string) => html.replaceAll('%BASE%', siteBase);
 ---
-<Base title={`${chapter.title} | ${note.data.title}`} description={extra?.data.summary ?? `${note.data.title}, chapter ${chapter.number}: ${chapter.title}`}>
-  <article class="wrap">
-    <header class="page-head">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a href={withBase(`/notes#${note.data.topic}`)}>{topicTitle(note.data.topic)}</a>
-        <span aria-hidden="true">/</span>
-        <a href={withBase(base)}>{note.data.title}</a>
+<Base title={`${chapter.title} | ${note.data.title}`} description={extra?.data.summary ?? `${note.data.title}: ${chapter.title}`}>
+  <div class="wrap layout">
+    <article class="chapter">
+      <header class="chapter-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href={withBase(`/notes#${note.data.topic}`)}>{topicTitle(note.data.topic)}</a>
+          <span aria-hidden="true">/</span>
+          <a href={withBase(base)}>{note.data.title}</a>
+        </nav>
+        <p class="kicker">
+          {chapter.number && <>{chapter.appendix ? 'Appendix' : 'Chapter'} {chapter.number}{chapter.part && <> in {chapter.part}</>}. </>}
+          {chapter.minutes} min read
+        </p>
+        <h1 set:html={chapter.titleHtml} />
+        {extra?.data.summary && <p class="summary">{extra.data.summary}</p>}
+      </header>
+
+      {Extra && <section class="extras prose"><Extra /></section>}
+
+      <div class="note-body">
+        {chapter.segments.map((seg) => {
+          if ('html' in seg) return <Fragment set:html={fix(seg.html)} />;
+          const Viz = viz[seg.viz];
+          return Viz
+            ? <div class="viz-slot"><Viz /></div>
+            : <p class="viz-missing">Missing visualisation: <code>src/components/viz/{seg.viz}.astro</code></p>;
+        })}
+      </div>
+
+      <nav class="pager" aria-label="Chapters">
+        {prev ? <a href={withBase(`${base}/${prev.slug}`)}><small>Previous chapter</small>{prev.title}</a> : <span />}
+        {next && <a class="next" href={withBase(`${base}/${next.slug}`)}><small>Next chapter</small>{next.title}</a>}
       </nav>
-      <p class="chapter-no">Chapter {chapter.number}</p>
-      <h1>{chapter.title}</h1>
-      {extra?.data.summary && <p>{extra.data.summary}</p>}
-    </header>
 
-    {Extra && (
-      <section class="extras prose" aria-label="Visualisations and code">
-        <Extra />
-      </section>
+      {import.meta.env.DEV && (
+        <p class="hint">Only visible while previewing: to add extras above this chapter, create <code>src/content/chapters/{note.id}/{chapter.slug}.mdx</code></p>
+      )}
+    </article>
+
+    {chapter.toc.length > 1 && (
+      <aside class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ol>
+          {chapter.toc.map((t) => (
+            <li class={`l${t.level}`}><a href={`#${t.id}`}><span class="n">{t.number}</span>{t.title}</a></li>
+          ))}
+        </ol>
+      </aside>
     )}
-
-    <section aria-label="Chapter notes">
-      <PdfViewer src={chapter.pdf} title={chapter.title} />
-      {info.built && <p class="full"><a href={withBase(info.pdf)}>Download the full notes ({info.pages} pages)</a></p>}
-    </section>
-
-    <nav class="pager" aria-label="Chapters">
-      {prev ? <a href={withBase(`${base}/${prev.slug}`)}><small>Previous chapter</small>{prev.title}</a> : <span />}
-      {next && <a class="next" href={withBase(`${base}/${next.slug}`)}><small>Next chapter</small>{next.title}</a>}
-    </nav>
-
-    {import.meta.env.DEV && (
-      <p class="hint">Only visible while previewing: to add visualisations to this page, create <code>src/content/chapters/{note.id}/{chapter.slug}.mdx</code></p>
-    )}
-  </article>
+  </div>
 </Base>
 
 <style>
-  .crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: var(--t-sm); margin-bottom: 1rem; color: var(--muted); }
-  .chapter-no { font-size: var(--t-sm) !important; margin: 0 0 0.4rem !important; color: var(--muted); }
-  .extras { margin-bottom: 3rem; max-width: none; }
-  .extras > :global(*) { max-width: var(--measure); }
-  .extras > :global(figure), .extras > :global(.viz) { max-width: 100%; }
-  .full { font-size: var(--t-sm); margin: 0.75rem 0 0; }
-  .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .layout { display: grid; gap: 3rem; padding-top: clamp(2rem, 6vw, 4rem); }
+  @media (min-width: 72rem) { .layout { grid-template-columns: minmax(0, 1fr) 16rem; } }
+  .chapter { min-width: 0; }
+  .crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: var(--t-sm); margin-bottom: 1.25rem; color: var(--muted); }
+  .kicker { color: var(--muted); font-size: var(--t-sm); margin: 0 0 0.5rem; }
+  .chapter-head h1 { font-size: clamp(var(--t-2xl), 5vw, var(--t-3xl)); font-weight: 700; max-width: 22ch; }
+  .summary { color: var(--muted); font-size: var(--t-lg); max-width: 46ch; margin: 0.75rem 0 0; }
+  .chapter-head { margin-bottom: 2.5rem; }
+  .extras { margin-bottom: 3rem; }
+
+  .toc { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow: auto; font-size: var(--t-sm); display: none; }
+  @media (min-width: 72rem) { .toc { display: block; } }
+  .toc-title { font-weight: 600; margin: 0 0 0.6rem; }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; border-left: 1px solid var(--rule); }
+  .toc a { display: flex; gap: 0.5rem; padding-left: 0.85rem; color: var(--muted); text-decoration: none; line-height: 1.35; }
+  .toc a:hover { color: var(--teal); }
+  .toc .l3 a { padding-left: 1.75rem; }
+  .toc .n { font-variant-numeric: tabular-nums; flex: none; }
+
+  .viz-missing { color: var(--violet); }
+  .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
   .pager a { display: grid; gap: 0.15rem; text-decoration: none; font-weight: 600; max-width: 45%; }
   .pager small { color: var(--muted); font-weight: 400; }
   .pager .next { text-align: right; }
   .hint { margin-top: 3rem; font-size: var(--t-sm); color: var(--muted); }
-  .hint code { font-size: 0.85em; }
 </style>

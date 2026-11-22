@@ -1,0 +1,148 @@
+\section{On Policy Prediction with Approximation}
+In this part, we begin our study of function approximation in reinforcement learning by considering its use in estimating the state value function on policy data, that is, in approximating $v_{\pi}$ from experience generated using a known policy $\pi$. The novelty in this chapter is that the approximate value function is represented not as a table but as a parameterized functional form with weight vector $\mathbf{w} \in \mathbb{R} ^ d$. We will write $\hat{v}(s, \mathbf{w}) \approx v_{\pi}(s)$ for the approximate value of state $s$ given weight vector $\mathbf{w}$. For example, $\hat{v}$ might be a linear function in features of the state, with $\mathbf{w}$ being the vector of feature weights. More generally, $\hat{v}$ might be the function computed by a multilayer artificial neural network, with $\mathbf{w}$ being the set of parameters of the neural networks. Extending reinforcement learning to function approximation also makes it applicable to partially observer problems, in which the full state is not available to the agent. If the parameterized function form for  $\hat{v}$ does not allow the estimated value to depend on certain aspects of the state, then it is just as if those aspects are unobservable. 
+
+\subsection{Value Function Approximation}
+All of the prediction methods covered so far have been described as updates to an estimated value function that shift its value at particular states toward a backed up value or update target, for that state. Let us refer to an individual update by the notation $s\to u$, where $s$ is the state updated and $u$ is the update target that $s'$ estimated value is shifted toward. For example, the Monte Carlo update for value prediction is $S_t \to G_t$, the $TD(0)$ update is $S_t \to R_{t + 1} + \gamma \hat{v}(S_{t + 1}, \mathbf{w}_t) $. In the DP, policy-evaluation update, $s \to \mathbb{E}_{\pi}[R_{t + 1} + \gamma\hat{v}(S_{t + 1}, \mathbf{w}) \mid S_t = s ]$, an arbitrary state $s$ is updated, whereas in the other cases the state encountered in actual experience, $S_t$, is updated. 
+
+It is natural to interpret each update as specifying an example of the desired input output behavior of the value function. In the sense, the update $s\to u$ means that the estimated value for state $s$ should be more like the update target $u$. Up to this point, the actual update is pretty trivial, the table entry for $s'$s estimated value has simply been shifted a fraction of the way toward $u$ and the estimated value for all other states were left unchanged. Now, we permit arbitrarily complex and sophisticated methods to implement the update, and updating at $s$ generalizes so that the estimated values of many other states are changed as well. Machine learning methods that learn to mimic input-output examples in this way are called supervised learning methods and when output are numbers, the process is often called number approximation. Function approximation methods expect to receive examples of the desired input-output behavior of the function they are trying to approximate. We use these methods for value prediction simply by passing to them the $s\to g$ of each update as a training example. We then interpret the approximate function they produce as an estimated value function. 
+
+\subsection{The Prediction Objective}
+In the tabular case, a continuous measure of prediction quality was not necessary because the learned value function could come to equal the true value function exactly. Moreover, the learned values at each state were decoupled, an update at one state affected no other. But with genuine approximation, an update at one state might affects many others, and it is not possible to get the values of all states exactly correct. By assumption, we have far more states than weights, so making one state's estimate more accurate invariably means making other less accurate. We are obligated then to say which states we care most about. We must specify a state distribution $\mu(s) \ge 0$, $\sum_s \mu(s) = 1$, representing how much we care about the error in each state $s$. By the error in a state $s$, we mean the square difference between the approximate value $\hat{v}(s, \mathbf{w})$ and the true value $v_{\pi}(s)$. Weighting this over the state space by $\mu$, we obtain a natural objective function, the Mean Square Value Error, denoted by $\text{VE}$: \[ 
+\text{VE} (\mathbf{w}) = \sum_{s\in \mathcal{S}} \mu(s)[v_{\pi}(s) -  \hat{v}(s, \mathbf{w})] ^ 2 
+\]
+The root of this measure, the root of $\text{VE}$, gives a rough measure of how much the approximate values differ from the true values and is often used in plots. Often $\mu(s)$ is chosen to be the fraction of time spent in $s$. Under on policy training is called the \textbf{on policy distribution}, we focus entirely on this case in this chapter. In continuing tasks, the on policy distribution is the stationary distribution under $\pi$. 
+
+\subsubsection{The on-policy distribution in episodic tasks} 
+In an episodic task, the on-policy distribution is a little different in that it depends on how the initial states of episodes are chosen.
+Let $h(s)$ denote the probability that an episode begins in each state $s$, and let $\eta(s)$ denote the number of time steps spent, on average, in state $s$ in a single episode. Time spent in a state $s$ if episodes start in $s$, or if transitions are made into $s$ from a preceding state $\bar{s}$ in which time spent is \[
+\eta(s) = h(s) + \sum_{\bar{s}}\eta(\bar{s}) \{\sum_a \pi(a \mid \bar{s})p(s \mid \bar{s}, a)\}  
+\]
+This system of equations can be solved for the expected number of visits $\eta(s)$. The on policy distribution is the fraction of time spent in each state normalized to sum to one : \[ 
+\mu(s) = \frac{\eta(s)}{\sum_{s'} \eta(s')}
+\]
+for all $s\in\mathcal{S}$
+
+The two cases, continuing and episodic, behave similarly, but with approximation they must be treated separately. 
+
+
+\subsection{Stochastic Gradient and Semi Gradient}
+We now develop in detail one class of learning methods for function approximation in value prediction, those based on stochastic gradient descent. SGD methods are among the most widely used of all function approximation methods and particularly well suited to online reinforcement learning. 
+
+In gradient-descent methods, the weight vector is ac column vector with a fixed number of real valued components, $\mathbf{w} = (w_1, w_2, ..., w_d) ^ T$ and the approximate value function $\hat{v}(s, \mathbf{w})$ is a differentiable function of $\mathbf{w}$ for all $s\in \mathcal{S}$. We will be updating $\mathbf{w}$ at each of a series of discrete time steps, $t = 0,1,2,3,...$, so we will need a notation $\mathbf{w}_t$ for the weight vector at each step. For now, let assume that on each step, we observe a new example, $S_t \to v_{\pi}(S_t)$ consisting of (possibly randomly selected) state $S_t$ and its true value under the policy. Even though we are given the exact, correct values, $v_\pi(S_t)$ for each $S_t$, there is still a difficult problem because our function approximators have limited resources and thus limited resolution. In general, there exist no $\mathbf{w}$ that gets all the states or even all examples, exactly correct. In addition , we  must generalize to all the other states that have not appeared in examples. 
+
+
+We assume that states appearing examples with the same distribution, $\mu$, over which we are trying to minimize $\text{VE}$. A good strategy in this case is to try to minimize error on the observed examples. SGD methods do this by adjusting the weight vector after each example by a small amount in the direction that would most reduce the error on that examples : \[ 
+\mathbf{w}_{t + 1} = \mathbf{w}_t -  \frac{1}{2}\alpha \nabla[v_{\pi}(S_t) - \hat{v}(S_t , \mathbf{w}_t)] ^ 2 = \mathbf{w}_t + \alpha[v_{\pi}(S_t) - \hat{v}(S_t, \mathbf{w}_t)] \nabla\hat{v}(S_t, \mathbf{w}_t)
+\]
+where $\alpha$ is the learning rate.
+
+We turn now to the case in which the target output, here denoted by $U_t \in \mathbb{R}$,of the $t$-th training examples, $S_t \to U_t$ is not the true value, $v_{\pi}(S_t)$ but some, possibly random, approximation to it. For example, $U_t$ might be a noise corrupted version of $v_{\pi}(S_t)$, or it might be one of the bootstrapping targets using $\hat{v}$. In these  cases, we cannot perform the exact update because $v_{\pi}(S_t)$ is unknown  , but we can approximate it by substituting $U_t$ in place of $v_{\pi}(S_t)$. This yields the following general SGD method for state value prediction : \[ 
+  \mathbf{w}_{t + 1} = \mathbf{w}_t + \alpha[U_t - \hat{v}(S_t, \mathbf{w}_t)] \nabla\hat{v}(S_t, \mathbf{w}_t) 
+\]
+If $U_t$ is an unbiased estimate, that is, if $\mathbb{E}[U_t \mid S_t = s] = v_{\pi}(S_t)$, for each $t$, then $\mathbf{w}_t$ is guaranteed to converge to a local optimum under the usual stochastic approximation conditions for decreasing $\alpha$. 
+
+For example, suppose the states in the examples are the states generated by interaction (or simulated interaction) with the environment using policy $\pi$. Because the true value of a state is the expected value of the return following it, the Monte Carlo target $U_t = G_t$ is by definition an unbiased estimate of $v_{\pi}(S_t)$. With this choice,  the general SGD method converges to a locally optimal approximation to $v_{\pi}(S_t)$. With this choice, the general SGD method converges to a locally optimal approximation to $v_{\pi}(S_t)$. Thus, the gradient descent version of Monte Carlo state value prediction is guaranteed to find a locally optimal solution. 
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img5.png}  
+\end{figure}
+
+One does not obtain the same guarantees if a bootstrapping estimate of $v_{\pi}(S_t)$ is used as the target $U_t$. Bootstrapping targets such as $n$-step returns $G_{t : t + n}$ or the DP target $\sum_{a, r, s'}\pi(a \mid S_t) p(s' , r \mid s,a)[r + \gamma \hat{v}(s', \mathbf{w}_t) ]$, all depend on the current value of the weight vector $\mathbf{w}_t $, which implies that it would be biased, and that they will not produce a true gradient descent method. The key for gradient descent method to work is that the target has to be independent of $\mathbf{w}_t$. This step would not be valid if a bootstrapping estimate were used in place of $v_{\pi}(S_t)$. Bootstrapping methods are not in fact an instances of true gradient descent. They take into account the effect of changing the weight vector $\mathbf{w}_t$ on the estimate, but ignore its effect on the target. They include only a part of the gradient and accordingly, we refer as \textbf{semi-gradient methods}. 
+
+Although semi gradient (boot strapping) methods do not converge as robustly as gradient methods, they do converge reliably in important cases such as linear case. Moreover, they offer important advantages that make them often clearly preferred. One reason for this is that they typically enable significantly faster learning. Another is that they enable learning to be continual and online, without waiting until the end of the episode. This enables them to be used on continuing problems and provides  computational advantages. A prototypical semi gradient is semi gradient $\text{TD}(0)$, which uses $U_t = R_{t + 1} + \gamma \hat{v}(S_{t + 1}, \mathbf{w})$ as its target. 
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img6.png}  
+\end{figure}
+
+State aggregation is a simple form of generalizing function approximation in which states are grouped together, with one estimated value for each group. The value of a state is estimated as its group components, and when the state is updated, the component alone is updated. 
+
+\subsection{Linear Methods}
+One of the most important special cases of function approximation is that in which the approximate function, $\hat{v}(., \mathbf{w})$ is a linear function of the weight vector $\mathbf{w}$. Corresponding to every state $s$, there is a real valued vector $\mathbf{x}(s) = (x_1(s), x_2(s), \cdots, x_d(s)) ^ T$, with the same number of components as $\mathbf{w}$. Linear methods approximate state-value function by the inner product between $\mathbf{w}$ and $\mathbf{x}(s)$ : \[ 
+ \hat{v}(s, \mathbf{w}) = \mathbf{w} ^ T \mathbf{x}(s) = \sum_{i = 1} ^ d w_i x_i(s) 
+\]
+In this case the approximate value function is said to be linear in the weights, or simply linear. The vector $\mathbf{x}(s)$ is the value of a function $x_i : \mathcal{S} \to \mathbb{R}$. We think of a feature as the entirety of one of these functions, and we call its value for a state $s$ a feature of $s$. For linear methods, features are basis functions because they form a linear basis for the set of approximate functions. Constructing $d$-dimensional feature vectors to represent states is the same as selecting a set of $d$ basis functions. Features may be defined in many different ways. 
+
+It is natural to use SGD updates with linear function approximation. The gradient of the approximate value function with respect to $\mathbf{w}$ in this case is \[ 
+ \nabla \hat{v}(s, \mathbf{w}) = \mathbf{x}(s) 
+\]
+Thus, in the linear case the general SGD update reduces to a particularly simple form :\[ 
+ \mathbf{w}_{t + 1} = \mathbf{w}_t + \alpha[U_t - \hat{v}(S_t, \mathbf{w}_t)]\mathbf{x}(S_t) 
+ \]
+In the linear case, there is only one optimum and thus any method that is guaranteed to converge to or near a local optimum is automatically guaranteed to converge to or near the global optimum. 
+
+The Semi Gradient $\text{TD}(0)$ algorithm presented in the previous section also converges under linear function approximation, but this does not follow from general results on SGD, a separate theorem is necessary. The weight vector converged to is also not the global optimum, but rather a point near the local optimum. It is useful to consider this important case in more detail, specifically for the continuing case. The update at each time $t$ is \[ 
+ \mathbf{w}_{t + 1} = \mathbf{w}_t + \alpha(R_{t + 1} + \gamma \mathbf{w}_t ^T \mathbf{x}_{t + 1} - \mathbf{w}_t ^T \mathbf{x}_t) \mathbf{x}_t 
+\]
+\[
+= \mathbf{w}_t + \alpha( R_{t + 1} \mathbf{x}_{t} - \mathbf{x}_t(\mathbf{x}_t - \gamma \mathbf{x}_{t + 1}) ^ T \mathbf{w}_t) 
+\]
+where here we have used the notational shorthand $\mathbf{x}_t = \mathbf{x}(S_t)$. Once the system has reached steady state, for any given $\mathbf{w}_t$, the expected next weight vector can be written as \[ 
+\mathbb{E}[\mathbf{w}_{t + 1} \mid \mathbf{w}_t] = \mathbf{w}_t + \alpha( \mathbf{b} - \mathbf{A}\mathbf{w}_t) 
+\]
+where $\mathbf{b} = \mathbb{E}[R_{t + 1} \mathbf{x}_t] \in \mathbb{R} ^ d$ and $\mathbf{A} = \mathbb{E}[\mathbf{x}_t (\mathbf{x}_t - \gamma \mathbf{x_{t + 1}}) ^ T ] $
+It is clear that when the system converges it must converge to the weight vector $\mathbf{w}_{TD}$ at which \[ 
+ \mathbf{b} - \mathbf{A}\mathbf{w}_{TD} = \mathbf{0} \Rightarrow \mathbf{w}_{TD} = \mathbf{A} ^ {-1}\mathbf{b}
+\]
+The quantity is called the $TD$ fixed point. In fact, linear semi gradient $\text{TD}(0)$ converges to this point. We now show the convergence of this algorithm. 
+
+We first rewrite the conditional expectation terms as \[ 
+ \mathbb{E}[\mathbf{w}_{t + 1 } \mid \mathbf{w}_t] = (\mathbf{I} - \alpha\mathbf{A}) \mathbf{w}_t + \alpha\mathbf{b}
+\]
+Note that the matrix $\mathbf{A}$ multiplies the weight vector $\mathbf{w}_t $ and only $\mathbf{A}$ is important to convergence. To develop intuition, consider the special case in which $\mathbf{A}$ is a diagonal matrix. If any of the diagonal elements are negative, then the corresponding diagonal element of $\mathbf{I} - \alpha\mathbf{A}$ will be greater than $1$, and the corresponding component of $\mathbf{w}_t$ will be amplified, which would lead to divergence if continued.  On the other hand, if the diagonal elements of $\mathbf{A}$ are all positive,
+ then $\alpha$ can be chosen smaller than one over the largest item, such that $\mathbf{I} - \alpha\mathbf{A}$ is diagonal with all elements between $(0,1)$. In this case the first  term tends to shrink $\mathbf{w}_t$ and stability is assured. In general, $\mathbf{w}_t$ will be reduced toward zero whenever $\mathbf{A}$ is positive definite, positive definite also ensures $A$ is invertible. 
+
+For linear $\text{TD}(0)$, in the continuing case with $\gamma < 1$, the $\textbf{A}$ matrix can be written as \[ 
+\mathbf{A} = \sum_s \mu(s) \sum_a \pi(a\mid s)  \sum_{r, s'}p(r, s' \mid s,a) \mathbf{x}(s) (\mathbf{x}(s) - \gamma \mathbf{x}(s')) ^ T 
+\]
+\[
+= \sum_s \mu(s) \sum_a \pi(a\mid s)  \sum_{s'}p(s' \mid s,a) \mathbf{x}(s) (\mathbf{x}(s) - \gamma \mathbf{x}(s')) ^ T 
+\]
+\[
+= \sum_s \mu(s) \sum_a \pi(a\mid s)  \sum_{s'}\frac{p(a \mid s, s')p(s' \mid s)}{\pi(a\mid s) } \mathbf{x}(s) (\mathbf{x}(s) - \gamma \mathbf{x}(s')) ^ T 
+\]
+\[
+= \sum_s \mu(s) \sum_a   \sum_{s'}p(a \mid s, s')p(s' \mid s) \mathbf{x}(s) (\mathbf{x}(s) - \gamma \mathbf{x}(s')) ^ T 
+\]
+\[
+= \sum_s \mu(s)  \sum_{s'}p(s' \mid s) \mathbf{x}(s) (\mathbf{x}(s) - \gamma \mathbf{x}(s')) ^ T 
+\]
+\[
+= \sum_s \mu(s) \mathbf{x}(s) \mathbf{x}(s) ^ T  - \gamma \sum_s \sum_{s'} \mu(s) p(s' \mid s) \mathbf{x}(s) \mathbf{x}(s') ^T 
+\]
+\[
+= \sum_s \mu(s) \mathbf{x}(s) ( \mathbf{x}(s) - \gamma \sum_{s'}p(s' \mid s) \mathbf{x}(s')) ^ T = \mathbf{X} ^ T\mathbf{D}(\mathbf{I} - \gamma \mathbf{P}) \mathbf{X}
+\]
+where $\mu(s)$ is the stationary distribution under $\pi$, $p(s' \mid s)$ is the probability\ of transition from $s$ to $s'$ under policy $\pi$, $\mathbf{P}$ is the matrix of these probabilities, $\mathbf{D}$ is the $|\mathcal{S}| \times |\mathcal{S}|$ diagonal matrix where $\mu(s)$ is on the diagonal, and $\mathbf{X}$ is the $|\mathcal{S}| \times d $ matrix with $\mathbf{x}(s)$ as its rows. From here, it is clear that the inner matrix $\mathbf{D}(\mathbf{I} - \gamma \mathbf{P})$ is key to determining the positive definiteness of $\mathbf{A}$
+
+For a key matrix of this type, positive definiteness is assured if all of its columns sum to a non-negative number. This is shown via two theorems, the first one say that any matrix $\mathbf{M}$ is positive definite if and only if the symmetric matrix $\mathbf{S} = \mathbf{M} + \mathbf{M} ^T $ is positive definite, the second one say that any symmetric real matrix $\mathbf{S}$ is positive definite if all of its diagonal entries are positive and greater than the sum of the corresponding off-diagonal entries (magnitude-wise for each term). For our key matrix, $\mathbf{D}(\mathbf{I} - \gamma \mathbf{P})$ the diagonal entries are positive and the off-diagonal entries are negative, so all we have to show is that each row sum plus the corresponding column sum is positive.  The row sums are all positive because $P$ is the stochastic matrix and $\gamma < 1$. The mission is now showing that the column sums are non-negative. Note that the row vector of the column sums of any matrix $\mathbf{M}$ can be written as $\mathbf{1} ^T \mathbf{M}$. Let $\mathbf{\mu}$ denotes the $|\mathcal{S}|$ vector of $\mu(s)$, where $\mu = P ^T \mu$. The column sums of our key matrix are : \[ 
+ \mathbf{1} ^T D(\mathbf{I}- \gamma P) = \mu ^T (\mathbf{I} - \gamma P) = \mu ^ T - \gamma \mu ^ T = \mu ^ T (1 - \gamma) 
+\]
+It is trivial that all components of this vector are positive. Hence, the key matrix and its $\mathbf{A}$ matrix are positive definite, and on-policy $\text{TD}(0)$ is stable. 
+
+\subsection{Least Squares TD}
+All the methods we have discussed so far in this chapter have required computation per time step proportional to the number of parameters. With more computation, however, one can do better. In this section, we  present a method for linear function approximation that is arguably the best that can be done for this case. 
+As we established in  the previous section with linear function approximation converges asymptotically to the TD fixed point : \[ 
+ \mathbf{w}_{\text{TD}} = \mathbf{A} ^ {-1} \mathbf{b}
+\]
+where $
+\mathbf{A} = \mathbb{E}[\mathbf{x}_t ( \mathbf{x}_t - \gamma \mathbf{x}_{t + 1}) ^ T ]
+$
+and $ b = \mathbb{E}[R_{t + 1} \mathbf{x}_t]$
+
+If we compute this solution iteratively, this is a wasteful of data. An idea is that we can use Monte Carlo to estimate $\mathbf{A}$ and $\mathbf{b}$, and then directly computing \text{TD} fixed point. This is called the \textbf{Least Squares TD} algorithm. It form the natural estimates \[
+\hat{A}_t = \sum_{k = 0} ^ {t - 1} \mathbf{x}_k( \mathbf{x}_k - \gamma \mathbf{x}_{k + 1}) + \epsilon\mathbf{I} \text {   , } \hat{b}_t = \sum_{k =0} ^ {t- 1} R_{t + 1}\mathbf{x}_k 
+\]
+The positive term $\epsilon$ is added to ensure that $\mathbf{A}_t$ always invertible. It might seem that these estimates should both be divided by $t + 1$, and indeed they should, these are really estimate of $t + 1$ times $\mathbf{A}$ and $t + 1$ times $\mathbf{b}$. However, the $t + 1$ factor will not matter, as when we use these estimates we will be effectively dividing one by the other. LSTD estimates the TD fixed point as \[ 
+\mathbf{w}_t = \hat{A}_t ^ {-1}\hat{b}_t
+\]
+This approach is data efficient but may require more computational  time while the semi-gradient approach requires memory and per step computation that is only $O(d)$. 
+
+Generally, computing an inverse of a matrix is done in $O(d ^ 3)$, however $A$ has a special form (sum of outer products), can be also updated incrementally with only $O(d ^ 2)$ computations, as \[ 
+ \hat{\mathbf{A}}_t = ( \hat{\mathbf{A}}_{t - 1} + \mathbf{x}_t (\mathbf{x}_t - \gamma \mathbf{x}_{t - 1}) ^  T) ^ {-1} = \hat{\mathbf{A}}_{t - 1} ^ {-1} - \frac{\hat{\mathbf{A}}_t ^ {-1} \mathbf{x}_t( \mathbf{x}_t - \gamma \mathbf{x}_{t + 1}) ^ T  \hat{\mathbf{A}}_{t -1} ^ {-1}}{1 + (\mathbf{x}_t - \gamma \mathbf{x}_{t + 1}) ^ T \mathbf{\hat{A}}_{t  - 1}\mathbf{x}_t }
+\]
+This only requires vector-vector and vector-matrix multiplication, hence overall computational cost is $O(T d ^ 2) $. This is still much slower than semi-gradient approach. Another advantages of LSTD is it does not require choosing step size but it does requires selecting $\epsilon$, if $\epsilon$ is too small then the sequence of inverses can vary wildly and if $\epsilon$ is chosen to be too large, then the learning is slowed. 
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img7.png}  
+\end{figure}
+

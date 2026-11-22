@@ -1,0 +1,149 @@
+\section{Estimation of non-normalised statistical models by score matching}
+\label{sec:hyvarinen}
+
+This section follows \cite{hyvarinen2005}.
+
+\subsection{Setting}
+
+Many probabilistic models are only known up to a normalising constant whose computation is
+intractable. We observe a random vector $x\in\R^n$ with density $p_x$ and have a parametric model
+$p(\cdot;\theta)$, $\theta\in\R^m$, of the form
+\[
+p(\xi;\theta)=\frac{1}{Z(\theta)}q(\xi;\theta),\qquad Z(\theta)=\int_{\R^n}q(\xi;\theta)\,\dd\xi,
+\]
+where $q$ is known analytically but $Z$ is not (in high dimension, numerical integration is
+practically impossible). Classical approaches are slow MCMC methods or crude approximations.
+
+\subsection{The score matching estimator}
+
+\begin{definition}[Model and data scores]
+The \emph{model score} is $\psi(\xi;\theta)=\nabla_\xi\log p(\xi;\theta)=(\psi_1,\dots,\psi_n)^{\top}$,
+$\psi_i=\partial\log p(\xi;\theta)/\partial\xi_i$, and the \emph{data score} is $\psi_x(\xi)=\nabla_\xi\log p_x(\xi)$.
+Both are maps $\R^n\to\R^n$. Since $Z(\theta)$ does not depend on $\xi$, $\psi(\xi;\theta)=\nabla_\xi\log q(\xi;\theta)$.
+\end{definition}
+
+\begin{definition}[Score matching objective]
+\[
+J(\theta)=\frac12\int_{\R^n}p_x(\xi)\norm{\psi(\xi;\theta)-\psi_x(\xi)}^2\dd\xi=\frac12\E_{\xi\sim p_x}\big[\norm{\psi(\xi;\theta)-\psi_x(\xi)}^2\big],
+\qquad\hat\theta=\argmin_\theta J(\theta).
+\]
+\end{definition}
+
+The objective seemingly requires a non-parametric estimate of $\psi_x$. The following theorem shows
+that it does not.
+
+\begin{assumption}[Regularity]
+\label{ass:hyv}
+(a) $p_x$ and $\psi(\cdot;\theta)$ are differentiable; (b) $\E_{p_x}\norm{\psi_x}^2<\infty$ and
+$\E_{p_x}\norm{\psi(\cdot;\theta)}^2<\infty$ for all $\theta$; (c) for every $i$, $\theta$ and fixed values of
+the other coordinates, $p_x(\xi)\psi_i(\xi;\theta)\to0$ as $\xi_i\to\pm\infty$; (d) the integrals below
+are absolutely convergent so that Fubini's theorem applies.
+\end{assumption}
+
+\begin{theorem}[Implicit form of score matching]
+\label{thm:hyv1}
+Under \cref{ass:hyv},
+\[
+J(\theta)=\int_{\R^n}p_x(\xi)\sum_{i=1}^n\Big[\partial_i\psi_i(\xi;\theta)+\frac12\psi_i(\xi;\theta)^2\Big]\dd\xi+C,
+\qquad\partial_i\psi_i=\frac{\partial^2\log q(\xi;\theta)}{\partial\xi_i^2},
+\]
+where $C=\frac12\E_{p_x}\norm{\psi_x}^2$ does not depend on $\theta$.
+\end{theorem}
+\begin{proof}
+Expanding the square,
+\[
+J(\theta)=\frac12\int p_x\norm{\psi}^2\,\dd\xi+\frac12\int p_x\norm{\psi_x}^2\,\dd\xi-\sum_{i=1}^n\int p_x\,\psi_{x,i}\,\psi_i\,\dd\xi .
+\]
+The second term is $C$. For the cross term, $p_x\psi_{x,i}=p_x\,\partial_i\log p_x=\partial_ip_x$, so it equals
+\[
+-\sum_{i=1}^n\int\partial_ip_x(\xi)\,\psi_i(\xi;\theta)\,\dd\xi .
+\]
+Fix $i$ (take $i=1$ for notational simplicity)
+and integrate first over $\xi_1$ (Fubini). By the product rule
+$\partial_1(p_x\psi_1)=p_x\partial_1\psi_1+\psi_1\partial_1p_x$, so for fixed $(\xi_2,\dots,\xi_n)$
+\[
+\int_{-\infty}^{\infty}\partial_1p_x\,\psi_1\,\dd\xi_1=\lim_{a\to\infty,\,b\to-\infty}\Big[p_x\psi_1\Big]_{\xi_1=b}^{\xi_1=a}-\int_{-\infty}^{\infty}p_x\,\partial_1\psi_1\,\dd\xi_1
+=-\int_{-\infty}^{\infty}p_x\,\partial_1\psi_1\,\dd\xi_1,
+\]
+the boundary term vanishing by \cref{ass:hyv}(c). Integrating over the remaining coordinates,
+$-\int\partial_ip_x\,\psi_i=\int p_x\,\partial_i\psi_i$. Collecting terms proves the claim.
+\end{proof}
+
+\begin{definition}[Empirical objective]
+Given observations $x(1),\dots,x(T)$ i.i.d.\ from $p_x$,
+\[
+\tilde J(\theta)=\frac1T\sum_{t=1}^T\sum_{i=1}^n\Big[\partial_i\psi_i(x(t);\theta)+\frac12\psi_i(x(t);\theta)^2\Big].
+\]
+\end{definition}
+For an analytic $q$, the quantities $\psi_i$ and $\partial_i\psi_i$ are obtained by differentiation. By the
+law of large numbers, $\tilde J(\theta)\to J(\theta)-C$ almost surely for each $\theta$.
+
+\begin{theorem}[Identifiability]
+\label{thm:hyv2}
+Suppose $p_x=p(\cdot;\theta^*)$ for some $\theta^*$, that no other $\theta$ gives the same density, that
+$q(\xi;\theta)>0$ for all $\xi,\theta$, and that $\psi(\cdot;\theta)$ is continuous. Then $J(\theta)=0\iff\theta=\theta^*$.
+\end{theorem}
+\begin{proof}
+($\Leftarrow$) If $\theta=\theta^*$ then $\psi=\psi_x$ and $J=0$.
+($\Rightarrow$) Since $q>0$, $p_x=p(\cdot;\theta^*)>0$ everywhere, so $J(\theta)=0$ implies $\psi(\cdot;\theta)=\psi_x$
+almost everywhere, hence everywhere by continuity. Two $C^1$ functions with equal gradients on the
+connected set $\R^n$ differ by a constant: $\log p_x=\log p(\cdot;\theta)+c$. Integrating
+$p_x=e^cp(\cdot;\theta)$ gives $1=e^c$, so $c=0$, $p(\cdot;\theta)=p(\cdot;\theta^*)$, and $\theta=\theta^*$ by
+identifiability.
+\end{proof}
+
+\begin{corollary}[Consistency]
+Under the assumptions of \cref{thm:hyv1,thm:hyv2}, and assuming in addition that $\tilde J\to J-C$
+uniformly on a compact parameter set containing $\theta^*$ in its interior and that the optimiser
+finds the global minimiser of $\tilde J$, the score matching estimator converges in probability to
+$\theta^*$ as $T\to\infty$.
+\end{corollary}
+\begin{proof}
+$J\ge0$, and by \cref{thm:hyv2} its unique zero is $\theta^*$; under uniform convergence the argmin of
+$\tilde J$ converges to the unique argmin of $J$ (standard M-estimation argument).
+\end{proof}
+
+\begin{remark}
+In practice the optimiser may only find a local minimum; consistency is then local (the iteration must
+start close enough to $\theta^*$). Consistency implies asymptotic unbiasedness.
+\end{remark}
+
+\subsection{Example: multivariate Gaussian}
+
+\begin{proposition}
+\label{prop:hyvgauss}
+Consider $q(x)=\exp\!\big(-\frac12(x-\mu)^{\top}M(x-\mu)\big)$ with $M=\Sigma^{-1}$ symmetric positive definite
+(the normaliser is known here; the example illustrates the method). Let $\bar x=\frac1T\sum_tx(t)$ and
+$S=\frac1T\sum_t(x(t)-\bar x)(x(t)-\bar x)^{\top}$, and assume $S\succ0$. Then the unique minimiser of
+$\tilde J$ is $\hat\mu=\bar x$, $\hat M=S^{-1}$, i.e.\ score matching coincides with maximum likelihood.
+\end{proposition}
+\begin{proof}
+Here $\psi(x)=-M(x-\mu)$ and $\partial_i\psi_i=-M_{ii}$, so
+\[
+\tilde J(\mu,M)=\frac1T\sum_{t=1}^T\Big[-\tr M+\frac12(x(t)-\mu)^{\top}M^2(x(t)-\mu)\Big],
+\]
+using $M^{\top}M=M^2$ for symmetric $M$.
+\emph{Mean.} $\nabla_\mu\tilde J=-M^2(\bar x-\mu)$, which vanishes iff $\mu=\bar x$ since $M^2\succ0$; $\tilde J$
+is a strictly convex quadratic in $\mu$, so this is the minimum.
+\emph{Precision.} Treating $M$ as an unconstrained matrix and using
+$\nabla_M\big(v^{\top}MMv\big)=M^{\top}vv^{\top}+vv^{\top}M^{\top}$, at $\mu=\bar x$
+\[
+\nabla_M\tilde J=-\I+\tfrac12(MS+SM).
+\]
+Setting this to zero gives the Sylvester equation $MS+SM=2\I$. Since $S\succ0$, the spectra of $S$ and
+$-S$ are disjoint, so the equation has a unique solution, and $M=S^{-1}$ solves it.
+Moreover, for fixed $\mu$, $\tilde J$ is convex in $M$ ($M\mapsto\tr(M^2S)$ is convex, $\tr M$ is linear), so
+this stationary point is the minimiser.
+\end{proof}
+
+\subsection{Intuition}
+
+\begin{remark}
+In the Gaussian example, maximising the \emph{non-normalised} log-likelihood $\sum_t\log q(x(t))$ alone
+would drive $M\to0$: infinite variance and a flat, uninformative ``density'' with $q\equiv1$. The term
+$\sum_i\partial_i\psi_i$ acts like a normalisation term that prevents this. In general, the term
+$\frac12\norm{\psi}^2$ is small when each data point is near an extremum of $\log q$, while
+$\sum_i\partial_i\psi_i=\Delta\log q$ distinguishes the kind of extremum: it is negative at a maximum and
+positive at a minimum. Minimising $J$ therefore pushes data points to lie at local \emph{maxima} of the
+model log-density.
+\end{remark}

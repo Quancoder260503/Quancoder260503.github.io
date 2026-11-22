@@ -1,0 +1,195 @@
+\section{Denoising diffusion implicit models}
+\label{sec:ddim}
+
+This section follows \cite{song2021ddim}. \textbf{Notation:} \cite{song2021ddim} write $\alpha_t$ for the
+cumulative product; we keep writing $\ab_t$, with $1=\ab_0>\ab_1>\dots>\ab_T>0$.
+
+\subsection{Motivation}
+
+DDPMs generate by approximating the reverse of a Markovian forward process with possibly thousands of
+steps, all of which must be iterated to produce one sample. DDIMs keep the DDPM training procedure but
+generalise the forward process to a family of \emph{non-Markovian} processes with the same training
+objective; some of these correspond to deterministic generative processes (implicit models) that
+produce good samples with far fewer steps.
+
+\subsection{Variational inference for non-Markovian forward processes}
+
+The key observation is that the DDPM surrogate objective $L_\gamma$ (below) depends only on the marginals
+$q(x_t\mid x_0)$, not on the joint $q(x_{1:T}\mid x_0)$. Many joints share these marginals.
+
+\begin{definition}[Non-Markovian forward family]
+\label{def:ddimq}
+For $\sigma=(\sigma_1,\dots,\sigma_T)\in\R^T_{\ge0}$ with $\sigma_t^2\le1-\ab_{t-1}$, let
+\[
+q_\sigma(x_{1:T}\mid x_0)=q_\sigma(x_T\mid x_0)\prod_{t=2}^Tq_\sigma(x_{t-1}\mid x_t,x_0),
+\qquad q_\sigma(x_T\mid x_0)=\N\big(\sqrt{\ab_T}\,x_0,(1-\ab_T)\I\big),
+\]
+\[
+q_\sigma(x_{t-1}\mid x_t,x_0)=\N\Big(\sqrt{\ab_{t-1}}\,x_0+\sqrt{1-\ab_{t-1}-\sigma_t^2}\cdot\frac{x_t-\sqrt{\ab_t}\,x_0}{\sqrt{1-\ab_t}},\;\sigma_t^2\I\Big),\qquad t\ge2.
+\]
+\end{definition}
+
+\begin{lemma}[Marginals are preserved]
+\label{lem:ddimmarg}
+For every $t\in\{1,\dots,T\}$, $q_\sigma(x_t\mid x_0)=\N\big(\sqrt{\ab_t}\,x_0,(1-\ab_t)\I\big)$.
+\end{lemma}
+\begin{proof}
+Downward induction on $t$. For $t=T$ this holds by construction. Suppose it holds for some $t\ge2$. Under
+$q_\sigma$, $x_{t-1}=\sqrt{\ab_{t-1}}x_0+c_t\,(x_t-\sqrt{\ab_t}x_0)+\sigma_tz$ with $c_t=\sqrt{(1-\ab_{t-1}-\sigma_t^2)/(1-\ab_t)}$ and
+$z\sim\N(0,\I)$ independent of $x_t$ given $x_0$. By the induction hypothesis $x_t-\sqrt{\ab_t}x_0\mid x_0\sim\N(0,(1-\ab_t)\I)$,
+so by \cref{lem:lingauss} $x_{t-1}\mid x_0$ is Gaussian with mean $\sqrt{\ab_{t-1}}x_0$ and covariance
+$\big(c_t^2(1-\ab_t)+\sigma_t^2\big)\I=(1-\ab_{t-1})\I$.
+\end{proof}
+
+\begin{remark}
+The mean in \cref{def:ddimq} is designed precisely so that \cref{lem:ddimmarg} holds. The ``forward''
+transitions are obtained by Bayes' rule,
+$q_\sigma(x_t\mid x_{t-1},x_0)=q_\sigma(x_{t-1}\mid x_t,x_0)q_\sigma(x_t\mid x_0)/q_\sigma(x_{t-1}\mid x_0)$, and are Gaussian. Unlike in
+DDPM, $x_t$ may depend on both $x_{t-1}$ and $x_0$, so the process is in general not Markovian. The size
+of $\sigma$ controls stochasticity: as $\sigma\to0$, $x_{t-1}$ is a deterministic function of $(x_0,x_t)$.
+\end{remark}
+
+\begin{proposition}[DDPM is a member of the family]
+\label{prop:ddimddpm}
+If $\sigma_t^2=\frac{1-\ab_{t-1}}{1-\ab_t}\big(1-\frac{\ab_t}{\ab_{t-1}}\big)$ for all $t$, then
+$q_\sigma(x_{t-1}\mid x_t,x_0)$ equals the DDPM posterior of \cref{prop:posterior}, and $q_\sigma(x_{1:T}\mid x_0)$
+equals the Markovian DDPM forward process.
+\end{proposition}
+\begin{proof}
+With $\alpha_t=\ab_t/\ab_{t-1}$ we get $\sigma_t^2=\sigma_q^2(t)$, the DDPM posterior variance. Next
+$1-\ab_{t-1}-\sigma_t^2=(1-\ab_{t-1})\frac{\alpha_t-\ab_t}{1-\ab_t}=\frac{(1-\ab_{t-1})^2\alpha_t}{1-\ab_t}$, so
+$c_t=\frac{(1-\ab_{t-1})\sqrt{\alpha_t}}{1-\ab_t}$, the DDPM coefficient of $x_t$. The coefficient of $x_0$ is
+$\sqrt{\ab_{t-1}}-c_t\sqrt{\ab_t}=\sqrt{\ab_{t-1}}\big(1-\frac{(1-\ab_{t-1})\alpha_t}{1-\ab_t}\big)=\frac{\sqrt{\ab_{t-1}}(1-\alpha_t)}{1-\ab_t}$,
+again as in \cref{prop:posterior}. The DDPM forward joint factorises as
+$q(x_T\mid x_0)\prod_{t\ge2}q(x_{t-1}\mid x_t,x_0)$ (by the Markov property), with the same factors.
+\end{proof}
+
+\subsection{Generative process and unified variational objective}
+
+Given $x_t=\sqrt{\ab_t}x_0+\sqrt{1-\ab_t}\epsilon_t$, a network $\epsilon_\theta^{(t)}(x_t)$ predicts $\epsilon_t$
+without knowing $x_0$, which yields the \emph{denoised observation}
+\[
+f_\theta^{(t)}(x_t)=\frac{x_t-\sqrt{1-\ab_t}\,\epsilon_\theta^{(t)}(x_t)}{\sqrt{\ab_t}}.
+\]
+
+\begin{definition}[Generative process]
+$p_\theta(x_T)=\N(0,\I)$ and
+\[
+p_\theta^{(t)}(x_{t-1}\mid x_t)=\begin{cases}\N\big(f_\theta^{(1)}(x_1),\sigma_1^2\I\big),&t=1,\\
+q_\sigma\big(x_{t-1}\mid x_t,f_\theta^{(t)}(x_t)\big),&t>1.\end{cases}
+\]
+In words: predict $x_0$, then sample $x_{t-1}$ from the reverse conditional with the prediction plugged in.
+The Gaussian noise at $t=1$ makes the generative process supported everywhere.
+\end{definition}
+
+\begin{definition}[Objectives]
+The variational objective (a function of $\epsilon_\theta$) is
+\[
+J_\sigma(\epsilon_\theta)=\E_{q_\sigma(x_{0:T})}\big[\log q_\sigma(x_{1:T}\mid x_0)-\log p_\theta(x_{0:T})\big],
+\]
+and for weights $\gamma\in\R^T_{>0}$ the DDPM-type objective is
+\[
+L_\gamma(\epsilon_\theta)=\sum_{t=1}^T\gamma_t\,\E_{x_0\sim q(x_0),\,\epsilon_t\sim\N(0,\I)}\Big[\big\lVert\epsilon_\theta^{(t)}\big(\sqrt{\ab_t}x_0+\sqrt{1-\ab_t}\epsilon_t\big)-\epsilon_t\big\rVert^2\Big].
+\]
+\end{definition}
+
+\begin{theorem}[\cite{song2021ddim}, Thm.~1]
+\label{thm:ddim}
+For every $\sigma\in\R^T_{>0}$ there exist $\gamma\in\R^T_{>0}$ and $C\in\R$ such that $J_\sigma=L_\gamma+C$ for all
+$\epsilon_\theta$. Explicitly, with $c_t=\sqrt{(1-\ab_{t-1}-\sigma_t^2)/(1-\ab_t)}$,
+\[
+\gamma_1=\frac{1-\ab_1}{2\sigma_1^2\ab_1},\qquad
+\gamma_t=\frac{\big(\sqrt{\ab_{t-1}}-c_t\sqrt{\ab_t}\big)^2(1-\ab_t)}{2\sigma_t^2\,\ab_t}\quad(t\ge2).
+\]
+\end{theorem}
+\begin{proof}
+Using the factorisations of $q_\sigma$ and $p_\theta$, and writing $\equiv$ for ``equal up to a constant
+independent of $\theta$'',
+\begin{align*}
+J_\sigma&=\E_{q_\sigma}\Big[\log q_\sigma(x_T\mid x_0)-\log p_\theta(x_T)+\sum_{t=2}^T\log\frac{q_\sigma(x_{t-1}\mid x_t,x_0)}{p_\theta^{(t)}(x_{t-1}\mid x_t)}-\log p_\theta^{(1)}(x_0\mid x_1)\Big]\\
+&\equiv\sum_{t=2}^T\E_{q_\sigma(x_0,x_t)}\Big[\KL{q_\sigma(x_{t-1}\mid x_t,x_0)}{p_\theta^{(t)}(x_{t-1}\mid x_t)}\Big]-\E_{q_\sigma(x_0,x_1)}\big[\log p_\theta^{(1)}(x_0\mid x_1)\big],
+\end{align*}
+since the first two terms do not involve $\theta$, and for each $t\ge2$ the summand depends only on
+$(x_0,x_t,x_{t-1})$ with $q_\sigma(x_0,x_t,x_{t-1})=q_\sigma(x_0,x_t)q_\sigma(x_{t-1}\mid x_t,x_0)$.
+
+\emph{Case $t\ge2$.} Both distributions in the KL have covariance $\sigma_t^2\I$, and their means are the
+mean of \cref{def:ddimq} evaluated at $x_0$ and at $f_\theta^{(t)}(x_t)$ respectively. The mean is affine in
+$x_0$ with coefficient $\sqrt{\ab_{t-1}}-c_t\sqrt{\ab_t}$, so by \cref{lem:gaussKL}
+\[
+\KL{\cdot}{\cdot}=\frac{(\sqrt{\ab_{t-1}}-c_t\sqrt{\ab_t})^2}{2\sigma_t^2}\norm{x_0-f_\theta^{(t)}(x_t)}^2 .
+\]
+By \cref{lem:ddimmarg}, under $q_\sigma(x_0,x_t)$ we can write $x_t=\sqrt{\ab_t}x_0+\sqrt{1-\ab_t}\epsilon$ with
+$\epsilon\sim\N(0,\I)$ independent of $x_0$; then $x_0=(x_t-\sqrt{1-\ab_t}\epsilon)/\sqrt{\ab_t}$ and
+\[
+\norm{x_0-f_\theta^{(t)}(x_t)}^2=\frac{1-\ab_t}{\ab_t}\norm{\epsilon-\epsilon_\theta^{(t)}(x_t)}^2 .
+\]
+\emph{Case $t=1$.} $-\log p_\theta^{(1)}(x_0\mid x_1)=\frac{1}{2\sigma_1^2}\norm{x_0-f_\theta^{(1)}(x_1)}^2+\text{const}=\frac{1-\ab_1}{2\sigma_1^2\ab_1}\norm{\epsilon-\epsilon_\theta^{(1)}(x_1)}^2+\text{const}$.
+
+Summing gives $J_\sigma=L_\gamma+C$ with the stated $\gamma$. Finally $\gamma_t>0$: since
+$c_t\le\sqrt{(1-\ab_{t-1})/(1-\ab_t)}$ and $\ab_t<\ab_{t-1}$,
+$c_t\sqrt{\ab_t}\le\sqrt{\ab_t(1-\ab_{t-1})/(1-\ab_t)}<\sqrt{\ab_{t-1}}$ (the last inequality is equivalent to
+$\ab_t<\ab_{t-1}$).
+\end{proof}
+
+\begin{corollary}
+If the parameters of $\epsilon_\theta^{(t)}$ are not shared across $t$, the minimiser of $L_\gamma$ does not
+depend on $\gamma$ (each term is minimised independently). Hence (i) the unweighted $L_1$ (all
+$\gamma_t=1$) is a justified surrogate for the DDPM variational bound, and (ii) by \cref{thm:ddim} the
+minimiser of $J_\sigma$ coincides with that of $L_1$ for every $\sigma>0$.
+\end{corollary}
+
+\subsection{Sampling from generalised generative processes}
+
+With $L_1$ as the objective we learn not only a generative process for the Markovian forward process
+but for all the non-Markovian ones indexed by $\sigma$. A pretrained DDPM can therefore be reused and only
+$\sigma$ chosen at sampling time.
+
+\begin{proposition}[DDIM update]
+Sampling $x_{t-1}\sim p_\theta^{(t)}(x_{t-1}\mid x_t)$ for $t>1$ is
+\[
+x_{t-1}=\sqrt{\ab_{t-1}}\underbrace{\Big(\frac{x_t-\sqrt{1-\ab_t}\,\epsilon_\theta^{(t)}(x_t)}{\sqrt{\ab_t}}\Big)}_{\text{predicted }x_0}
++\underbrace{\sqrt{1-\ab_{t-1}-\sigma_t^2}\;\epsilon_\theta^{(t)}(x_t)}_{\text{direction pointing to }x_t}
++\underbrace{\sigma_t\epsilon_t}_{\text{random noise}},\qquad\epsilon_t\sim\N(0,\I).
+\]
+With $\sigma_t$ as in \cref{prop:ddimddpm} this is DDPM; with $\sigma_t=0$ for all $t$ the sampler is
+deterministic, and the resulting implicit model is the \emph{DDIM}.
+\end{proposition}
+\begin{proof}
+Substitute $x_0\mapsto f_\theta^{(t)}(x_t)$ in \cref{def:ddimq} and note
+$\frac{x_t-\sqrt{\ab_t}f_\theta^{(t)}(x_t)}{\sqrt{1-\ab_t}}=\epsilon_\theta^{(t)}(x_t)$.
+\end{proof}
+
+\subsubsection{Accelerated generation}
+
+Since $L_1$ only depends on the marginals $q_\sigma(x_t\mid x_0)$, we may define the forward process on a
+sub-sequence $\tau=(\tau_1<\dots<\tau_S)$ of $\{1,\dots,T\}$: apply \cref{def:ddimq} with $(\ab_{\tau_i})_i$ in
+place of $(\ab_t)_t$. By \cref{lem:ddimmarg} (applied to this shorter schedule) the marginals
+$q(x_{\tau_i}\mid x_0)$ are unchanged, so the same trained network serves; the generative process then
+runs along $\tau$ in reverse. When $S\ll T$ this gives large savings: one trains with large $T$ and
+samples with few steps.
+
+\subsubsection{Connection to neural ODEs}
+
+\begin{proposition}[DDIM is an Euler scheme]
+\label{prop:ddimode}
+Let $\varsigma_t=\sqrt{(1-\ab_t)/\ab_t}$ and $\bar x_t=x_t/\sqrt{\ab_t}$. The deterministic DDIM update ($\sigma_t=0$)
+is exactly
+\[
+\bar x_{t-1}=\bar x_t+(\varsigma_{t-1}-\varsigma_t)\,\epsilon_\theta^{(t)}\Big(\frac{\bar x_t}{\sqrt{\varsigma_t^2+1}}\Big),
+\]
+i.e.\ one Euler step (in the variable $\varsigma$) of the ODE
+$\dfrac{\dd\bar x(\varsigma)}{\dd\varsigma}=\epsilon_\theta\Big(\dfrac{\bar x(\varsigma)}{\sqrt{\varsigma^2+1}},\varsigma\Big)$.
+\end{proposition}
+\begin{proof}
+Divide the update with $\sigma_t=0$ by $\sqrt{\ab_{t-1}}$:
+$\frac{x_{t-1}}{\sqrt{\ab_{t-1}}}=\frac{x_t}{\sqrt{\ab_t}}-\sqrt{\frac{1-\ab_t}{\ab_t}}\epsilon_\theta+\sqrt{\frac{1-\ab_{t-1}}{\ab_{t-1}}}\epsilon_\theta$, and
+note $x_t=\sqrt{\ab_t}\bar x_t$ with $\sqrt{\ab_t}=1/\sqrt{\varsigma_t^2+1}$.
+\end{proof}
+
+\begin{remark}
+In the variables $(\bar x,\varsigma)$ the forward marginal is $\bar x=x_0+\varsigma\epsilon$, a VE process with
+$\sigma(\varsigma)=\varsigma$. Its probability flow ODE (\cref{thm:pfode}) is $\dd\bar x=-\varsigma\nabla_{\bar x}\log p_\varsigma(\bar x)\dd\varsigma$,
+and with $\nabla_{\bar x}\log p_\varsigma\approx-\epsilon_\theta/\varsigma$ this is the ODE above. So DDIM sampling is an
+Euler discretisation of the probability flow ODE of the VE SDE; with enough steps it can also be run
+forwards to encode $x_0$ into $x_T$.
+\end{remark}

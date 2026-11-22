@@ -1,0 +1,193 @@
+\chapter{Principal component analysis}
+\label{ch:pca}
+
+Many datasets lie close to a manifold of much lower dimension than the data space. For example,
+$100\times100$ images of one digit under translation and rotation live in a $10{,}000$-dimensional space but
+have only three degrees of freedom (horizontal shift, vertical shift, rotation). Departures from the
+manifold can be treated as noise, which suggests a generative view: pick a point on the manifold from a
+latent distribution, then add noise. This chapter treats continuous latent variables; mixture models
+(\cref{ch:mixtures}) treat discrete ones.
+
+\section{Principal component analysis}
+
+PCA is used for dimensionality reduction, lossy compression, feature extraction and visualisation. Two
+definitions give the same algorithm: the orthogonal projection onto an $M$-dimensional \emph{principal
+subspace} that (i) maximises the variance of the projected data, or (ii) minimises the mean squared
+projection error.
+
+Let $\bx_1,\dots,\bx_N\in\R^D$, $\bar\bx=\frac1N\sum_n\bx_n$ and
+\[
+S=\frac1N\sum_{n=1}^N(\bx_n-\bar\bx)(\bx_n-\bar\bx)\T,
+\]
+with eigenvalues $\lambda_1\ge\lambda_2\ge\dots\ge\lambda_D\ge0$ and orthonormal eigenvectors $\mathbf e_1,\dots,\mathbf e_D$ (spectral theorem; $S$
+is a symmetric $D\times D$ matrix).
+
+\begin{lemma}[Trace inequality]
+\label{lem:kyfan}
+For any $U\in\R^{D\times M}$ with orthonormal columns ($U\T U=\I_M$),
+\[
+\sum_{i=D-M+1}^{D}\lambda_i\le\tr(U\T SU)\le\sum_{i=1}^M\lambda_i,
+\]
+with equality on the right when the columns span $\{\mathbf e_1,\dots,\mathbf e_M\}$, and on the left when they span $\{\mathbf e_{D-M+1},\dots,\mathbf e_D\}$.
+\end{lemma}
+\begin{proof}
+Write $S=\sum_i\lambda_i\mathbf e_i\mathbf e_i\T$. Then
+\begin{align*}
+\tr(U\T SU) &=\sum_{i=1}^D\lambda_ic_i, \\
+c_i &=\norm{U\T\mathbf e_i}^2.
+\end{align*}
+Since $UU\T$ is an orthogonal projection, $0\le c_i\le1$, and $\sum_ic_i=\tr(U\T U)=M$. A linear function of $(c_i)$ over
+$\{0\le c_i\le1,\sum c_i=M\}$ is maximised by putting weight $1$ on the $M$ largest $\lambda_i$ and minimised by putting it
+on the $M$ smallest. Choosing $U$ with those eigenvectors as columns attains these values.
+\end{proof}
+
+\subsection{Maximum-variance formulation}
+
+\begin{theorem}
+\label{thm:pcamaxvar}
+For a unit vector $\bu_1$, the projected data $\bu_1\T\bx_n$ have sample variance $\bu_1\T S\bu_1$, which is maximised by the
+leading eigenvector $\bu_1=\mathbf e_1$, giving variance $\lambda_1$. More generally, the total projected variance
+$\tr(U\T SU)$ over $M$ orthonormal directions is maximised by the top $M$ eigenvectors $\mathbf e_1,\dots,\mathbf e_M$ (the
+\emph{principal components}), with value $\sum_{i\le M}\lambda_i$.
+\end{theorem}
+\begin{proof}
+The projected mean is $\bu_1\T\bar\bx$, so
+\begin{align*}
+\frac1N\sum_n\big(\bu_1\T\bx_n-\bu_1\T\bar\bx\big)^2&=\frac1N\sum_n\bu_1\T(\bx_n-\bar\bx)(\bx_n-\bar\bx)\T\bu_1\\
+&=\bu_1\T S\bu_1 .
+\end{align*}
+The constraint $\bu_1\T\bu_1=1$ prevents $\norm{\bu_1}\to\infty$. With Lagrangian $\bu_1\T S\bu_1+\lambda(1-\bu_1\T\bu_1)$, stationarity gives
+$S\bu_1=\lambda\bu_1$: $\bu_1$ is an eigenvector, and its variance is $\bu_1\T S\bu_1=\lambda$, maximal for $\lambda=\lambda_1$. The
+$M$-dimensional statement is \cref{lem:kyfan}.
+\end{proof}
+
+\begin{remark}
+Equivalently, each new component maximises variance among directions orthogonal to the previous ones.
+Projections onto different eigenvectors are uncorrelated, since $\mathbf e_i\T S\mathbf e_j=0$ for $i\neq j$. PCA requires
+$\bar\bx$, $S$ and its top $M$ eigenvectors: a full eigen-decomposition costs $O(D^3)$, and power or Lanczos methods
+cost about $O(MD^2)$.
+\end{remark}
+
+\subsection{Minimum-error formulation}
+
+Let $\{\bu_i\}_{i=1}^D$ be any orthonormal basis, so that $\bx_n=\sum_i(\bx_n\T\bu_i)\bu_i$. Approximate each point using $M$
+point-specific coefficients and $D-M$ shared constants:
+\[
+\tilde\bx_n=\sum_{i=1}^Mz_{ni}\bu_i+\sum_{i=M+1}^Db_i\bu_i,
+\]
+and choose $\{\bu_i\},\{z_{ni}\},\{b_i\}$ to minimise $J=\frac1N\sum_n\norm{\bx_n-\tilde\bx_n}^2$.
+
+\begin{theorem}
+\label{thm:pcaminerr}
+The optimal coefficients are $z_{nj}=\bx_n\T\bu_j$ ($j\le M$) and $b_j=\bar\bx\T\bu_j$ ($j>M$), giving
+\begin{align*}
+\bx_n-\tilde\bx_n &=\sum_{i=M+1}^D\big(\bu_i\T(\bx_n-\bar\bx)\big)\bu_i, \\
+J &=\sum_{i=M+1}^D\bu_i\T S\bu_i.
+\end{align*}
+$J$ is minimised when $\bu_{M+1},\dots,\bu_D$ are the eigenvectors with the $D-M$ smallest eigenvalues, i.e.\ when the principal
+subspace is spanned by the top $M$ eigenvectors; the minimum is $J=\sum_{i=M+1}^D\lambda_i$.
+\end{theorem}
+\begin{proof}
+By orthonormality, $J=\frac1N\sum_n\big\{\sum_{i\le M}(\bx_n\T\bu_i-z_{ni})^2+\sum_{i>M}(\bx_n\T\bu_i-b_i)^2\big\}$, which is minimised term by term:
+$z_{ni}=\bx_n\T\bu_i$, and $b_i$ is the average of $\bx_n\T\bu_i$, i.e.\ $\bar\bx\T\bu_i$. Substituting gives the displacement, which lies in the
+orthogonal complement of the principal subspace (the best approximation within a subspace is the
+orthogonal projection), and
+\[
+J=\frac1N\sum_n\sum_{i>M}\big(\bx_n\T\bu_i-\bar\bx\T\bu_i\big)^2=\sum_{i>M}\bu_i\T S\bu_i .
+\]
+Minimising over orthonormal $\bu_{M+1},\dots,\bu_D$ is the left inequality of \cref{lem:kyfan} with $D-M$ columns.
+\end{proof}
+
+\begin{remark}
+So the first $M$ basis vectors span the principal subspace onto which the data are projected, and the
+remaining $D-M$ span its orthogonal complement, carrying the discarded components. The two formulations
+agree because $\tr S=\sum_i\lambda_i$ is fixed: maximising retained variance is minimising discarded variance.
+\end{remark}
+
+\section{Probabilistic PCA}
+
+PCA can also be obtained as maximum likelihood in a linear-Gaussian latent variable model.
+
+\begin{definition}[Probabilistic PCA]
+With latent $\bz\in\R^M$, $W\in\R^{D\times M}$, $\boldsymbol\mu\in\R^D$ and $\sigma^2>0$,
+\begin{align*}
+p(\bz)&=\N(\bz\mid0,\I_M),\\
+p(\bx\mid\bz)&=\N(\bx\mid W\bz+\boldsymbol\mu,\sigma^2\I_D).
+\end{align*}
+Generatively, $\bx=W\bz+\boldsymbol\mu+\boldsymbol\epsilon$ with $\boldsymbol\epsilon\sim\N(0,\sigma^2\I)$ independent of $\bz$.
+\end{definition}
+
+\begin{remark}
+$p(\bx\mid\bz)$ factorises over the components of $\bx$ (conditional independence given $\bz$, as in naive Bayes),
+so all correlations between components are explained by $\bz$. The columns of $W$ span the principal subspace.
+A standard-normal latent prior loses no generality, since a general Gaussian prior can be absorbed into
+$W$ and $\boldsymbol\mu$.
+\end{remark}
+
+\begin{proposition}[Marginal and posterior]
+\label{prop:ppca}
+Let $C=WW\T+\sigma^2\I_D$ and $\mathbf M=W\T W+\sigma^2\I_M$. Then
+\begin{align*}
+p(\bx)&=\N(\bx\mid\boldsymbol\mu,C),\\
+p(\bz\mid\bx)&=\N\big(\bz\mid\mathbf M^{-1}W\T(\bx-\boldsymbol\mu),\;\sigma^2\mathbf M^{-1}\big),\\
+C^{-1}&=\sigma^{-2}\I_D-\sigma^{-2}W\mathbf M^{-1}W\T .
+\end{align*}
+\end{proposition}
+\begin{proof}
+Apply \cref{thm:lingauss} with $\Lambda=\I$, $A=W$, $\mathbf b=\boldsymbol\mu$, $L=\sigma^{-2}\I$. The marginal covariance is $\sigma^2\I+WW\T$. The
+posterior covariance is $(\I+\sigma^{-2}W\T W)^{-1}=\sigma^2\mathbf M^{-1}$, and the posterior mean is
+$\sigma^2\mathbf M^{-1}\sigma^{-2}W\T(\bx-\boldsymbol\mu)=\mathbf M^{-1}W\T(\bx-\boldsymbol\mu)$. Directly: $\E[\bx]=\boldsymbol\mu$ and
+\begin{align*}
+\Cov[\bx]&=\E[(W\bz+\boldsymbol\epsilon)(W\bz+\boldsymbol\epsilon)\T]\\
+&=W\E[\bz\bz\T]W\T+\E[\boldsymbol\epsilon\boldsymbol\epsilon\T]\\
+&=WW\T+\sigma^2\I,
+\end{align*}
+since the cross terms vanish by independence. The inverse follows from \cref{lem:woodbury} with $A=\sigma^2\I$,
+$U=W$, $B=\I$, $V=W\T$.
+\end{proof}
+
+\begin{remark}
+Inverting the $M\times M$ matrix $\mathbf M$ instead of the $D\times D$ matrix $C$ reduces the cost from $O(D^3)$ to $O(M^3)$ (plus
+$O(DM^2)$). The posterior mean depends on $\bx$; the posterior covariance does not.
+\end{remark}
+
+\begin{proposition}[Rotational non-identifiability]
+For any orthogonal $R\in\R^{M\times M}$, $\tilde W=WR$ gives the same marginal $p(\bx)$.
+\end{proposition}
+\begin{proof}
+$\tilde W\tilde W\T=WRR\T W\T=WW\T$. This corresponds to rotating the latent space.
+\end{proof}
+
+\subsection{Maximum likelihood}
+
+\begin{theorem}[ML for probabilistic PCA, \cite{tipping1999}]
+\label{thm:ppcaml}
+The log-likelihood of i.i.d.\ data is
+\[
+\ln p(X\mid\boldsymbol\mu,W,\sigma^2)=-\frac{ND}2\ln2\pi-\frac N2\ln\lvert C\rvert-\frac12\sum_n(\bx_n-\boldsymbol\mu)\T C^{-1}(\bx_n-\boldsymbol\mu).
+\]
+\begin{enumerate}[label=(\roman*)]
+  \item It is maximised in $\boldsymbol\mu$ by $\boldsymbol\mu_{\mathrm{ML}}=\bar\bx$, after which
+  \[
+  \ln p(X\mid W,\sigma^2)=-\frac N2\big(D\ln2\pi+\ln\lvert C\rvert+\tr(C^{-1}S)\big).
+  \]
+  \item The stationary points in $W$ are $W=U_M(L_M-\sigma^2\I)^{1/2}R$, where the columns of $U_M$ are any $M$ eigenvectors of
+  $S$, $L_M$ is the diagonal matrix of the corresponding eigenvalues, and $R$ is an arbitrary orthogonal matrix.
+  \item The global maximum takes the eigenvectors with the $M$ largest eigenvalues (all other stationary
+  points are saddle points), and then
+  \[
+  \sigma^2_{\mathrm{ML}}=\frac1{D-M}\sum_{i=M+1}^D\lambda_i,
+  \]
+  the average variance of the discarded directions.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) The gradient in $\boldsymbol\mu$ is $C^{-1}\sum_n(\bx_n-\boldsymbol\mu)$, zero iff $\boldsymbol\mu=\bar\bx$; the log-likelihood is a concave quadratic in $\boldsymbol\mu$
+(Hessian $-NC^{-1}\prec0$). Substituting and using
+$\sum_n(\bx_n-\bar\bx)\T C^{-1}(\bx_n-\bar\bx)=N\tr(C^{-1}S)$ gives the reduced form. (ii)--(iii) are proved in \cite{tipping1999}.
+\end{proof}
+
+\begin{remark}
+As $\sigma^2\to0$, the posterior mean $\mathbf M^{-1}W\T(\bx-\bar\bx)$ becomes an orthogonal projection onto the principal subspace, recovering
+standard PCA.
+\end{remark}

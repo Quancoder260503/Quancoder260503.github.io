@@ -1,0 +1,166 @@
+\chapter{Inference in graphical models}
+\label{ch:inference}
+
+\emph{Inference} means computing posterior distributions of some nodes when others are clamped to observed
+values. The simplest case is Bayes' theorem on the graph $x\to y$: with $p(x,y)=p(x)p(y\mid x)$ and $y$ observed,
+\begin{align*}
+p(y)&=\sum_{x'}p(y\mid x')p(x'),\\
+p(x\mid y)&=\frac{p(y\mid x)p(x)}{p(y)},
+\end{align*}
+which re-expresses the joint as $p(y)p(x\mid y)$, i.e.\ reverses the arrow.
+
+\section{Inference on a chain}
+
+Consider the undirected chain (equivalent to a directed chain; no moralisation links are needed, so both
+express the same independences)
+\[
+p(\bx)=\frac1Z\psi_{1,2}(x_1,x_2)\psi_{2,3}(x_2,x_3)\cdots\psi_{N-1,N}(x_{N-1},x_N),
+\]
+with discrete $x_n\in\{1,\dots,K\}$; each potential is a $K\times K$ table, so there are $(N-1)K^2$ parameters.
+
+\begin{figure}[h]
+\centering
+\maybefigure{Chain.png}{0.6\textwidth}
+\end{figure}
+
+\begin{theorem}[Marginals by message passing]
+\label{thm:chain}
+Define forward and backward messages by
+\begin{align*}
+\mu_\alpha(x_1)&=1,&\mu_\alpha(x_n)&=\sum_{x_{n-1}}\psi_{n-1,n}(x_{n-1},x_n)\,\mu_\alpha(x_{n-1}),\\
+\mu_\beta(x_N)&=1,&\mu_\beta(x_n)&=\sum_{x_{n+1}}\psi_{n,n+1}(x_n,x_{n+1})\,\mu_\beta(x_{n+1}).
+\end{align*}
+Then
+\begin{align*}
+p(x_n)&=\frac1Z\mu_\alpha(x_n)\mu_\beta(x_n),\\
+p(x_{n-1},x_n)&=\frac1Z\mu_\alpha(x_{n-1})\psi_{n-1,n}(x_{n-1},x_n)\mu_\beta(x_n),\\
+Z&=\sum_{x_n}\mu_\alpha(x_n)\mu_\beta(x_n)\quad\text{(for any $n$)}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+In $p(x_n)=\sum_{\bx\setminus x_n}p(\bx)$, each potential depends on two neighbouring variables only, so the sums can be pushed inside
+the products (distributivity):
+\[
+p(x_n)=\frac1Z\Big[\sum_{x_{n-1}}\psi_{n-1,n}\cdots\Big[\sum_{x_1}\psi_{1,2}\Big]\Big]\cdot\Big[\sum_{x_{n+1}}\psi_{n,n+1}\cdots\Big[\sum_{x_N}\psi_{N-1,N}\Big]\Big].
+\]
+The first bracket is $\mu_\alpha(x_n)$ and the second $\mu_\beta(x_n)$, by induction on the recursions. The pairwise marginal is identical
+except that $x_{n-1}$ and $x_n$ are both left unsummed. Summing $p(x_n)$ over $x_n$ gives $1$, which yields $Z$.
+\end{proof}
+
+\begin{remark}[Cost]
+Summing over the $K^N$ joint states naively is exponential. Each message costs $O(K^2)$ (a $K\times K$ table times a
+vector), so one marginal costs $O(NK^2)$. Computing every marginal separately would cost $O(N^2K^2)$; storing
+all forward and backward messages (two passes) gives all marginals in $O(NK^2)$. Each summation removes a
+variable, i.e.\ eliminates a node from the graph. Messages are vectors of $K$ values, and products of
+messages are element-wise.
+\end{remark}
+
+\begin{remark}[Evidence and learning]
+Observed variables are clamped to their values (no summation over them). The pairwise marginals
+conditioned on the observations are exactly what the E-step of EM needs to learn parametric potentials
+(or conditionals) with hidden variables.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{ChainMessagePassing.png}{0.6\textwidth}
+\end{figure}
+
+\section{Trees and polytrees}
+
+\begin{definition}
+An undirected graph is a \emph{tree} if there is exactly one path between any pair of nodes (so it has no
+loops). A directed graph is a \emph{tree} if one node, the root, has no parents and every other node has exactly
+one parent; moralisation adds no links, so its moral graph is an undirected tree. A directed graph is a
+\emph{polytree} if some nodes have several parents but there is still exactly one path between any two nodes,
+ignoring directions; it has several parentless nodes, and its moral graph has loops.
+\end{definition}
+
+\begin{figure}[h]
+\centering
+\maybefigure{TreeStructuredGraph.png}{0.6\textwidth}
+\end{figure}
+
+\section{Factor graphs}
+
+\begin{definition}[Factor graph]
+For $p(\bx)=\prod_sf_s(\bx_s)$, the \emph{factor graph} is the bipartite graph with a variable node (circle) for each $x_i$, a factor node
+(square) for each $f_s$, and a link between $f_s$ and every variable in $\bx_s$.
+\end{definition}
+
+\begin{example}
+$p(\bx)=f_a(x_1,x_2)f_b(x_1,x_2)f_c(x_2,x_3)f_d(x_3)$ keeps $f_a$ and $f_b$ separate, whereas an undirected graph would merge them into one
+clique potential (and likewise $f_c,f_d$). Factor graphs therefore show the factorisation in more detail.
+\end{example}
+
+\begin{figure}[h]
+\centering
+\maybefigure{FactorGraph.png}{0.45\textwidth}
+\end{figure}
+
+\begin{remark}[Conversions]
+From an undirected graph: one factor per maximal clique, equal to its potential. From a directed graph:
+one factor per conditional $p(x_i\mid\mathrm{pa}_i)$. Several factor graphs can correspond to the same directed or
+undirected graph. Trees convert to tree factor graphs. A directed polytree, whose moral graph has loops,
+still converts to a tree factor graph: local cycles caused by linking parents disappear when the
+conditional is one factor.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{UndirectedGraphBiparte.png}{0.45\textwidth}\quad
+\maybefigure{Figure8.42.png}{0.45\textwidth}
+\end{figure}
+
+\section{The sum-product algorithm}
+
+Assume discrete variables (for linear-Gaussian models, sums become integrals) and a factor graph that is a
+tree. The goals are exact marginals, and sharing computation when several marginals are needed.
+
+\begin{definition}[Messages]
+For neighbouring variable $x$ and factor $f$,
+\begin{align*}
+\mu_{f_s\to x}(x)&=\sum_{x_1,\dots,x_M}f_s(x,x_1,\dots,x_M)\prod_{m\in\mathrm{ne}(f_s)\setminus x}\mu_{x_m\to f_s}(x_m),\\
+\mu_{x_m\to f_s}(x_m)&=\prod_{l\in\mathrm{ne}(x_m)\setminus f_s}\mu_{f_l\to x_m}(x_m),
+\end{align*}
+where $\mathrm{ne}(\cdot)$ denotes neighbours and $x_1,\dots,x_M$ are the other variables of $f_s$. At the leaves,
+$\mu_{x\to f}(x)=1$ for a leaf variable node and $\mu_{f\to x}(x)=f(x)$ for a leaf factor node.
+\end{definition}
+
+\begin{theorem}[Sum-product on trees]
+\label{thm:sumproduct}
+If the factor graph is a tree, then for every variable $x$,
+\[
+p(x)\propto\prod_{s\in\mathrm{ne}(x)}\mu_{f_s\to x}(x),
+\]
+with equality if the factors are normalised as a distribution (otherwise normalise at the end).
+\end{theorem}
+\begin{proof}
+Make $x$ the root. Because the graph is a tree, removing $x$ splits the factors into disjoint groups, one per
+neighbouring factor $f_s$; let $F_s(x,X_s)$ be the product of the factors in the subtree reached through $f_s$, with
+variables $X_s$. Then $p(\bx)=\prod_{s\in\mathrm{ne}(x)}F_s(x,X_s)$, and since the $X_s$ are disjoint,
+\[
+p(x)=\sum_{\bx\setminus x}p(\bx)=\prod_{s\in\mathrm{ne}(x)}\Big[\sum_{X_s}F_s(x,X_s)\Big].
+\]
+Call the bracket $\mu_{f_s\to x}(x)$. Within the subtree, $F_s(x,X_s)=f_s(x,x_1,\dots,x_M)\prod_mG_m(x_m,X_{sm})$, where $G_m$ is the product of factors in
+the sub-subtree hanging below $x_m$; so $\mu_{f_s\to x}$ equals the factor-to-variable formula with
+$\mu_{x_m\to f_s}(x_m)=\sum_{X_{sm}}G_m(x_m,X_{sm})$. In turn $G_m=\prod_{l\in\mathrm{ne}(x_m)\setminus f_s}F_l(x_m,X_{ml})$, which gives the variable-to-factor
+formula. The recursion terminates at the leaves, with $G\equiv1$ at a leaf variable and $F=f$ at a leaf factor;
+induction on the depth of the subtrees completes the proof.
+\end{proof}
+
+\begin{remark}
+A factor node can send a message once it has received messages from all its other neighbours; likewise
+for variable nodes. A variable node with exactly two neighbours just passes messages through. To get
+\emph{all} marginals, pick any root, pass messages from the leaves to the root, then from the root back to the
+leaves: two messages per link, so the cost is twice that of a single marginal. The marginal over the
+variables of one factor is $p(\bx_s)\propto f_s(\bx_s)\prod_{i\in\mathrm{ne}(f_s)}\mu_{x_i\to f_s}(x_i)$. Observed variables are handled by multiplying the
+joint by indicator functions $\mathbf 1[x_i=\hat x_i]$, giving unnormalised posteriors $p(x\mid\text{evidence})$. Replacing sums by
+maxima (and products by sums of logs) gives the \emph{max-sum} algorithm for the most probable configuration.
+\end{remark}
+
+\begin{figure}[h]
+\centering
+\maybefigure{Figure8.46.png}{0.45\textwidth}\quad
+\maybefigure{Figure8.47.png}{0.45\textwidth}
+\end{figure}

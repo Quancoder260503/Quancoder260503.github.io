@@ -1,0 +1,61 @@
+\section{Lecture 6 : Partially Observable Markov Decision Processes (POMDPs)}
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{POMDP.png}  
+\end{figure}
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{POMDP_2.png}  
+\end{figure}
+Belief distribution over the state space, the belief space is a simplex with $\text{dim} = |S|  -1$, the policy is the mapping from beliefs space to action. Basically, for MDP, given that we are in a particular state $s$, taking the action $a$ leads us to another state $s'$, however in POMDP, from the current belief $b$, taking such action $a$ leads to another  distribution of states $b'$ (which is known as \textbf{belief}). The belief can be represented as some sort of parametric distributions (i.e. a Gaussian distribution parameterized by mean and standard deviation). 
+
+The best policy maps each belief to an action that maximizes the following objective function \[
+V ^ *(b) = \max_{a\in A} \bigg\{ \sum_{s \in S}   R(s, a) b(s) + \gamma \cdot \sum_{o \in O} P(o \mid b, a) V ^ *(b') \bigg\}
+\]
+where $b'$ is the next belief after the system at belief $b$ performs action $a$ and observes $o$, $\gamma \in (0, 1)$ is the discount factor. 
+The first term is the expected intermediate reward  and the second term is the expected total future reward. However, this problem is  computationally intractable. 
+
+Similar to MDP, we are looking for the policy that maximizes the value of all beliefs. In practice, the policy that approximately maximizes the value of the initial beliefs $b_0$. The next belief $b'$, the function $P(o \mid b, a) $ where $a = \pi(b)$. Notice that the definition in the observation function is conditioned on the resulting state after the action is performed, while in this notation, $b$ is the belief from where the action is performed. 
+
+Now how do we effectively compute the next belief. First we consider the case that the state space is small and discrete then we can represent the belief as a probability vector, for each element of the vector, use the equation derived earlier to compute $b'(s_1), b'(s_2), \cdots, b'(S_{|S|})$, which are the elements of the next belief vector. If the state space is infinitely large or continuous then we resort to parametric distribution or use \textbf{particle filter} : represent each belief as a set of states (called particles). 
+
+Mathematically,  use Bayes rule, for Gaussian (initial belief, transition and observation functions are all Gaussian , we can use the derived formula of POMDP  and the well known formula of computing the product of Gaussian distributions (which is also Gaussian). For general distribution, we use \textbf{Particle Filter}. 
+
+For \textbf{Particle Filter}, we represent the distributions as particles, basically as a set of single states, which can be weighted or unweighted. The number of sets at a certain region, represents the probability. We recall $2$ steps : \begin{itemize}
+    \item Effect of action $a$ : For each particle $s$, compute the next particle by sampling from transition function $T$ (i.e. $P(s' \mid s,a)$). 
+    \item Effect of observation $o$ : assign weight to the samples, based on the Bayes rule on $Z$ (i.e. $P(o \mid s, a) P(s)$). Resample based on the weight. 
+\end{itemize}
+The process of \textbf{Particle Filter} comprises of two steps : \begin{itemize}
+    \item Predict next state, based on dynamics. For each particle $s$, compute next particle by sampling from the transition function. 
+    \item Update based on data/measurement, assign weight to the samples based on the measurement $(o)$ perceived, $w(s) = P(o \mid s) P(s)$.  Resample based on the weight to get a list of (unweighted) particles that represent the new distribution
+\end{itemize}
+
+For POMDP, a natural question how to represent the policy and value. To represent a policy, one can use \textbf{Policy Tree}, which is a tree where the nodes is associated with actions  and the edges are labeled with observations. Generally,  the value of the policy is computed as a finite step policy. Given a belief $b$, \begin{itemize}
+    \item The agent starts to execute the action associated with the root node 
+    \item Suppose the agent then perceives an observation $o$, it will then execute the action associated with the child node of $n  $ following the edge of label $o$
+    \item The process repeats
+\end{itemize}
+The value of executing a policy tree $p$ from a belief can be computed as \[
+ V_p(b) = \sum_{s\in S}V_p(s) \cdot b(s) 
+\]
+where \[
+V_p(s) = R(s, p(a)) +  \gamma  \sum_{o \in O}\sum_{s \in S'} Z(s', p(a), o) \cdot T(s, p(a), s') \cdot  V_{p(a, o)}(s')  
+\]
+In this equation, $V_{p(a, o)}(s)$ is the value for executing the sub-tree of policy $p$, where the root of the sub-tree is the child of node $a$ via edge $o$. A more famous name for the value function of this type is $\alpha$-vector, \[ 
+ V_p(b) = \sum_{s \in S} V_p(s)\cdot b(s) = \alpha_p \cdot b 
+\]
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{GeometricPOMDP.png}  
+\end{figure}
+The policy is represented as a set $\Gamma$ of $\alpha$-vectors. Given a belief $b$,  the agent finds the $\alpha$-vector that maximizes the value of the function $b$, i.e. $V ^ *(b) = \max _{\alpha \in \Gamma} \alpha \cdot b$. Suppose that this $\alpha$-vector is associated with a policy tree $p$, then the agent will execute the action associated with the root node of $p$. 
+
+Given the current set of $\alpha$-vectors and its associated policy trees, construct a new policy tree by \begin{itemize}
+    \item Selecting an action to be associated with the root node 
+    \item Add edges to this root node, an edge per observation 
+    \item For each edge, select the current  policy tree to be the descendant of the root node via the edge
+    \item We perform the following Bellman update \[
+     V(b) = \max_a (\sum_{s \in S} R(s, a) b(s)  + \gamma \sum _{o \in O} \max_{\alpha \in \Gamma}  \sum_{s\in S}\sum_{s \in S'}Z(s', a, o) T(s, a, s') \alpha(s') b(s) 
+    \]
+\end{itemize}
+We would like to find the best action for each belief, in the worst case, each iteration can generate $|A| | \Gamma| ^ {|O|}$ new policy trees and hence $\alpha$-vectors. This is computationally massive and not really practical. 
+

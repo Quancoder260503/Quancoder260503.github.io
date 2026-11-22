@@ -115,3 +115,39 @@ h1, h2, h3 { font-family: var(--sans); line-height: 1.15; letter-spacing: -0.015
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ── Notes converted from LaTeX (src/pages/notes/[book]/[chapter].astro) ── */
+.note-body { font-family: var(--serif); font-size: var(--t-body); line-height: 1.7; max-width: 46rem; }
+.note-body p, .note-body ul, .note-body ol { margin: 1em 0 0; }
+.note-body li + li { margin-top: 0.35em; }
+.note-body h2, .note-body h3, .note-body h4, .note-body h5 { font-family: var(--sans); line-height: 1.25; scroll-margin-top: 1.5rem; }
+.note-body h2 { font-size: var(--t-xl); margin: 2.6em 0 0; }
+.note-body h3 { font-size: var(--t-lg); margin: 2em 0 0; }
+.note-body h4, .note-body h5 { font-size: var(--t-body); margin: 1.6em 0 0; }
+.note-body > :first-child, .note-body > section:first-child > :first-child { margin-top: 0; }
+.note-body .header-section-number { color: var(--muted); font-weight: 500; margin-right: 0.6em; font-variant-numeric: tabular-nums; }
+.note-body figure { margin: 2rem 0; text-align: center; }
+.note-body img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
+.note-body figcaption { font: var(--t-sm) / 1.5 var(--sans); color: var(--muted); margin: 0.6rem auto 0; max-width: 40rem; }
+.note-body .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.3rem 0; margin: 1em 0; }
+.note-body .katex { font-size: 1.05em; }
+.note-body pre { font-size: 0.85rem; line-height: 1.55; padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; background: var(--surface); }
+.note-body code { font-size: 0.88em; }
+.note-body .algorithm, .note-body .algorithmic { font-family: var(--sans); font-size: var(--t-base); }
+.note-body .algorithm { margin: 1.75rem 0; padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+.note-body .algorithmic p { margin: 0.3em 0 0; }
+.note-body .theorem, .note-body .lemma, .note-body .proposition, .note-body .corollary, .note-body .definition,
+.note-body .example, .note-body .remark, .note-body .assumption, .note-body .proof {
+  margin: 1.5em 0 0; padding: 0.1em 0 0.1em 1.1em; border-left: 3px solid var(--rule);
+}
+.note-body .theorem, .note-body .lemma, .note-body .proposition, .note-body .corollary { border-left-color: var(--violet); }
+.note-body .definition, .note-body .assumption { border-left-color: var(--teal); }
+.note-body table { border-collapse: collapse; font-family: var(--sans); font-size: var(--t-base); margin: 1.5em 0; }
+.note-body th, .note-body td { border-bottom: 1px solid var(--rule); padding: 0.4rem 0.9rem 0.4rem 0; text-align: left; }
+.note-body .viz-slot { margin: 2rem 0; font-family: var(--sans); }
+.note-body .figure-missing { display: block; padding: 1.25rem; border: 1px dashed var(--rule); border-radius: 4px; color: var(--muted); font: var(--t-sm) / 1.5 var(--sans); }
+.note-body blockquote { margin: 1.5em 0 0; padding: 0.6rem 1rem; border: 1px dashed var(--rule); border-radius: 4px; color: var(--muted); font: var(--t-sm) / 1.55 var(--sans); }
+.note-body blockquote p { margin: 0; }
+.note-body .multicols ol, .note-body .multicols ul { columns: 2 14rem; }
+.note-body span[id^="bib-"] { font-family: var(--sans); color: var(--muted); margin-right: 0.4rem; }
+.note-body p:has(> span[id^="bib-"]:first-child) { padding-left: 2.6rem; text-indent: -2.6rem; margin-top: 0.7em; }

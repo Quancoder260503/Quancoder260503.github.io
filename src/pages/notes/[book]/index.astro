@@ -1,10 +1,9 @@
 ---
-// One set of notes: overview, sources, chapter list and the full PDF.
+// One set of notes: overview, sources and the list of chapters.
 import { render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
-import PdfViewer from '../../../components/PdfViewer.astro';
 import { withBase, formatDate, inlineLinks } from '../../../lib/url';
-import { getNotes, noteInfo, topicTitle } from '../../../lib/content';
+import { getNotes, noteInfo, topicTitle, groupByPart } from '../../../lib/content';
 
 export async function getStaticPaths() {
   const notes = await getNotes();
@@ -15,6 +14,9 @@ const { note } = Astro.props;
 const info = noteInfo(note);
 const { Content } = await render(note);
 const { title, topic, description, sources, status, updated } = note.data;
+const written = info.chapters.filter((c) => !c.empty);
+const groups = groupByPart(info.chapters);
+const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) / 60));
 ---
 <Base title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
   <div class="wrap">
@@ -23,7 +25,7 @@ const { title, topic, description, sources, status, updated } = note.data;
       <h1>{title}</h1>
       {description && <p>{description}</p>}
       <p class="meta">
-        {info.chapters.length > 0 && <>{info.chapters.filter((c) => !c.empty).length} chapters, {info.pages} pages. </>}
+        {written.length > 0 && <>{written.length} chapters, about {hours} {hours === 1 ? 'hour' : 'hours'} of reading. </>}
         Updated {formatDate(updated)}.
         {status === 'in-progress' && <span class="badge">In progress: some sections are still being written</span>}
       </p>
@@ -40,37 +42,35 @@ const { title, topic, description, sources, status, updated } = note.data;
 
     {info.chapters.length > 0 ? (
       <section aria-labelledby="h-chapters">
-        <div class="sec-head">
-          <h2 id="h-chapters">Chapters</h2>
-          {info.built && <a class="button quiet" href={withBase(info.pdf)} download>Download all ({info.pages} pages)</a>}
-        </div>
-        <ol class="chapters">
-          {info.chapters.map((c) => (
-            <li>
-              {c.empty ? (
-                <span class="row empty">
-                  <span class="num">{c.number}</span>
-                  <span class="title">{c.title}</span>
-                  <span class="pages">Not written yet</span>
-                </span>
-              ) : (
-                <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}>
-                  <span class="num">{c.number}</span>
-                  <span class="title">{c.title}</span>
-                  <span class="pages">{c.pages === 1 ? '1 page' : `${c.pages} pages`}</span>
-                </a>
-              )}
-            </li>
-          ))}
-        </ol>
+        <h2 id="h-chapters" class="sec-title">Chapters</h2>
+        {groups.map((g) => (
+          <div class="part">
+            {g.part && <h3 class="part-title">{g.part}</h3>}
+            <ol class="chapters">
+              {g.chapters.map((c) => (
+                <li>
+                  {c.empty ? (
+                    <span class="row empty">
+                      <span class="num">{c.number}</span>
+                      <span class="title" set:html={c.titleHtml} />
+                      <span class="time">Not written yet</span>
+                    </span>
+                  ) : (
+                    <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}>
+                      <span class="num">{c.number}</span>
+                      <span class="title" set:html={c.titleHtml} />
+                      <span class="time">{c.minutes} min</span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
       </section>
-    ) : info.built ? (
-      <PdfViewer src={info.pdf} title={title} />
     ) : (
       <div class="missing">
-        {info.fromLatex
-          ? <p>These notes haven't been compiled yet. Run <code>npm run notes</code>, or check that <code>notes-src/{note.id}/main.tex</code> exists.</p>
-          : <p>No file found at <code>public{info.pdf}</code>. Check the <code>pdf:</code> line in <code>src/content/notes/{note.id}.md</code>.</p>}
+        <p>These notes haven't been converted yet. Check that <code>notes-src/{note.id}/main.tex</code> exists, then run <code>npm run notes</code> (needs pandoc).</p>
       </div>
     )}
   </div>
@@ -83,10 +83,11 @@ const { title, topic, description, sources, status, updated } = note.data;
   .intro:empty { display: none; }
   .intro { margin-bottom: 2.5rem; }
   .sources { margin-bottom: 3rem; max-width: var(--measure); }
-  .sources h2, .sec-head h2 { font-size: var(--t-xl); margin-bottom: 0.75rem; }
+  .sources h2, .sec-title { font-size: var(--t-xl); margin-bottom: 0.75rem; }
   .sources ul { margin: 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 0.3rem; }
-  .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 
+  .part + .part { margin-top: 2.25rem; }
+  .part-title { font-size: var(--t-base); font-weight: 600; color: var(--teal); margin: 1.25rem 0 0.25rem; }
   .chapters { list-style: none; margin: 0.5rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
   .chapters li { border-bottom: 1px solid var(--rule); }
   .chapters .row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 1rem; align-items: baseline; padding: 0.85rem 0; text-decoration: none; color: var(--ink); }
@@ -94,7 +95,7 @@ const { title, topic, description, sources, status, updated } = note.data;
   .chapters .empty .title { color: var(--muted); font-weight: 500; }
   .num { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
   .title { font-weight: 600; font-size: var(--t-lg); }
-  .pages { color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
+  .time { color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
 
   .missing { border: 1px dashed var(--rule); border-radius: 4px; padding: 2rem; color: var(--muted); background: var(--surface); }
   .missing p { margin: 0; max-width: 60ch; }

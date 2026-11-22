@@ -1,0 +1,113 @@
+\section{Finite Markov Decision Processes}
+In this chapter, we introduce the formal problem of \textbf{finite Markov Decision Processes}, or finite MDPs, which we try to solve in the remaining sections. This problem involves evaluate feedback, but also an associative aspect, choosing different action in different situations. MDPs are a classical formalization of sequential decision making, where actions influence not just immediate rewards, but also subsequent situations, or states, and through those future reward. In MDPs, we estimate the value $q_{*}(s, a)$ for each action $a$ and each state $s$, or we estimate the value $v_*(s)$ of each state given the optimal action selections. The state-dependent quantities are essential to accurately assigning credit for long term consequences to individual action selections. 
+
+\subsection{The Agent Environment Interface}
+MDPs are meant to be straightforward framing o the problem of learning from interaction to achieve a goal. The learner and decision maker is called the \textbf{agent}. The thing it interacts with, comprising everything outside the agent, is called the \textbf{environment}. These interact continually, the agent selecting actions and the environment responding to these actions an presenting new situations to the agent. The environment also gives rise to rewards, special numerical values that the agent seeks to maximize over time through its choice of actions. 
+
+More specifically, the agent and the environment interact at each of a sequence of discrete time steps, $t = 0, 1, 2, 3,...$. At each time steps $t$, the agent receives some representation of environment's state, $S_t \in \mathcal{S}$, and on that basis selects an action, $A_t \in \mathcal{A}(s)$. One time step later, in part as a consequence of its action, the agent receives a numerical reward, $R_{t + 1} \in \mathcal{R} \subset \mathbb{R}$, and use that to find its new state $S_{t + 1}$. The MDP and agent together thereby give rise to a sequence or trajectory that begins like this : \[
+S_0, A_0,R_1, S_1, A_1, R_2, S_2,A_2, R_3, \cdots
+\] 
+In a finite MDP, the sets of states, action, and rewards $(\mathcal{S}, \mathcal{A}, \mathcal{R})$ all have a finite number of elements. In the case, the random variables, $R_t$ and $S_t$, have well defined discrete probability distributions dependent only on the preceding state and action. That is, for particular values of these random variables, $s' \in\mathcal{S}, r\in \mathcal{R}$, there is a probability of those values occurring at time $t$, given particular values of the preceding state and action : \[ 
+p(s', r \mid s, a) = P(S_t = s', R_t = r | S_{t- 1 } = s, A_{t - 1} = a) 
+\] 
+for all $s, s' \in \mathcal{S}, r \in \mathcal{R}$ and $a \in \mathcal{A}(s)$. The function p defines the dynamics of the MDPs. The dynamic function $p : \mathcal{S} \times \mathcal{R} \times \mathcal{S} \times \mathcal{A} \to [0, 1]$ is an ordinary deterministic function of four arguments. 
+
+In a Markov Decision Process, the probabilities given by $p$ completely characterize the environment's dynamics. That is, the probability of each possible value for $S_t$ and $R_t$ depends only on the immediately preceding state and action, i.e., $S_{t - 1}$ and $A_{t- 1}$, and given them, not at all on earlier states and actions. The state must include information about all aspects of the past agent-environment interaction that make a difference for the future. If it does, then the state is said to have \textbf{Markov Property}. 
+
+From the four argument dynamics, one can compute anything relate to the environment, such as the state-transition probabilities, \[
+p(s' \mid s, a) = \sum_{r \in \mathcal{R}} p(s', r\mid s, a)
+\]
+We can also compute the expected rewards for the state-action pairs as a two-agent function $r : \mathcal{S} \times \mathcal{A} \times \mathcal{S} \to \mathbb{R}$ : \[
+r(s, a)  = \mathbb{E}[R_t \mid S_{t - 1} =s, A_{t - 1} = a] = \sum_{r\in \mathcal{R}} r . p(r\mid s, a) = \sum_{r \in \mathcal{R}} r\{\sum_{s' \in \mathcal{S}} p( s' , r \mid s, a) \}
+\]
+We can also compute the expected rewards for state-action pairs as a two argument function $r : \mathcal{S} \times \mathcal{A} \to \mathbb{R}$, 
+\[
+r(s, a, s') = \mathbb{E}[R_t\mid S_{t- 1} = s, S_t = s, A_{t- 1} = a] = \sum_{r\in\mathcal{R}}r \times p(r\mid s, s', a) 
+\]
+\[
+= \sum_{r\in\mathcal{R}}r \times \frac{p(r, s' \mid s, a)}{p(s' \mid s,a)}
+\]
+The framework of MDP is abstract and flexible and can be applied to many different problems in many different ways. For example, the time steps need not refer to fixed intervals of real time, they can refer to arbitrary successive states of decision making and acting. The actions can be low level controls, such as voltages applied to the motors of a robot arm, or high level decisions, such as whether or not to have lunch or to go to school. Similarly, the states can take a wide variety of forms. They can be completely determined by low level sensations, such as direct sensor readings, or they can be more high level and abstract, such as symbolic descriptions of objects in the room. 
+
+\subsection{Goals and Rewards}
+In reinforcement learning, the purpose or goal of the agent is formalized in terms of a special signals, called the \textbf{reward}, passing from the environment to the agent. At each time step, the reward is a simple number, $R_t \in \mathbb{R}$. Informally, the agent's goal is to maximize the total amount of reward it receives. This means maximizing not just the immediate reward, but cumulative reward in the long run. The use of a reward signal to formalize the idea of a goal is one of them most distinctive features of reinforcement learning. 
+
+Although formulating goals in terms of reward signals might at first appear limiting, however in practice, they are proved to be quite flexible and widely applicable. For example, to make a robot learn to walk, we can provide reward on each time step proportional to the robot's forward motion. In making a robot learn how to escape a maze, the reward is often $-1$ for every time step that passes prior to escape, this encourages the agent to escape as quickly as possible. To make a robot learn to find and collect empty soda cans for recycling, one might give it an reward o zero most of the time, and then a reward signal of $+1$ for each can collected. 
+
+The agent always learn to maximize its reward. If we want it to do something for us, we must provide rewards to it in such a way that in maximizing them the agent will also achieve our goals. It is thus critical that the rewards we set up truly indicate what we want to accomplish. 
+
+\subsection{Returns and Episodes}
+If the sequence of rewards received after time step $t$ is denoted as $R_{t +1}, R_{t + 2}, R_{t + 3},...$ then what precise aspect of this sequence do we wish to maximize ? In general, we would seek for expected return, where the return, denoted $G_t$, is defined as some specific function of the reward space. In the simplest case, the return is the sum of rewards : \[ 
+ G_t = R_{t + 1} + R_{t + 2} + ... + R_{T}
+\] 
+where $T$ is the final time steps. This approaches makes sens in applications in which there is a natural notion of final time step, that is when the agent-environment interaction breaks naturally into subsequences, which we call \textbf{episodes}, such as plays of a game, trips through a maze, or any sort of repeated interaction. Each episodes ends in a special state called the \textbf{terminal state}, followed by a reset to standard starting state or to a sample from a standard distribution of starting states. Even if you think of episodes begins independently of how the previous one ended. Thus the episodes can all be considered to end in the same terminal state, with different rewards for different outcomes. Tasks with episodes of this kind are called \textbf{episodic tasks}. In periodic tasks, we sometimes need to distinguish the set of all non-terminal states, denoted $\mathcal{S}$, from the set of all states plus the terminal state, denoted $\mathcal{S} ^ +$. The time of termination $T$, is a random variable that normally varies from episode to episode. 
+
+On the other hand, in many cases the agent-environment interaction does not break naturally into identifiable episodes, but goes on continually without limit. For example, this would be the natural way to formulate an on-going process-control task, or an application to a robot with a long life span. We call these \textbf{continuing tasks}. The return formulation is problematic for continuing tasks because the final time step would be $T = \infty$, and the return, which is what we are trying to maximize, could itself easily be infinite. The additional concept that we need is that of \textbf{discounting}. According to this approach, the agent tries to select actions so that the sum of discounted rewards it receives over the future is maximized. In particular, it chooses $A_t$ to maximize the expected discounted return : \[ 
+ G_t = R_{t + 1} + \gamma R_{t + 2} + \gamma ^ 2 R_{t + 3} + ... = \sum_{k = 0} ^ {\infty} \gamma ^ k R_{t + k  + 1}
+\]
+where $\gamma$ is a parameter, $0 \le \gamma \le 1$, called the \textbf{discount rate}. 
+
+The discount rate determines the present value of future rewards, a reward received $k$ time steps in the future is only worth $\gamma ^ {k - 1}$ times what it would be worth it were received immediately. 
+If $\gamma < 1$, the infinite sum has a finite value as long as the reward sequence $\{R_k\}$. If $\gamma = 0$, the agent is being concerned only with maximizing the immediate reward.  Its objective in this case is to learn how to choose $A_t$ so as to maximize only $R_{t + 1}$. If each of the agents actions happened to influence only the immediate reward, not future rewards as well, the a myopic agent could maximize by separately maximizing each immediate rewards so that the return is reduced. As $\gamma$ approaches $1$, the return objective takes future rewards into account more strongly, the agent becomes farsighted. 
+
+Returns at successive time steps are related to each other in a way that it is important for the theory and algorithms of reinforcement learning : \[
+ G_t = R_{t + 1} + \gamma R_{t + 2} + \gamma ^2 R_{t + 3} + \gamma ^3 R_{t + 4} +  \cdots
+\]
+\[
+= R_{t + 1} + \gamma( R_{t +2} + \gamma R_{t + 3} + \gamma ^ 2 R_{t + 4} + ...) = R_{t + 1}  + \gamma G_{t + 1}
+\]
+Note that this works for all time steps $t < T$, even if termination occurs at $t + $, if we define  $G_T = 0$. This often makes it easy to compute returns from reward sequences. Note that although the return is a sum of an infinite number of terms, it is still finite if the reward is nonzero and constant if $\gamma < 1$. For example, if a reward is some constant $c$, then the return is \[ 
+ G_t = c \sum_{k = 0} ^ {\infty} \gamma ^ k = \frac{c}{1 - \gamma}
+\]
+\subsection{Unified Notation for Episodic and Continuing Tasks} 
+In the following sections, we describe two kinds of reinforcement learning tasks, one in which the agent-environment interaction naturally breaks down into a sequence of separate episodes (episodic tasks), and one in which it does not (continuing tasks). The former case is mathematically easier because each action affects only the finite number of rewards subsequently received during the episode. If is therefore useful to establish one notation that enable us to talk precisely about both case simultaneously. 
+
+To be precise about episodic requires some additional notation. Rather than one long sequence of time steps, we need to consider a series of episodes, each of which consists of a finite sequence of time steps. We number the time steps of each episode starting anew from zero. Therefore, we have to refer not just to $S_t$, the state representation at time $t$, but to $S_{t, i}$, the state representation at time $t$ at episode $i$. However, it turns out that when we discuss episodic tasks, we almost never have to distinguish between different episodes. We are almost always considering a particular episodes, or starting from something that is true for all episodes. Accordingly, in practice we almost always abuse notation slightly by dropping the explicit reference to episode number. That is, we write $S_t$ to refer to $S_{t, i}$ and so on. 
+
+We need one other convention to obtain a single notation that covers both episodic and continuing tasks. We have defined the return as a sum over a finite number of terms (i.e. write it recursively). The two can be unified by considering episode termination to be entering of a special absorbing state that transitions only to itself and that generates only rewards of zero. 
+
+\subsection{Policies and Value Functions} 
+Almost all reinforcement learning algorithms involve estimating value functions, functions of states (or of state-action pairs) that estimate how good it is for the agent to be in a given state (or how good it is to perform a given action in a given state). The notion of "how good" here is defined in terms of future rewards that can be expected, or, to be precise, in terms of expected return. Of course, the rewards the agent can expect to receive in the future depend on which action it would take. Accordingly, value functions are defined with respect to particular ways of acting, called policies. 
+
+Formally, a \textbf{policy} is a mapping from states to probabilities of selecting each possible action. if the agent following policy $\pi$ at time $t$, then $\pi(a \mid s)$ is the probability that $A_t =a$ if $S_t = s$. Like $p, \pi$ is an ordinary function. Reinforcement learning methods specify how the agent's policy is changed as a result of its experience. 
+The value function of a state $s$ under a policy $\pi$, denoted $v_{\pi} (s)$ is the expected return when starting in $s$ and following $\pi$ thereafter. For Markov Decision Processes, we can define $v_{\pi}$ formally by \[
+v_{\pi}(s) = \mathbb{E}_{\pi}[G_t \mid S_t =s] = \mathbb{E}_{\pi}[\sum_{k = 0} ^ {\infty} \gamma ^ k R_{t + k + 1} \mid S_t =s] 
+\]
+for all $s\in \mathcal{S}$. We call the function $v_{\pi}$ the state-value function for policy $\pi$. Similarly, we define the value of taking action $a$ in state $s$ under policy $\pi$, denoted $q_{\pi}(s, a)$, as the expected return starting from $s$, taking the action $a$, and thereafter following policy $\pi$ : \[ 
+q_{\pi}(s, a) = \mathbb{E}_{\pi}[G_t \mid S_t = s, A_t = a] = \mathbb{E}_{\pi}[\sum_{k = 0} ^ {\infty} \gamma ^ k R_{t + k  + 1} \mid S_t = s, A_t = a]
+\]
+We call $q_{\pi}$ the action-value function for policy $\pi$. The value of $v_{\pi}$, $q_{\pi}$ can be estimated from experience, using Monte Carlo sampling methods as they involve averaging over many random samples of actual returns. 
+
+A fundamental property of value functions used throughout reinforcement learning and dynamic programming is that they satisfy the recursive relationships similar to that which we have already established. For any policy $\pi$ and any state $s$, the following consistency condition holds between the value of $s$ and the value of its possible successor states : \[ 
+v_{\pi}(s) = \mathbb{E}_{\pi}[G_t \mid S_t =s] = \mathbb{E}_{\pi}[R_{t + 1} + \gamma G_{t + 1} \mid S_t = s]
+\]
+\[
+= \mathbb{E}_{\pi}[R_{t + 1} \mid S_t = s]  + \mathbb{E}[\gamma G_{t + 1} \mid S_t = s] = \sum_{r \in \mathcal{R}}  p(r\mid s)  r  + \gamma \mathbb{E}[G_{t + 1} \mid S_{t} = s]
+\]
+\[
+= \sum_{r \in \mathcal{R}} \sum_{a \in \mathcal{A}}\sum_{s' \in \mathcal{S}} p(r, s', a\mid s)  r + \gamma \sum_{s' \in \mathcal{S}} \mathbb{E}_{\pi}[G_{t + 1} \mid S_{t + 1} = s'] p(s' \mid s) 
+\]
+\[
+= \sum_{r \in \mathcal{R}} \sum_{a \in \mathcal{A}}\sum_{s' \in \mathcal{S}} p(r, s'\mid a,  s) \pi(a \mid s)  r + \gamma \sum_{s' \in \mathcal{S}} \mathbb{E}_{\pi}[G_{t + 1} \mid S_{t + 1} = s'] p(s' \mid s) 
+\]
+\[
+= \sum_{r \in \mathcal{R}} \sum_{a \in \mathcal{A}}\sum_{s' \in \mathcal{S}} p(r, s'\mid a,  s) \pi(a \mid s)  r + \gamma \sum_{s' \in \mathcal{S}}\sum_{a\in \mathcal{A}}\sum_{r\in \mathcal{R}} \mathbb{E}_{\pi}[G_{t + 1} \mid S_{t + 1} = s'] p(s', a, r\mid s) 
+\]
+\[
+= \sum_{a \in \mathcal{A}} \pi(a \mid s) \bigg\{ \sum_{s' \in \mathcal{S}} \sum_{r \in \mathcal{R}} p(r, s' \mid  s,a ) \bigg(r + \gamma v_{\pi}(s')\bigg)\bigg\}
+\]
+for all $s \in \mathcal{S}$, where it is implicit that the actions, $a$, are taken from the set $\mathcal{A}(s)$, that the next states, $s'$, are taken from the set $\mathcal{S}$ and that the rewards $r$ are taken from the set $\mathcal{R}$. 
+
+This is also known as the \textbf{Bellman Equation} for $v_{\pi}$. It expresses a relationship between the value of a state and the value of the successor states. Think of looking ahead from a state to its possible successor states. Each open circle represent a state and each solid circle represents a state-action pair. Starting from the state $s$, the root node at the top, the agent could take any of some set of actions. From each of these, the environment could response with one of several next states, $s'$ along with the reward $r$, depending on the dynamics given by the function $p$. The \textbf{Bellman Equations} averages over all possibilities weighting by of course the probability of which. 
+
+\subsection{Optimal Policies and Optimal Value Functions} 
+Solving a reinforcement learning task means, roughly, finding a policy that achieves a lot of reward over the long run. For finite MDPs, we can precisely define an optimal policy in the following way. Value functions define a partial ordering over policies. A policy $\pi$ is defined to be better than or equal to a policy $\pi'$ if its expected return is greater than that of $\pi'$ for all states. In other words, $\pi \ge \pi'$ if and only if $v_{\pi}(s) \ge v_{\pi'}(s)$ for all $s \in \mathcal{S}$. There is always at least one policy that is better than or equal to all other policies. This is an \textbf{optimal policy}. Although there may be more than one, we denote all optimal policies by $\pi_{*}$. They share the same state value function, called the optimal state value function, denoted as $v_{*}$, and defined as \[ 
+ v_{*}(s) = \max_{\pi}v_{\pi}(s) 
+\]
+for all $s\in \mathcal{S}$. Optimal policies also share the same optimal action value function, denote as $q_{*}$, and defined as \[ 
+q_{*}(s, a) = \max_{\pi}q_{\pi}(s,a) 
+\]
+for all $s\in \mathcal{S}, a\in \mathcal{A}(s)$. For the action-state pair $(s, a)$, this function gives the expected return for taking action $a$ in the state $s$ and thereafter following an optimal policy. Thus, we can write $q_ {*}$ in terms of $v_{*}$ as follows : \[ 
+ q_{*}(s, a) = \mathbb{E}[R_{t + 1 } + \gamma v_{*}(S_{t + 1}) \mid S_t = s, A_t = a]
+\]
+

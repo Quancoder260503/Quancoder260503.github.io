@@ -1,0 +1,134 @@
+\section{Contrastive Predicting Coding} 
+\subsection{Motivations and Intuitions} 
+The main intuition behind the approach is to learn the representations that encode the underlying shared information between different parts of the (high-dimensional) signal. At the same time, it discards low-level information and noise that is more local. In time series and high-dimensional modeling, approaches that use next step prediction exploit the local smoothness of the signal. When predicting further in the future, the amount of shared information becomes much lower, and the model needs to infer more global structure. These slow features that span many time steps are often more interesting (object in images, or the story line in books).
+
+One of the challenges of predicting high-dimensional data is that uni-modal losses such as mean-squared error and cross entropy are not very useful, and powerful conditional generative models which need to reconstruct every detail in the data usually required. But these models are computationally expensive and waste capacity at modeling the complex relationships in the data $x$, often ignoring the context $c$. For example, images may contain thousands of bits of information while the high level latent variables such as the class label contain much less information. This suggest that modeling $p(x \mid c)$ directly may not be optimal for the purpose of extracting shared information between $x$ and $c$. When predict future information we instead encode the target $x$ (future) and context $c$ (present) into a compact distributed vector representations (via non-linear learned mappings) in a way that maximally preserves the mutual information of the original signals $x$ and $c$ defined as \[
+I(x; c) = \sum_{x, c} p(x, c) \log \frac{p(x \mid c)}{p(x)}
+\]
+By maximizing the mutual information between the encoded representations, we extract the underlying latent variables the inputs have in common.
+
+\subsection{Contrastive Predictive Coding}
+First, a non-linear encoder $g_{\text{enc}}$ maps the input sequence of observations $x_t$ to sequence of latent representations $z_t = g_{\text{enc}}(x_t)$ potentially with a lower temporal resolution. Next, an auto-regressive model $g_{\text{ar}}$ summarizes all $z_{\le t}$ in the latent space and produces a context latent representation $c_t = g_{\text{ar}}(z_{\le t}) $ 
+As discussed previously, we do not predict the future observations $x_{t + k}$ directly with a generative model $p_k(x_{t +k} \mid c_t)$. Instead, we model a density ratio which preserves the mutual information between $x_{t + k}$ and $c_t$ as follows : \[
+ f_k(x_{t + k}, c_t) \propto \frac{p(x_{t + k} \mid c_t)}{p(x_{t + k}) }
+\]
+Note that the density ratio $f$ can be un-normalized. Although any positive real score can be used here, the author suggested a simple log-bilinear model: 
+\[
+ f_k (x_{t + k} \mid c_t) = \exp(z_{t + k} ^ T W_k c_t)
+\]
+By using the density ratio $f(x_{t + k}, c_t)$ and inferring $z_{t + k}$ with an encoder, we relieve the model from modeling the high dimensional distribution $x_{t_k}$. Although we cannot evaluate $p(x)$ or $p(x \mid c)$ directly, we can use the samples from these distributions, allowing us to use techniques such as Noise-Contrastive Estimation and Importance Sampling that are based on comparing the target value with randomly sampled negative values. 
+
+In the proposed model, either $z_t$ and $c_t$ could be used as representation for downstream tasks. The autoregressive mode output $c_t$ can be used if extra context from the past is useful. 
+
+\subsection{\text{InfoNCE} Loss and Mutual Information Estimation} 
+Both the encoder and the autoregressive model are trained to jointly optimize a loss based on \textbf{NCE}, which we call \textbf{infoNCE}. Given a set $X = \{x_1, x_2, ..., x_N\}$ of $N$ random samples containing one positive sample from $p(x_{t + k} \mid c_t)$ and $N - 1$ samples from the proposal distributions $p(x_{t + k})$, we optimize \[ 
+ \mathcal{L}_N = -\mathbb{E}_{X}[\log \frac{f_k(x_{t + k}, c_t)}{\sum_{x_j \in C}f_k(x_j, c_t)}]
+\]
+The loss in this equation is the categorical cross-entropy of classifying the positive sample correctly,with $f_k / (\sum_{X} f_k)$ being the prediction of the model. Let us write the optimal probability for this loss as $p(d = i \mid X, c_t)$. the probability that sample $x_i$ was drawn from the conditional distribution $p(x_{t + k} \mid c_t)$ rather than the proposal distribution $p(x_{t + k})$ can be derived as follows : \[ 
+ p(d = i \mid X, c_t) = \frac{p(x_i \mid c_t) \prod_{l \neq i} p(x_l)}{\sum_{j = 1} ^ N p(x_j \mid c_t) \prod_{l \neq j} p(x_l)} = \frac{p(x_i \mid c_t) / p(x_i)}{\sum_{j = 1} ^ N p(x_j \mid c_t)/ p(x_j)}
+\]
+As we can see, the optimal value for $f(x_{t + k}, c_t)$ is proportional to $p(x_{t + k} \mid c_t) / p(x_{t + k})$ and this is independent of the choice of the number of negative samples $N - 1$. We can evaluate  the mutual information between the variables $c_ t$ and $x_{t+ k}$ as follows : \[ 
+ I(x_{t + k}, c_t) \ge \log (N) - \mathcal{L}_N
+\]
+which becomes tighter when $N$ becomes larger. Also observe that minimizing the $\text{infoNCE}$ loss $\mathcal{L}_N$ maximizes a lower bound on the mutual information. 
+\[\mathcal{L} ^ {\text{opt}}_N = -\mathbb{E}_{X}[\log \frac{\frac{p(x_{t +k} \mid c_t)}{p(x_{t + k})}}{\frac{p(x_{t + k} \mid c_t)}{p(x_{t + k})} + \sum_{x_j \in X_{\text{neg}}}\frac{p(x_j \mid c_t)}{p(x_j)}}] = \mathbb{E}_X\log[1 + \frac{p(x_{t + k})}{p(x_{t + k} \mid c_t)}\sum_{x_j \in X_{\text{neg}}}\frac{p(x_j \mid c_t)}{p(x_j)}]
+\]
+\[
+\approx \mathbb{E}_{X}[1 + \frac{p(x_{t + k})}{p(x_{t + k} \mid c_t)}(N - 1) \mathbb{E}_{x_j} \frac{p(x_j \mid c_t)}{p(x_j}] = \mathbb{E}_X[ 1 + \frac{p(x_{t + k})}{p(x_{t + k} \mid c_t)}(N - 1)]
+\]
+\[
+\ge \mathbb{E}_{X} \log [\frac{p(x_{t + k})}{p(x_{t + k} \mid c_t)} N] = \log (N)  -I(x_{t + k}, c_t) 
+\]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   

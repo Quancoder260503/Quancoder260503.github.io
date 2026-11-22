@@ -1,0 +1,174 @@
+\section{Improved techniques for training score-based generative models}
+\label{sec:improved}
+
+This section follows \cite{song2020improved}, which improves the stability of NCSNs (\cref{sec:ncsn}).
+
+\subsection{Choosing noise scales}
+
+A single noise scale never produces convincing samples for large images: high noise eases score
+estimation but corrupts samples, low noise gives clean samples but a hard estimation problem. For
+pixels in $[0,1]$, \cite{song2019} use a geometric sequence with $L=10$, $\sigma_1=1$, $\sigma_L=0.01$.
+A small $\sigma_L\ll1$ is natural since sampling ends at the smallest scale. Three questions remain:
+is $\sigma_1=1$ appropriate, is a geometric progression a good choice, and is $L=10$ appropriate for all
+datasets?
+
+\subsubsection{Initial noise scale}
+
+Annealed Langevin dynamics refines coarse, diverse samples at large noise into fine samples at small
+noise; $\sigma_1$ largely controls diversity, but a too large $\sigma_1$ requires more scales. Approximate
+$p_{\mathrm{data}}$ by the empirical distribution $\frac1N\sum_{i=1}^N\delta_{x_i}$ of i.i.d.\ samples. After
+perturbation with $\N(0,\sigma_1^2\I)$ this becomes
+\[
+p_{\sigma_1}(x)=\frac1N\sum_{i=1}^Np_i(x),\qquad p_i(x)=\N(x\mid x_i,\sigma_1^2\I).
+\]
+For diverse samples regardless of initialisation, Langevin dynamics started in one component $p_j$ must
+be able to reach any other component $p_i$.
+
+\begin{proposition}
+\label{prop:improved1}
+Let $r_i(x)=p_i(x)/\sum_{k=1}^Np_k(x)$. Then $\nabla_x\log p_{\sigma_1}(x)=\sum_{i=1}^Nr_i(x)\nabla_x\log p_i(x)$, and for $i\ne j$
+\[
+\E_{x\sim p_i}[r_j(x)]\le\frac12\exp\!\Big(-\frac{\norm{x_i-x_j}^2}{8\sigma_1^2}\Big).
+\]
+\end{proposition}
+\begin{proof}
+\emph{Score.} $\nabla\log\frac1N\sum_kp_k=\frac{\sum_k\nabla p_k}{\sum_kp_k}=\frac{\sum_kp_k\nabla\log p_k}{\sum_kp_k}=\sum_kr_k\nabla\log p_k$.
+
+\emph{Bound.} Since all $p_k\ge0$,
+$\E_{p_i}[r_j]=\int\frac{p_ip_j}{\sum_kp_k}\dd x\le\int\frac{p_ip_j}{p_i+p_j}\dd x$. By the AM--GM inequality
+$p_i+p_j\ge2\sqrt{p_ip_j}$, so $\frac{p_ip_j}{p_i+p_j}\le\frac12\sqrt{p_ip_j}$. Finally the Bhattacharyya
+coefficient of two Gaussians with common covariance $\sigma_1^2\I$ is
+\[
+\int\sqrt{p_ip_j}\,\dd x=\int(2\pi\sigma_1^2)^{-D/2}\exp\!\Big(-\frac{\norm{x-x_i}^2+\norm{x-x_j}^2}{4\sigma_1^2}\Big)\dd x=\exp\!\Big(-\frac{\norm{x_i-x_j}^2}{8\sigma_1^2}\Big),
+\]
+using $\norm{x-x_i}^2+\norm{x-x_j}^2=2\norm{x-\frac{x_i+x_j}2}^2+\frac12\norm{x_i-x_j}^2$.
+\end{proof}
+
+\begin{remark}
+If $\E_{p_i}[r_j]$ is tiny, the score $\sum_kr_k\nabla\log p_k$ ignores $p_j$ on average when started in
+$p_i$, and Langevin dynamics behaves as if $p_j$ did not exist. The bound decays exponentially when
+$\sigma_1$ is small relative to $\norm{x_i-x_j}$, so $\sigma_1$ should be comparable to the largest pairwise
+distance.
+\end{remark}
+
+\begin{technique}[Initial noise scale]
+Choose $\sigma_1$ as large as the maximum Euclidean distance between all pairs of training data points.
+\end{technique}
+
+\subsubsection{Other noise scales}
+
+After fixing $\sigma_1$ and $\sigma_L$ we must choose $L$ and the intermediate scales. Samples of
+$p_{\sigma_i}$ must cover the high-density region of $p_{\sigma_{i-1}}$ for $1<i\le L$ (so that Langevin
+dynamics at level $i$ initialised from level $i-1$ receives reliable gradients). To get guidance without
+an expensive grid search, consider a dataset with a single point, i.e.\ $p_{\sigma_i}=\N(0,\sigma_i^2\I)$.
+In hyperspherical coordinates $p_{\sigma_i}(x)$ factorises into a uniform angular part, shared by all
+scales, and a radial part $p_{\sigma_i}(r)$, $r=\norm x$.
+
+\begin{proposition}[Radial distribution]
+\label{prop:improved2}
+Let $x\sim\N(0,\sigma^2\I_D)$ and $r=\norm x$. Then
+\[
+p(r)=\frac{1}{2^{D/2-1}\Gamma(D/2)}\frac{r^{D-1}}{\sigma^D}\exp\!\Big(-\frac{r^2}{2\sigma^2}\Big),\qquad r>0,
+\]
+and $r-\sqrt D\,\sigma\xrightarrow{d}\N(0,\sigma^2/2)$ as $D\to\infty$.
+\end{proposition}
+\begin{proof}
+\emph{Density.} The Gaussian density depends only on $r$, and the shell $\{r\le\norm x\le r+\dd r\}$ has
+volume $\frac{2\pi^{D/2}}{\Gamma(D/2)}r^{D-1}\dd r$ (surface area of the unit sphere times $r^{D-1}$).
+Hence
+\[
+p(r)=(2\pi\sigma^2)^{-D/2}e^{-r^2/(2\sigma^2)}\,\frac{2\pi^{D/2}}{\Gamma(D/2)}\,r^{D-1},
+\]
+which simplifies to the stated formula.
+
+\emph{Asymptotics.} $u_D:=r^2/(D\sigma^2)=\frac1D\sum_{k=1}^D(x_k/\sigma)^2$ is an average of i.i.d.\ $\chi^2_1$
+variables with mean $1$ and variance $2$, so by the central limit theorem $\sqrt D(u_D-1)\xrightarrow{d}\N(0,2)$. By
+the delta method with $g(u)=\sqrt u$, $g'(1)=\frac12$, $\sqrt D(\sqrt{u_D}-1)\xrightarrow{d}\N(0,\frac24)=\N(0,\frac12)$.
+Since $\sqrt D(\sqrt{u_D}-1)=r/\sigma-\sqrt D$, multiplying by $\sigma$ proves the claim.
+\end{proof}
+
+For image data $D$ ranges from thousands to millions, so we take $p_{\sigma_i}(r)=\N(r\mid m_i,s_i^2)$ with
+$m_i=\sqrt D\sigma_i$, $s_i^2=\sigma_i^2/2$. Since the angular parts coincide, we only need the radial parts of
+consecutive scales to overlap. As $p_{\sigma_{i-1}}(r)$ concentrates on
+$\mathcal I_{i-1}=[m_{i-1}-3s_{i-1},\,m_{i-1}+3s_{i-1}]$, we ask that $p_{\sigma_i}(r\in\mathcal I_{i-1})=C$ for a
+moderately large constant $C$.
+
+\begin{lemma}
+With $\gamma_i=\sigma_{i-1}/\sigma_i$ and $\Phi$ the standard normal CDF,
+\[
+p_{\sigma_i}(r\in\mathcal I_{i-1})=\Phi\big(\sqrt{2D}(\gamma_i-1)+3\gamma_i\big)-\Phi\big(\sqrt{2D}(\gamma_i-1)-3\gamma_i\big).
+\]
+Moreover, if $D>9/2$ and $0<C<\Phi(3)-\Phi(-3)$, the equation $F(\gamma)=C$ with $F(\gamma)$ the right-hand side has
+exactly one solution $\gamma>1$. Hence requiring $p_{\sigma_i}(r\in\mathcal I_{i-1})=C$ for all $i$ forces
+$\gamma_2=\dots=\gamma_L$, i.e.\ a geometric progression.
+\end{lemma}
+\begin{proof}
+Standardise the endpoints of $\mathcal I_{i-1}$ under $\N(\sqrt D\sigma_i,\sigma_i^2/2)$:
+$\frac{\sqrt D\sigma_{i-1}\pm\frac3{\sqrt2}\sigma_{i-1}-\sqrt D\sigma_i}{\sigma_i/\sqrt2}=\sqrt{2D}(\gamma_i-1)\pm3\gamma_i$.
+
+For uniqueness put $k=\sqrt{2D}>3$ and $a=k(\gamma-1)$. With $\varphi$ the standard normal density,
+$F'(\gamma)=\varphi(a+3\gamma)(k+3)-\varphi(a-3\gamma)(k-3)$, and
+$\varphi(a-3\gamma)/\varphi(a+3\gamma)=e^{6a\gamma}$. So $F'(\gamma)<0$ iff $e^{6k(\gamma-1)\gamma}>\frac{k+3}{k-3}$. Since
+$(\gamma-1)\gamma$ increases strictly from $0$ to $\infty$ on $[1,\infty)$, there is a $\gamma^\star>1$ with $F$
+increasing on $[1,\gamma^\star]$ and strictly decreasing on $[\gamma^\star,\infty)$. On $[1,\gamma^\star]$ we have
+$F\ge F(1)=\Phi(3)-\Phi(-3)>C$, and on $[\gamma^\star,\infty)$ $F$ decreases strictly to $0$. By the
+intermediate value theorem $F=C$ has exactly one solution.
+\end{proof}
+
+\begin{technique}[Other noise scales]
+Choose $\{\sigma_i\}_{i=1}^L$ as a geometric progression with common ratio $\gamma$ such that
+$\Phi\big(\sqrt{2D}(\gamma-1)+3\gamma\big)-\Phi\big(\sqrt{2D}(\gamma-1)-3\gamma\big)\approx0.5$.
+\end{technique}
+
+\subsubsection{Incorporating the noise information}
+
+High-resolution images need a large $\sigma_1$ and many noise scales. Previously the noise level entered
+through separate scale and bias parameters in normalisation layers, whose memory grows linearly in $L$
+and which do not apply to networks without normalisation.
+
+\begin{lemma}
+For $x\sim\N(0,\sigma^2\I_D)$, $\nabla_x\log p_\sigma(x)=-x/\sigma^2$, so $\norm{\nabla_x\log p_\sigma(x)}=\norm x/\sigma^2\approx\sqrt D/\sigma$
+for large $D$ (by \cref{prop:improved2}).
+\end{lemma}
+
+Together with the empirical observation $\norm{s_\theta(x,\sigma)}\propto1/\sigma$ for trained NCSNs, this suggests:
+
+\begin{technique}[Noise conditioning]
+Parameterise $s_\theta(x,\sigma)=s_\theta(x)/\sigma$, where $s_\theta(x)$ is an unconditional score network.
+\end{technique}
+
+\subsection{Configuring annealed Langevin dynamics}
+
+We must choose the number $T$ of steps per noise scale and the step-size parameter $\epsilon$
+(previously $\epsilon=2\times10^{-5}$, $T=100$). Again take a single data point,
+$p_{\sigma_i}=\N(0,\sigma_i^2\I)$. Langevin at level $i$ is $x_{t+1}=x_t+\alpha\nabla\log p_{\sigma_i}(x_t)+\sqrt{2\alpha}z_t$,
+initialised with $x_0\sim p_{\sigma_{i-1}}$.
+
+\begin{proposition}
+\label{prop:improved3}
+Let $\gamma=\sigma_{i-1}/\sigma_i$ and $\alpha=\epsilon\sigma_i^2/\sigma_L^2$ with $0<\epsilon<2\sigma_L^2$. Then
+$x_T\sim\N(0,s_T^2\I)$ with
+\[
+\frac{s_T^2}{\sigma_i^2}=\Big(1-\frac\epsilon{\sigma_L^2}\Big)^{2T}\Big(\gamma^2-\frac{2\epsilon}{\sigma_L^2-\sigma_L^2(1-\frac\epsilon{\sigma_L^2})^2}\Big)
++\frac{2\epsilon}{\sigma_L^2-\sigma_L^2(1-\frac\epsilon{\sigma_L^2})^2}.
+\]
+\end{proposition}
+\begin{proof}
+Here $\nabla\log p_{\sigma_i}(x)=-x/\sigma_i^2$, so $x_{t+1}=\rho\,x_t+\sqrt{2\alpha}z_t$ with
+$\rho=1-\alpha/\sigma_i^2=1-\epsilon/\sigma_L^2\in(-1,1)$. By induction (\cref{lem:lingauss}) each $x_t$ is
+centred Gaussian with covariance $s_t^2\I$, where $s_{t+1}^2=\rho^2s_t^2+2\alpha$ and $s_0^2=\sigma_{i-1}^2=\gamma^2\sigma_i^2$.
+The affine recursion has fixed point $s_\star^2=\frac{2\alpha}{1-\rho^2}$, and $s_t^2-s_\star^2=\rho^{2t}(s_0^2-s_\star^2)$.
+Dividing by $\sigma_i^2$ and using $\alpha/\sigma_i^2=\epsilon/\sigma_L^2$ gives
+$s_\star^2/\sigma_i^2=\frac{2\epsilon}{\sigma_L^2(1-\rho^2)}$, which is the stated expression.
+\end{proof}
+
+\begin{remark}
+For good mixing one wants $s_T^2/\sigma_i^2\approx1$ at every scale; note that by \cref{prop:improved3}
+this ratio is the same for all $i$ because $\gamma$ is constant. Making it close to $1$ typically
+requires a large $T$, which makes sampling expensive.
+\end{remark}
+
+\begin{technique}[Annealed Langevin configuration]
+Choose $T$ as large as the computing budget allows, and then select $\epsilon$ so that the expression of
+\cref{prop:improved3} is maximally close to $1$.
+\end{technique}

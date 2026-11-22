@@ -1,0 +1,46 @@
+\documentclass[11pt]{report}
+\input{preamble}
+
+\title{Statistical Machine Learning\\[4pt]\large A Formal Treatment}
+\author{Minh Quan Le}
+\date{February 2026 \quad (formalised edition, November 2026)}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% ------------------------------------------------------------------
+% One file per topic. To add a topic: create chapters/NN_name.tex
+% starting with \chapter{...}\label{ch:...}, then add one \input line.
+% ------------------------------------------------------------------
+
+\part{Foundations}
+\input{chapters/01_intro_probability}
+\input{chapters/02_regression}
+\input{chapters/03_classification}
+
+\part{Kernel methods}
+\input{chapters/04_kernels_svm}
+\input{chapters/05_gaussian_processes}
+
+\part{Latent variable models}
+\input{chapters/06_pca}
+\input{chapters/07_mixtures_em}
+
+\part{Neural networks}
+\input{chapters/08_neural_networks}
+
+\part{Sampling methods}
+\input{chapters/09_sampling}
+\input{chapters/10_mcmc}
+
+\part{Graphical models and inference}
+\input{chapters/11_graphical_models}
+\input{chapters/12_inference}
+\input{chapters/13_variational_inference}
+
+\appendix
+\input{chapters/A_appendix}
+
+\input{references}
+\end{document}

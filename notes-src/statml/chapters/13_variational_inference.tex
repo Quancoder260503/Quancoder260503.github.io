@@ -1,0 +1,124 @@
+\chapter{Variational inference}
+\label{ch:vi}
+
+When the posterior is intractable it must be approximated, either stochastically by sampling
+(\cref{ch:sampling,ch:mcmc}) or deterministically. The Laplace approximation (\cref{def:laplace}) is one deterministic method;
+variational inference is another, which turns inference into optimisation.
+
+\section{The variational objective}
+
+Consider latent variables $\bz$, observed $\bx$ and fixed parameters $\theta$, with prior $p_\theta(\bz)$, likelihood $p_\theta(\bx\mid\bz)$, joint
+$p_\theta(\bx,\bz)=p_\theta(\bx\mid\bz)p_\theta(\bz)$ and posterior $p_\theta(\bz\mid\bx)=p_\theta(\bx,\bz)/p_\theta(\bx)$. The normaliser
+$p_\theta(\bx)=\int p_\theta(\bx,\bz)\dd\bz$ is assumed intractable, so the posterior is approximated by some $q$ in a tractable family $\mathcal Q$.
+
+\begin{definition}[Variational inference]
+Choose $q^*=\argmin_{q\in\mathcal Q}\KL{q(\bz)}{p_\theta(\bz\mid\bx)}$. Optimising over functions makes this a \emph{variational} method. In
+practice $\mathcal Q=\{q_\psi\}$ is parametrised by \emph{variational parameters} $\psi$.
+\end{definition}
+
+\begin{proposition}[Variational free energy]
+\label{prop:vfe}
+\begin{align*}
+\KL{q_\psi(\bz)}{p_\theta(\bz\mid\bx)} &=\mathcal L(\theta,\psi\mid\bx)+\log p_\theta(\bx), \\
+\mathcal L(\theta,\psi\mid\bx) &\coloneqq\E_{q_\psi}\big[\log q_\psi(\bz)-\log p_\theta(\bx,\bz)\big].
+\end{align*}
+Hence minimising the KL over $\psi$ is equivalent to minimising $\mathcal L$, which does not involve $p_\theta(\bx)$, and
+\[
+\mathcal L(\theta,\psi\mid\bx)\ge-\log p_\theta(\bx),
+\]
+with equality iff $q_\psi=p_\theta(\cdot\mid\bx)$. $-\mathcal L$ is the evidence lower bound (ELBO) of \cref{thm:emdecomp}.
+\end{proposition}
+\begin{proof}
+This is \cref{thm:emdecomp} with $Z=\bz$, $X=\bx$ and $q=q_\psi$, rearranged: there $\ln p(X\mid\theta)=\mathcal L(q,\theta)+\mathrm{KL}$, and the $\mathcal L$ here is
+minus the $\mathcal L$ there. The term $\log p_\theta(\bx)$ does not depend on $\psi$.
+\end{proof}
+
+\begin{remark}[Physics view]
+With the \emph{energy} $\mathcal E_\theta(\bz)=-\log p_\theta(\bx,\bz)$,
+\[
+\mathcal L=\E_{q_\psi}[\mathcal E_\theta(\bz)]-\mathbb H[q_\psi]=\text{expected energy}-\text{entropy},
+\]
+the \emph{variational free energy}, an upper bound on the free energy $-\log p_\theta(\bx)$. VI minimises it; at a zero-KL
+minimum the approximation is exact.
+\end{remark}
+
+\section{Form of the variational posterior}
+
+Either choose a convenient parametric form (e.g.\ a multivariate Gaussian) and optimise the ELBO by
+gradient methods, or make the \emph{mean-field} assumption
+\[
+q(\bz)=\prod_{j=1}^Jq_j(\bz_j)
+\]
+over groups $\bz_j$, without fixing the form of each $q_j$; the optimal form then follows by maximising the ELBO over
+one factor at a time (coordinate ascent).
+
+\begin{theorem}[Optimal mean-field factor]
+\label{thm:cavi}
+Holding $q_i$ fixed for $i\neq j$, the ELBO is maximised over $q_j$ by
+\[
+\log q_j^*(\bz_j)=\E_{\prod_{i\neq j}q_i}\big[\log p(\bx,\bz)\big]+\text{const}.
+\]
+\end{theorem}
+\begin{proof}
+As a functional of $q_j$,
+\begin{align*}
+-\mathcal L&=\int q_j\,\E_{-j}[\log p(\bx,\bz)]\dd\bz_j-\int q_j\log q_j\dd\bz_j+\text{const}\\
+&=-\KL{q_j}{\tilde p_j}+\text{const},
+\end{align*}
+where $\tilde p_j(\bz_j)\propto\exp\E_{-j}[\log p(\bx,\bz)]$ and the constant collects the entropies of the other factors. This is maximised
+by $q_j=\tilde p_j$ (\cref{thm:gibbs}).
+\end{proof}
+
+\begin{proposition}[Mean-field underestimates variance]
+\label{prop:mfgauss}
+Let the target be $\N(\bz\mid\boldsymbol\mu,\Lambda^{-1})$, e.g.\ the posterior over a two-dimensional Gaussian mean, with prior $\N(\tilde{\mathbf m},\tilde V)$ and
+likelihood $\prod_n\N(\bx_n\mid\bz,\Sigma)\propto\N(\bz\mid\bar\bx,\frac1N\Sigma)$. The mean-field optimum is $q_j^*(z_j)=\N(z_j\mid\mu_j,\Lambda_{jj}^{-1})$, and
+\[
+\Lambda_{jj}^{-1}\le(\Lambda^{-1})_{jj},
+\]
+with equality iff $z_j$ is uncorrelated with the other components. A full-covariance Gaussian $q$ recovers the posterior exactly.
+\end{proposition}
+\begin{proof}
+By \cref{thm:cavi}, $\log q_j^*$ collects the terms of $-\frac12(\bz-\boldsymbol\mu)\T\Lambda(\bz-\boldsymbol\mu)$ involving $z_j$, averaged over the other factors:
+\[
+\log q_j^*(z_j)=-\frac12\Lambda_{jj}z_j^2+z_j\Big(\Lambda_{jj}\mu_j-\sum_{i\neq j}\Lambda_{ji}(\E[z_i]-\mu_i)\Big)+\text{const},
+\]
+a Gaussian with precision $\Lambda_{jj}$; at the fixed point $\E[z_i]=\mu_i$, so the mean is $\mu_j$. By \cref{thm:condgauss}, $\Lambda_{jj}^{-1}$ is the
+conditional variance
+\begin{align*}
+\Var[z_j\mid\bz_{\setminus j}] &= (\Lambda^{-1})_{jj}-\Sigma_{j,\setminus j}\Sigma_{\setminus j,\setminus j}^{-1}\Sigma_{\setminus j,j} \\
+&\le (\Lambda^{-1})_{jj}.
+\end{align*}
+
+\end{proof}
+
+\begin{remark}
+So a diagonal Gaussian is overconfident. This is a well-known flaw of VI, caused by the mode-seeking
+nature of minimising $\KL{q}{p}$, which heavily penalises $q$ putting mass where $p$ has little. Full covariances are
+exact here but become expensive in high dimensions.
+\end{remark}
+
+\section{Parameter estimation with variational EM}
+
+To learn $\theta$, maximise $\log p(\mathcal D\mid\theta)=\sum_n\log p(\bx_n\mid\theta)$. For a latent variable model
+$p(\mathcal D,\bz_{1:N}\mid\theta)=\prod_np(\bz_n\mid\theta)p(\bx_n\mid\bz_n,\theta)$, each term $\log p(\bx_n\mid\theta)=\log\int p(\bx_n\mid\bz_n,\theta)p(\bz_n\mid\theta)\dd\bz_n$ is
+usually intractable, since it is the normaliser of the exact posterior.
+
+\begin{definition}[Variational EM]
+With per-datapoint variational parameters $\psi_n$ and ELBO $\mathrm{ELBO}(\theta,\psi_n\mid\bx_n)\le\log p(\bx_n\mid\theta)$, maximise
+\begin{align*}
+\mathrm{ELBO}(\theta,\psi_{1:N}\mid\mathcal D) &= \sum_{n=1}^N\mathrm{ELBO}(\theta,\psi_n\mid\bx_n) \\
+&\le \log p(\mathcal D\mid\theta)
+\end{align*}
+alternately over $\psi_{1:N}$ (variational E-step) and $\theta$ (M-step). If the E-step is exact this reduces to EM
+(\cref{alg:em}).
+\end{definition}
+
+\subsection{Stochastic variational inference}
+\planned{Mini-batch, natural-gradient optimisation of the ELBO for large datasets.}
+
+\subsection{Amortised variational inference}
+\planned{An inference network $q_\phi(\bz\mid\bx)$ shared across data points, as in the VAE.}
+
+\section{Gradient-based variational inference}
+\planned{Score-function and reparameterisation gradient estimators of the ELBO.}

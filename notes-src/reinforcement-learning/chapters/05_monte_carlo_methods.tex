@@ -1,0 +1,192 @@
+\section{Monte Carlo Methods}
+In previous sections, we introduced algorithms that can find optimal policies based on the system model. In this part, we start introducing model-free reinforcement learning algorithm that do not presume system models. 
+
+\subsection{An Example : Mean Estimation} 
+We introduce the mean estimation problem to demonstrate how to learn from data rather than a model. We see that the mean estimation can be achieved based on \textbf{Monte Carlo methods}, which refer to a broad class of techniques that use stochastic samples to solve estimation problems. 
+
+Consider a random variable $X$ that can take values from a finite set of real numbers denoted as $\mathcal{X}$. Suppose that our task is to compute the mean of $X$, $\mathbb{E}[X]$. There are typically two approaches two compute this term, the first is based on the model, i.e. the probability distribution or density $p(x)$ if this is tractable. Another way is \textbf{model-free}, when the probability distribution (the model) of $X$ is unknown, suppose that we have samples $\{x_1,x_2, ..., x_n\}$ of $X$. Then, the mean can be approximated as \[ 
+\mathbb{E}[X] = \frac{1}{n}(\sum_{i = 1} ^ n x_i) 
+\]
+The second approach accuracy is indeed more reliable when the number of samples grow, this is shown via \textbf{Law of Large Numbers}. 
+
+\subsection{Monte Carlo Control}
+We are now ready to consider how Monte Carlo estimation can be used in control, to approximate optimal policies. The overall idea is to proceed according to the same pattern, that is the idea of \textbf{generalized policy iteration}. In GPI, one maintains both an approximate policy and an approximate value function. The value function is repeatedly altered to more closely approximate the value function for the current policy, and the policy is repeatedly improved with respect to the current value function. These two kinds of changes work against each other, as each creates a moving target for the other, but together they cause both policy and value function to approach optimality. 
+
+For the moment, let us assume that we do indeed observe an infinite number of episodes and that, in addition, the episodes are generated with exploring starts. Under these assumptions, Monte Carlo methods would compute each $q_{\pi_k}$ exactly for any policy $\pi_k$. 
+
+
+Policy improvement is done by making the policy greedy with respect to the current value function. In this case, we have an action-value function, and therefore no model is needed to construct the greedy policy. For any action value function $q$, the corresponding greedy policy is the one that, for each $s \in \mathcal{S}$, deterministically chooses an action with maximize the action-value : \[ 
+ \pi(s) = \arg \max_a q(s, a)
+\]
+Policy improvement then can be done by constructing $\pi_{k + 1}$ as the greedy policy with respect to $q_{\pi_k}$. The policy improvement theorem then applies to $\pi_k$ and $\pi_{k + 1} $, because for all $s\in \mathcal{S}$, \[ 
+ q_{\pi_k}(s, \pi_{k + 1}(s)) = q_{\pi_k}(s, \arg \max_a q_{\pi_k}(s, a))\]
+ \[= \max_a q_{\pi_k}(s,a) \ge q_{\pi_k}(s, \pi(s)) = v_{\pi_k}(s). 
+\]
+This theorem assures that each $\pi_{k + 1}$ is uniformly better than $\pi_k$, or just as good as $\pi_k$, in which case they are both optimal policies. This in turn assures us that the overall process converges to the optimal policies and optimal value functions.
+
+We made two unlikely assumptions above in order to easily obtain this convergence for the Monte Carlo method. One was that the episodes have exploring starts, and the other was that the policy evaluation could be done in an infinite number of episodes. To obtain a practical algorithm, we will have to remove both assumptions.
+
+\subsection{Monte Carlo Basic} 
+This part introduces the first and simplest MC-based reinforcement learning algorithm. This algorithm is obtained by replacing the model-based policy evaluation step in the policy iteration algorithm. 
+
+\subsubsection{Converting policy iteration to be model-free}
+There are two steps in every iteration of policy iteration algorithm. The first step is \textbf{policy evaluation}, which aims to compute $v_k$ by solving $v_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v_{\pi_k}$. The second step is \textbf{policy improvement}, which aims to compute the greedy policy $\pi_{k + 1} = \arg\max_{\pi} (r_{\pi} + \gamma P_{\pi} v_{\pi_k})$. The element-wise form of the policy improvement step is \[ 
+ \pi_{k + 1}(s) = \arg \max_{\pi} \sum_{a} \pi(a\mid s) [\sum_{r} p(r \mid s,a) r + \gamma \sum_{s'}p(s'\mid s,a) v_{\pi_k}(s') ]
+\]
+\[
+= \arg \max_a \sum_a \pi(a\mid s) q_{\pi_k}(s, a)
+\]
+for all $s\in\mathcal{S}$. It must be noted that the action values lie in the core of these two steps. Specifically, in the first step, the state values are calculated for the purpose of calculating the action values. In the second step, the new policy is generated based on the calculated action values. Let us reconsider how we can calculate the action values. Two approaches are available. 
+\begin{itemize}
+    \item The first one is the model based approach where the probability distribution $p$ is available. In particular, we can fist calculate the state value $v_{\pi_k}$ by solving the Bellman equation. Then, we can compute the action values by using \[ 
+     q_{\pi_k}(s, a) = \sum_{r} p(r\mid s, a) r + \gamma \sum_{s'}p(s' \mid s,a) v_{\pi_k}( s') 
+    \]
+    \item The second approach is a \textbf{model free approach}. Recall that the definition of an action value is \[ 
+      q_{\pi_k}(s, a) = \mathbb{E}[G_t\mid S_t = s, A_t =a] = \mathbb{E}[ R_{t + 1 } + \gamma R_{t + 2} + \gamma ^2 R_{t + 3 } + \cdots \mid S_t = s, A_t = a]
+    \]
+    which is the expected return obtained when starting from $(s, a)$. Since $q_{\pi_k}(s, a)$ is an expectation, it can be estimated by Monte Carlo methods. To do that, starting from $(s,a)$, the agent can interact with the environment by following policy $\pi_k$ and then obtain a certain number of episodes. Suppose that there are $N$ episodes and that the return of the $i$-th episode is $g_{\pi_k} ^ {(i)} (s, a)$. Then, $q_{\pi_k}(s,a)$ can be approximated as \[ 
+     q_{\pi_k}(s,a) = \mathbb{E}[G_t \mid S_t = s, A_t = a] \approx \frac{1}{N} \sum_{i = 1} ^ n g_{\pi_k} ^ {(i)}(s,a) 
+    \]
+\end{itemize}
+Having discussed the idea behind Monte Carlo simulation for policy iterative algorithm, we now come up with the formal description of which. Starting from an initial policy $\pi_0$, the algorithm has two steps in the $k$-th iteration 
+\begin{itemize}
+    \item The first step is \textbf{Policy Evaluation}, this step is used to estimate $q_{\pi_k}(s,a)$ for all pairs of $(s,a) \in \mathcal{S} \times \mathcal{A}$. Specifically, for every $(s,a)$, we collect sufficiently many sampled episodes and use the average returns, denoted as $q_{k}(s,a)$ to approximate $q_{\pi_k}(s,a)$
+    \item The second step is \textbf{Policy Improvement}.  This involves updating $\pi_{k + 1}(s) = \arg \max_{\pi}\sum_a\pi(a\mid s) q_k(s,a) $ for all $s\in \mathcal{S}$. The greedy optimal policy is $\pi_{k + 1} (a_k ^ *  \mid s) = 1 $ where $a_k ^* = \arg  \max_a q_k(s, a)$
+\end{itemize}
+
+This algorithm is very similar to policy iteration algorithm, with the only difference coming from the absent of the model, hence we have to resort to Monte-Carlo methods to estimate $q_{\pi_k}(s,a)$. Since it is guaranteed that policy iteration is convergent, Monte Carlo basic is also convergent given sufficient of samples drawn. 
+However, Monte Carlo basic is too simple to be practical due to its low sample efficiency. We shall discover stronger sampling methods in the next part. 
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=1.0\textwidth]{Img2.png}  
+\end{figure}
+
+\subsection{Monte Carlo Exploring Starts} 
+We next extend the Monte Carlo basic algorithm to obtain another Monte Carlo based reinforcement learning algorithm that is slightly more complicated but more sample efficient. 
+
+\subsubsection{Utilizing samples more efficiently}
+An important aspect of Monte Carlo based reinforcement learning is how to use samples more efficiently. Specially, suppose that we have an episode of samples obtained by following a policy $\pi$ : \[ 
+ s_1 \xrightarrow{a_2} s_2 \xrightarrow{a_4} s_1 \xrightarrow{a_2} s_2 \xrightarrow{a_3} s_5 
+ \xrightarrow{a_1}  \cdots 
+\]
+where the subscripts refer to the state or action indexes rather than time steps. Every time a state-action pair appears in an episode, it is called a \textbf{visit} of that state-action pair. Different strategies can be employed to utilize this visits. 
+
+The first and simplest strategy is to use the \textbf{initial visit}. That is, an episode is only used to estimate the action value of the initial state-action pair that the episode starts from. In the example above, the initial visit strategy is only used to estimate the action value of $(s_1, a_2)$.  
+The Monte Carlo basic algorithm utilizes the initial-visit strategy. However, this strategy is not sample-efficient because the episode also visits many other state action pairs, such as $(s_2, a_4), (s_2, a_3), (s_5, a_1)$ in the above examples. These visits can also be used to estimate the corresponding action values. These visits can also be used to estimate corresponding action values. In particular, we can decompose the episode into multiple episode  
+\begin{itemize}
+    \item $s_1 \xrightarrow{a_2} s_2 \xrightarrow{a_4} s_1 \xrightarrow{a_2} s_2 \xrightarrow{a_3} s_5 
+    \xrightarrow{a_1} \cdots [\text{ original episode}] $
+    \item $s_2 \xrightarrow{a_4}s_1  \xrightarrow{a_2}s_2 \xrightarrow{a_3}s_5 
+    \xrightarrow{a_1} \cdots \text{ [subepisode starting from $(s_2, a_4)$]}$
+    \item $s_1  \xrightarrow{a_2}s_2 \xrightarrow{a_3}s_5 
+    \xrightarrow{a_1} \cdots \text{ [subepisode starting from $(s_1, a_2)$]}$
+    \item $  s_2 \xrightarrow{a_3}s_5 
+    \xrightarrow{a_1} \cdots \text{ [subepisode starting from $(s_2, a_3)$]}$
+    \item $s_5 
+    \xrightarrow{a_1} \cdots \text{ [subepisode starting from $(s_5, a_1)$]}$
+\end{itemize}
+The trajectory generated after the visit of a state-action pair can be viewed as a new episode. These new episodes can be used to estimate more action values. In this way, the samples in the episode can be utilized more efficiently.
+
+Moreover, a state-action pair may be visited multiple time in an episode. For example, $(s_1, a_2)$ is visited twice in the episode. If we only count the first-time visit, this is called a \textbf{first-visit strategy}. If we count every visit of a state-action pair, such a strategy is called \textbf{every-visit}. 
+
+In terms of sample usage efficiency, the every-visit strategy is the best. If an episode is sufficiently long such that it can visit all the state-action pairs many times, then this single episode may be sufficient for estimating for all the action values using every-first strategy. However, the samples obtained by the every-visit strategy are correlated because the trajectory starting from the second visit is merely a subset of the trajectory from the first visit. Nevertheless, the correlation would not be strong if the two visits are far away from each other in the trajectory. 
+
+\subsubsection{Updating policies more efficiently} 
+Another aspect of Monte Carlo based reinforcement learning is when to update the policy. Two strategies are available. 
+\begin{itemize}
+    \item The first strategy is, in the policy evaluation step, to collect all the episodes starting from the same state-action pair and then approximate the action approximate the action value using the average return of these episodes. The drawback of this strategy is that the agent must wait until all the episodes have been collected before the estimate can be updated. 
+    \item The second strategy, which can overcome this drawback, is to use the return of a single episode to approximate the corresponding action value. In this way, we can immediately obtain a rough estimate when receive an episode. Then, the policy can be improved in an episode by episode fashion. 
+\end{itemize}
+
+Since the return of a single episode cannot accurately approximate the corresponding action values. In fact, this strategy falls into the scope of \textbf{generalized policy iteration}, we can still update the policy even if the value estimate is not sufficiently accurate.  
+
+\begin{figure}[h!]
+      \centering      \includegraphics[width=1.0\textwidth]{Img3.png}  
+\end{figure}
+\subsubsection{Algorithm Description}
+The algorithm uses the every-visit strategy. Interestingly, when calculating the discounted return obtained by starting from each state-action pair, the procedure starts from the ending states and traverse back to the starting state. The \textbf{exploring starts} condition requires sufficiently many episodes starting from every state action pair. Only if every state action pair is well explored, can we accurately estimate their action values and hence find the optimal policies. Otherwise if an action is not well explored, its action value may be inaccurately estimated, and this action may not be selected even though it is indeed the best action. 
+ 
+\subsection{Monte Carlo $\epsilon$-Greedy} 
+We next extend the MC exploring starts algorithm by removing the exploring starts condition. This condition actually requires that every state-action pair can be visited sufficiently many times, which can also be achieved based on soft policy. 
+
+
+\subsubsection{$\epsilon$-Greedy Policies}
+A policy is soft if it has a positive probability of taking any action at any state. Consider an extreme case in which we have only a single episode. With a soft policy, a single episode that is sufficiently long can visit every state-action pair many times. Thus, we do not need to generate a large number of episodes starting from different state-action pairs, and then the exploring starts requirement can be removed. 
+
+One type of common soft policies is $\epsilon$-greedy policies. An $\epsilon$  greedy policy is a stochastic policy that has a higher chance of choosing the greedy action and the same non zero probability of taking any other action. Here, the greedy action refers to the action with the greatest action value. In particular, $\epsilon \in[ 0, 1]$. The corresponding $\epsilon$-greedy policy has the following form : \[
+\pi(a \mid s) = 
+\begin{cases}
+    1 - \epsilon + \dfrac{\epsilon}{|\mathcal{A}(s)|} & \text{for the greedy action} \\[6pt]
+    \dfrac{\epsilon}{|\mathcal{A}(s)|} & \text{for non-greedy actions}
+\end{cases}
+\]
+where $|\mathcal{A}(s)|$ denotes the number of actions associated with $s$. 
+When $\epsilon = 0$, $\epsilon$-greedy becomes greedy. When $\epsilon = 1$, the probability of taking any action equals $\frac{1}{|\mathcal{A}(s)|}$
+
+The probability of taking the greedy action is always greater than that of taking any other action because \[
+1 - \frac{\epsilon}{|\mathcal{A}(s)|} (|\mathcal{A}(s)| - 1) = 1 - \epsilon + \frac{\epsilon}{|\mathcal{A}(s)|} \ge \frac{\epsilon}{|\mathcal{A}(s)|}\]
+for any $\epsilon \in [0, 1]$. 
+
+While an $\epsilon$-greedy policy is stochastic, how can we select an action by following such policy ? We can first generate a random number $x$ in $[0, 1]$ by following a uniform distribution, then if $x\ge\epsilon$, then we select the greedy action, otherwise we select an action in $\mathcal{A}(s)$ with the probability $\frac{1}{|\mathcal{A}(s)|}$. In this way, the total probability of selecting the greedy action is $1 - \epsilon + \frac{\epsilon}{|\mathcal{A}(s) |}$ and the probability of selecting any other action is $\frac{\epsilon}{|\mathcal{A}(s)|}$
+\subsubsection{Algorithm Description}
+To integrate $\epsilon$-greedy policies into Monte Carlo Learning, we only need to change the policy improvement step from greedy to $\epsilon$-greedy. 
+In particular, the policy improvement step in Monte Carlo basic and Monte Carlo exploring starts aim to solve \[ 
+ \pi_{k + 1}(s) = \arg \max_{\pi}  \sum_a \pi(a \mid s) q_{\pi_k}(s,a)
+\]
+we know that the solution to this is a greedy policy \[
+\pi_{k + 1} (a \mid s) = 
+\begin{cases}
+    1  & a = a_k ^ * \\[6pt]
+    0, & \text{otherwise}
+\end{cases}
+\]
+where $a_k ^ * = \arg\max_a q_{\pi_k}(s,a)$. Now the policy improvement step is changed to solve \[ 
+ \pi_{k + 1}(s) = \arg \max _{\pi} \sum_a \pi(a \mid s) q_{\pi_k}(s, a)
+\]
+In this way, the solution for this is \[
+\pi(a \mid s) = 
+\begin{cases}
+    1 - \epsilon + \dfrac{\epsilon}{|\mathcal{A}(s)|} & a = a_k ^ * \\[6pt]
+    \dfrac{\epsilon}{|\mathcal{A}(s)|} & \text{otherwise}
+\end{cases}
+\]
+where $a_k ^ * = \arg \max _a q_{\pi_k}(s,a)$. 
+
+\begin{figure}[h!]
+      \centering
+      \includegraphics[width=1.0\textwidth]{Img4.png}  
+\end{figure}
+
+
+\subsection{Off Policy Prediction via Importance Sampling}
+So far we have considered methods for estimating the value functions for a policy given an infinite supply of episodes generated using that policy. Suppose now that all we have are episodes generated from a different policy. That is, suppose that we wish to estimate $v_{\pi}$ or $q_{\pi}$, but all we have are the samples from another policy $\pi$. We call $\pi$ the target policy because learning its value function is the target of the learning process and $\mu$ is the behavior policy because it is the policy controlling the agent and generating behavior. 
+
+In order to use episodes from $\mu$ to estimate values for $\pi $, we must require that every action taken under $\pi$ is also taken under $\mu$.  That is, we require that $\pi(a\mid s) > 0$ implies $\mu( a \mid s) > 0$. This is called the assumption of coverage. 
+
+\textbf{Importance Sampling} is a general technique for estimating the expected values under one distribution given samples from the other. We apply this technique to off-policy learning by weighting the returns according to the relative probability of their trajectories occurring under the target and behavior policies, called \textbf{importance sampling} ratio. Given starting state $S_t$, the probability of the subsequent state action trajectory, $A_t, S_{t + 1}, A_{T + 1}, ..., S_T$, occurring\ under any policy $\pi$ is \[ 
+ \prod_{k = t } ^ {T - 1} \pi(A_k \mid S_k) p(S_{k + 1} \mid S_k, A_k) 
+\] 
+We construct the importance weight as follow : \[ 
+ p_t ^ T = \frac{\prod_{k = t} ^ {T - 1}\pi(A_k \mid S_k) p(S_{k + 1} \mid S_k, A_k)}{\prod_{k = t} ^ {T- 1}\mu(A_k \mid S_k) p(S_{k + 1} \mid S_k, A_k)} = \frac{\prod_{k = t} ^ {T - 1} \pi(A_k \mid S_k)}{\prod_{k = t} ^ {T - 1} \mu (A_k \mid \mu_k)}
+\]
+Note that although the trajectory probabilities depend on MDP transition probabilities, all the transition probabilities cancel and dropout. The importance sampling ratio ends up depending only on the two policies and not at all on the MDP. 
+
+Now we are ready to give a Monte Carlo algorithm that uses a batch of observed episodes following the policy $\mu$ top estimate $v_{\pi}(s)$. It is convenient here to number time steps in a way that increases across episode boundaries. That is, if the first episode of the batches in a terminal state at time $100$, then the next episode begins at the time $t = 101$. In particular, we can define an every visit method, for a first visit method, $\mathcal{T}(s)$ ( defined as the set of all time steps in which state $s$ is visited) would only include time steps that were the first visit method. Also let $T(t)$ denote the first time of termination following time $t$, and $G_t$ denote the return after $t$ up through $T(t)$. Then $\{G_t\}_{t\in \mathcal{T}(s)}$ are the returns that pertain to state $s$, and $\{p_t ^ {T(t)}\}_{t \in \mathcal{T}(s)}$ are the importance sampling ratios. To estimate $v_{\pi}(s)$, we simply scale the returns by the ratios and average result : \[ 
+V(s) = \frac{\sum_{t \in \mathcal{T}(s)}p_t ^ {T(t)}G_t }{|\mathcal{T}(s)|}
+\]
+Another alternative which used weighted importance sampling, defined as \[ 
+ V(s) =\frac{\sum_{t \in \mathcal{T}(s)}\rho _{t} ^ {T(t)}G_t}{\sum_{t\in \mathcal{T}(s)}p_t ^ {T(t)}}
+\]
+
+\subsection{Incremental Implementation}
+Monte Carlo prediction methods can be implemented incrementally, on an episode by episode basis. For off policy Monte Carlo methods, we need to separately consider those that use ordinary importance sampling method and those that use weighted importance sampling method. 
+
+In ordinary importance sampling the returns are scaled by the importance sampling ratio $\rho_t ^ {T(t)}$, then simply averaged. For weighted importance sampling, we have to form a weighted average of returns, and a slightly different incremental algorithm is required. 
+
+Suppose that we have a sequence of returns $G_1, G_2, ..., G_{n - 1}$, all starting in the same state and each with a corresponding random weight $W_i$.  We wish to estimate \[ 
+V_n = \frac{\sum_{k = 1} ^ {n -1}W_k G_k}{\sum_{k = 1} ^ {n - 1}W_k}
+\]
+
+
+\subsection{Off-Policy Control Monte Carlo}
+

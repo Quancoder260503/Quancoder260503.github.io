@@ -1,0 +1,40 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath,amsthm}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{amsfonts}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+\title{COMP4620 : Advanced Topics in Artificial Intelligence (Robot Planning)}
+\author{Minh Quan Le}
+\date{July 2026}
+
+\begin{document}
+
+\maketitle
+
+% ------------------------------------------------------------------
+% One file per chapter, grouped into parts. To add a chapter: create
+% chapters/NN_name.tex starting with \section{...}, then add an \input line.
+% Moving \input lines changes the order on the website too.
+% ------------------------------------------------------------------
+
+\part{Motion planning}
+\input{chapters/01_lecture_1_configuration_space_deterministic}
+\input{chapters/02_lecture_2_motion_based_sampling}
+\input{chapters/03_lecture_3_sampling_based_motion}
+
+\part{Planning under uncertainty}
+\input{chapters/04_lecture_4_frameworks_for_sequential}
+\input{chapters/05_lecture_5_markov_decision_process}
+\input{chapters/06_lecture_6_partially_observable_markov}
+\input{chapters/07_lecture_7_pomdp_solving_continue}
+\input{chapters/08_summarization_notes_about_pomdp_noted}
+
+\part{Reinforcement learning}
+\input{chapters/09_lecture_9_10_11_reinforcement}
+
+\end{document}

@@ -1,0 +1,101 @@
+\section{Building normalising flows with stochastic interpolants}
+\label{sec:interp}
+
+This section follows \cite{albergo2023}.
+
+\subsection{Introduction}
+
+Generative models construct a map that transforms samples of one distribution into samples of another.
+In continuous time this is a map $X_t(x)$, $t\in[0,1]$, pushing the base density $\rho_0$ forward to a
+time-dependent density $\rho_t$ that reaches the target $\rho_1$ at $t=1$; i.e.\ if $x\sim\rho_0$ then $X_t(x)\sim\rho_t$.
+A convenient choice is the flow of an ODE,
+\[
+\frac{\dd}{\dd t}X_t(x)=v_t(X_t(x)),\qquad X_0(x)=x,
+\]
+with velocity field $v_t$. Equivalently (\cref{thm:continuity}) $\rho_t$ satisfies
+$\partial_t\rho_t+\divg(v_t\rho_t)=0$ with $\rho_{t=0}=\rho_0$, $\rho_{t=1}=\rho_1$. The inference problem is to estimate such a
+$v_t$. The approach uses a time-differentiable \emph{interpolant}.
+
+\begin{definition}[Interpolant]
+A map $I:[0,1]\times\R^d\times\R^d\to\R^d$, $(t,x_0,x_1)\mapsto I_t(x_0,x_1)$, with $I_0(x_0,x_1)=x_0$ and
+$I_1(x_0,x_1)=x_1$. Example: the trigonometric interpolant
+\[
+I_t(x_0,x_1)=\cos\big(\tfrac{\pi}{2}t\big)x_0+\sin\big(\tfrac{\pi}{2}t\big)x_1 .
+\]
+\end{definition}
+
+\subsection{Assumptions}
+
+\begin{assumption}
+\label{ass:interp}
+\begin{enumerate}[label=(\roman*)]
+  \item $\rho_0,\rho_1$ are densities on $\R^d$ (absolutely continuous with respect to Lebesgue measure,
+  not necessarily of full support) and continuously differentiable.
+  \item $I_t$ is surjective for each $t\in[0,1]$, satisfies the boundary conditions, is continuously
+  differentiable in $(t,x_0,x_1)$, and $\E\big[\norm{\partial_tI_t(x_0,x_1)}^2\big]<\infty$ (integrated over $t$), where
+  $x_0\sim\rho_0$ and $x_1\sim\rho_1$ are independent.
+\end{enumerate}
+\end{assumption}
+
+\subsection{Stochastic interpolants and their flows}
+
+\begin{definition}
+The \emph{stochastic interpolant} is the process $x_t=I_t(x_0,x_1)$ with $x_0\sim\rho_0$, $x_1\sim\rho_1$
+independent; $\rho_t$ denotes its density. Formally
+$\rho_t(x)=\iint\delta\big(x-I_t(x_0,x_1)\big)\rho_0(x_0)\rho_1(x_1)\dd x_0\dd x_1$, which satisfies $\rho_{t=0}=\rho_0$ and $\rho_{t=1}=\rho_1$.
+\end{definition}
+
+\begin{definition}[Current and velocity]
+The probability current is $j_t(x)=\E\big[\partial_tI_t(x_0,x_1)\mid x_t=x\big]\rho_t(x)$, formally
+$j_t(x)=\iint\partial_tI_t(x_0,x_1)\,\delta\big(x-I_t(x_0,x_1)\big)\rho_0(x_0)\rho_1(x_1)\dd x_0\dd x_1$, and the velocity is
+\[
+v_t(x)=\begin{cases}j_t(x)/\rho_t(x)=\E[\partial_tI_t\mid x_t=x],&\rho_t(x)>0,\\0,&\text{otherwise}.\end{cases}
+\]
+\end{definition}
+
+\begin{proposition}[\cite{albergo2023}, Prop.~1]
+\label{prop:interp}
+Under \cref{ass:interp}:
+\begin{enumerate}[label=(\roman*)]
+  \item $(\rho_t,v_t)$ satisfies the continuity equation $\partial_t\rho_t+\divg(v_t\rho_t)=0$ (in the weak sense);
+  \item $v$ is the unique minimiser (on $\{\rho_t>0\}$) over $\hat v$ of
+  \[
+  G(\hat v)=\int_0^1\E\Big[\norm{\hat v_t(I_t(x_0,x_1))}^2-2\,\partial_tI_t(x_0,x_1)\cdot\hat v_t(I_t(x_0,x_1))\Big]\dd t;
+  \]
+  \item the minimum value is $G(v)=-\int_0^1\E\norm{v_t(x_t)}^2\dd t=-\int_0^1\int\norm{v_t(x)}^2\rho_t(x)\dd x\dd t>-\infty$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) For a smooth compactly supported test function $\varphi$, by the chain rule and the tower property,
+\[
+\frac{\dd}{\dd t}\int\varphi\,\rho_t\dd x=\frac{\dd}{\dd t}\E[\varphi(x_t)]=\E\big[\nabla\varphi(x_t)\cdot\partial_tI_t\big]
+=\E\big[\nabla\varphi(x_t)\cdot v_t(x_t)\big]=\int\nabla\varphi\cdot v_t\rho_t\dd x,
+\]
+(differentiation under $\E$ is justified because $\nabla\varphi$ is bounded and $\partial_tI_t$ is square integrable).
+This is the weak form of $\partial_t\rho_t+\divg(v_t\rho_t)=0$; in the delta notation it reads
+$\partial_t\rho_t=-\nabla\cdot j_t$.
+
+(ii) Disintegrating the expectation with respect to $x_t$,
+\[
+G(\hat v)=\int_0^1\int\Big(\norm{\hat v_t(x)}^2\rho_t(x)-2\,\hat v_t(x)\cdot j_t(x)\Big)\dd x\,\dd t .
+\]
+For each $(t,x)$ with $\rho_t(x)>0$ the integrand is a strictly convex quadratic in $\hat v_t(x)$, minimised
+uniquely at $\hat v_t(x)=j_t(x)/\rho_t(x)=v_t(x)$; $j_t$ vanishes where $\rho_t$ does, as they have the same support.
+
+(iii) Completing the square, $G(\hat v)=\int_0^1\int\norm{\hat v_t-v_t}^2\rho_t\,\dd x\dd t-\int_0^1\int\norm{v_t}^2\rho_t\,\dd x\dd t$,
+which gives the minimum value. It is finite because, by Jensen's inequality for conditional expectations,
+$\E\norm{v_t(x_t)}^2=\E\norm{\E[\partial_tI_t\mid x_t]}^2\le\E\norm{\partial_tI_t}^2<\infty$.
+\end{proof}
+
+\begin{remark}[Optimality gap]
+Define $H(\hat v)=\int_0^1\int\norm{\hat v_t-v_t}^2\rho_t\dd x\dd t\ge0$. The proof of (iii) shows
+$H(\hat v)=G(\hat v)+\int_0^1\E\norm{v_t(x_t)}^2\dd t$. Since
+$\E\norm{\hat v_t(x_t)-\partial_tI_t}^2=G(\hat v)+\E\norm{\partial_tI_t}^2$ (integrated over $t$), the quadratic objective
+$\E\norm{\hat v_t(I_t)-\partial_tI_t}^2$ can be used in place of $G$. However, at $\hat v=v$ it equals
+\[
+\int_0^1\Big(\E\norm{\partial_tI_t}^2-\E\norm{v_t(x_t)}^2\Big)\dd t=\int_0^1\E\big[\tr\Cov(\partial_tI_t\mid x_t)\big]\dd t\ge0,
+\]
+which vanishes only if $\partial_tI_t$ is almost surely a function of $x_t$; this does not happen in general. So
+this objective is generally strictly positive at the optimum and provides no absolute measure of
+convergence, unlike $H$.
+\end{remark}

@@ -1,0 +1,320 @@
+\chapter{Probability distributions}
+\label{app:distributions}
+
+A probability distribution of a random variable $X$ is described by a \emph{probability density function} (PDF) $f$ in the
+continuous case, or a \emph{probability mass function} (PMF) $p$ in the discrete case. These satisfy
+\begin{align*}
+f(x)&\ge0\quad\text{for all }x\in\R,\\
+\int_{-\infty}^{\infty}f(x)\dd x&=1,
+\end{align*}
+and, for a PMF, $p(x)\ge0$ and $\sum_xp(x)=1$.
+
+\section{The exponential distribution}
+
+The exponential distribution models the waiting time between events of a Poisson process, in which events
+occur continuously and independently at a constant average rate. It is used in reliability engineering,
+queueing theory and survival analysis.
+
+\begin{definition}[Exponential distribution]
+$X\sim\operatorname{Exp}(\lambda)$ with \emph{rate} $\lambda>0$ if its PDF is
+\[
+f(x;\lambda)=\begin{cases}\lambda e^{-\lambda x},&x\ge0,\\0,&x<0.\end{cases}
+\]
+\end{definition}
+
+\begin{proposition}[Basic properties]
+\label{prop:expprops}
+Let $X\sim\operatorname{Exp}(\lambda)$.
+\begin{enumerate}[label=(\roman*)]
+  \item The CDF is
+  \begin{align*}
+F(x;\lambda) &=1-e^{-\lambda x}, \\
+x &\ge0.
+\end{align*}
+  \item The moment generating function is
+  \[
+  M_X(t)=\E[e^{tX}]=\frac{\lambda}{\lambda-t},\qquad t<\lambda .
+  \]
+  \item The mean and variance are
+  \begin{align*}
+  \E[X]&=\frac1\lambda,\\
+  \Var(X)&=\frac1{\lambda^2}.
+  \end{align*}
+  Hence the standard deviation equals the mean, and the coefficient of variation is $1$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $\int_0^x\lambda e^{-\lambda u}\dd u=1-e^{-\lambda x}$. (ii) For $t<\lambda$,
+\[
+\int_0^\infty e^{tx}\lambda e^{-\lambda x}\dd x=\frac{\lambda}{\lambda-t};
+\]
+the integral diverges for $t\ge\lambda$. (iii) Expanding $M_X(t)=\sum_{n\ge0}(t/\lambda)^n$ gives $\E[X^n]=n!/\lambda^n$, so
+\begin{align*}
+\E[X]&=\frac1\lambda,\\
+\Var(X)&=\frac2{\lambda^2}-\frac1{\lambda^2}=\frac1{\lambda^2}.\qedhere
+\end{align*}
+\end{proof}
+
+\begin{proposition}[Memorylessness]
+\label{prop:memoryless}
+For all $s,t\ge0$,
+\[
+P(X>s+t\mid X>s)=P(X>t).
+\]
+Conversely, the exponential distributions are the only continuous distributions on $[0,\infty)$ with this property.
+\end{proposition}
+\begin{proof}
+With the survival function $G(x)=P(X>x)=e^{-\lambda x}$,
+\[
+P(X>s+t\mid X>s)=\frac{G(s+t)}{G(s)}=e^{-\lambda t}=G(t).
+\]
+Conversely, memorylessness says $G(s+t)=G(s)G(t)$. A monotone solution of this functional equation with $G(0)=1$ and
+$G(x)\to0$ as $x\to\infty$ is $G(x)=e^{-\lambda x}$ for some $\lambda>0$.
+\end{proof}
+
+In words: having already waited $s$, the probability of waiting a further $t$ is the same as the
+probability of waiting $t$ from the start.
+
+\begin{proposition}[Relations to other distributions]
+\label{prop:exprel}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+  \item $\operatorname{Exp}(\lambda)=\operatorname{Gamma}(1,\lambda)$ (shape $1$, rate $\lambda$).
+  \item If $X_1,\dots,X_n\overset{\text{i.i.d.}}{\sim}\operatorname{Exp}(\lambda)$, then
+  \[
+  \sum_{i=1}^nX_i\sim\operatorname{Gamma}(n,\lambda).
+  \]
+  \item If $X_i\sim\operatorname{Exp}(\lambda_i)$ independently, then
+  \[
+  \min(X_1,\dots,X_n)\sim\operatorname{Exp}\Big(\sum_{i=1}^n\lambda_i\Big);
+  \]
+  in particular the minimum of $n$ i.i.d.\ $\operatorname{Exp}(\lambda)$ variables is $\operatorname{Exp}(n\lambda)$.
+  \item $\lfloor X\rfloor$ is geometric on $\{0,1,2,\dots\}$ with success probability $p=1-e^{-\lambda}$:
+  \[
+  P(\lfloor X\rfloor=k)=(1-p)^kp .
+  \]
+  This links the exponential to the discrete memoryless distribution.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) Compare with the $\operatorname{Gamma}(k,\lambda)$ density $\lambda^kx^{k-1}e^{-\lambda x}/\Gamma(k)$. (ii) By independence the MGF of the sum is
+$\big(\lambda/(\lambda-t)\big)^n$, the MGF of $\operatorname{Gamma}(n,\lambda)$. (iii) By independence,
+\[
+P(\min_iX_i>x)=\prod_ie^{-\lambda_ix}=e^{-(\sum_i\lambda_i)x}.
+\]
+(iv) $P(\lfloor X\rfloor=k)=P(k\le X<k+1)=e^{-\lambda k}(1-e^{-\lambda})$.
+\end{proof}
+
+\section{The Dirichlet distribution}
+
+The Dirichlet distribution is a distribution over probability vectors. It generalises the Beta distribution
+and is the conjugate prior of the categorical and multinomial distributions.
+
+\begin{definition}[Dirichlet distribution]
+Let $\boldsymbol\alpha=(\alpha_1,\dots,\alpha_K)$ with all $\alpha_k>0$, and write
+\[
+\alpha_0=\sum_{k=1}^K\alpha_k .
+\]
+A random vector $\bx=(x_1,\dots,x_K)$ follows $\Dir(\boldsymbol\alpha)$ if it takes values in the $(K-1)$-dimensional simplex
+\[
+\Delta^{K-1}=\Big\{\bx\in\R^K\;\Big|\;x_k\ge0,\ \sum_{k=1}^Kx_k=1\Big\}
+\]
+with density
+\[
+f(\bx;\boldsymbol\alpha)=\frac1{B(\boldsymbol\alpha)}\prod_{k=1}^Kx_k^{\alpha_k-1},
+\]
+with respect to Lebesgue measure on $(x_1,\dots,x_{K-1})$, where $x_K=1-\sum_{k<K}x_k$. The normaliser is the multivariate Beta function
+\[
+B(\boldsymbol\alpha)=\frac{\prod_{k=1}^K\Gamma(\alpha_k)}{\Gamma(\alpha_0)} .
+\]
+\end{definition}
+
+\begin{proposition}[Gamma representation]
+\label{prop:dirgamma}
+If $Y_k\sim\operatorname{Gamma}(\alpha_k,1)$ independently and $S=\sum_kY_k$, then
+\[
+\bx=\frac{(Y_1,\dots,Y_K)}{S}\sim\Dir(\boldsymbol\alpha),
+\]
+independently of $S\sim\operatorname{Gamma}(\alpha_0,1)$.
+\end{proposition}
+\begin{proof}
+The joint density of the $Y_k$ is $\prod_ky_k^{\alpha_k-1}e^{-y_k}/\Gamma(\alpha_k)$. Change variables to $(x_1,\dots,x_{K-1},S)$ with $y_k=Sx_k$; the
+Jacobian is $S^{K-1}$. The density becomes
+\[
+\frac{\prod_kx_k^{\alpha_k-1}}{\prod_k\Gamma(\alpha_k)}\,S^{\alpha_0-1}e^{-S},
+\]
+which factorises into $\Dir(\boldsymbol\alpha)$ in $\bx$ and $\operatorname{Gamma}(\alpha_0,1)$ in $S$. Integrating out $S$ also confirms the normaliser $B(\boldsymbol\alpha)$.
+\end{proof}
+
+\begin{proposition}[Moments]
+\label{prop:dirmoments}
+For $\bx\sim\Dir(\boldsymbol\alpha)$ and $i\neq j$,
+\begin{align*}
+\E[x_k]&=\frac{\alpha_k}{\alpha_0},\\
+\Var(x_k)&=\frac{\alpha_k(\alpha_0-\alpha_k)}{\alpha_0^2(\alpha_0+1)},\\
+\Cov(x_i,x_j)&=-\frac{\alpha_i\alpha_j}{\alpha_0^2(\alpha_0+1)}.
+\end{align*}
+\end{proposition}
+\begin{proof}
+Integrating against the density and using the normaliser,
+\[
+\E\Big[\prod_kx_k^{m_k}\Big]=\frac{B(\boldsymbol\alpha+\mathbf m)}{B(\boldsymbol\alpha)} .
+\]
+With $\Gamma(a+1)=a\Gamma(a)$ this gives
+\begin{align*}
+\E[x_k]&=\frac{\alpha_k}{\alpha_0},\\
+\E[x_k^2]&=\frac{\alpha_k(\alpha_k+1)}{\alpha_0(\alpha_0+1)},\\
+\E[x_ix_j]&=\frac{\alpha_i\alpha_j}{\alpha_0(\alpha_0+1)}.
+\end{align*}
+Subtracting products of means gives the variance and covariance.
+\end{proof}
+
+\begin{remark}[Concentration]
+$\alpha_0$ controls how concentrated the distribution is.
+\begin{itemize}
+  \item If all $\alpha_k=1$, the distribution is uniform on the simplex.
+  \item If all $\alpha_k>1$, mass concentrates around the interior mode $x_k=(\alpha_k-1)/(\alpha_0-K)$, favouring balanced
+  probability vectors; larger $\alpha_0$ means tighter concentration, since the variances are $O(1/\alpha_0)$.
+  \item If all $\alpha_k<1$, mass concentrates near the vertices and edges of the simplex, favouring sparse probability vectors.
+\end{itemize}
+\end{remark}
+
+\begin{proposition}[Conjugacy]
+\label{prop:dirconj}
+If $\boldsymbol\pi\sim\Dir(\boldsymbol\alpha)$ and, given $\boldsymbol\pi$, the counts $\mathbf n=(n_1,\dots,n_K)$ are multinomial with probabilities $\boldsymbol\pi$, then
+\[
+\boldsymbol\pi\mid\mathbf n\sim\Dir(\boldsymbol\alpha+\mathbf n).
+\]
+\end{proposition}
+\begin{proof}
+By Bayes' theorem,
+\[
+p(\boldsymbol\pi\mid\mathbf n)\propto\prod_k\pi_k^{n_k}\prod_k\pi_k^{\alpha_k-1}=\prod_k\pi_k^{\alpha_k+n_k-1},
+\]
+the kernel of $\Dir(\boldsymbol\alpha+\mathbf n)$.
+\end{proof}
+
+\begin{remark}
+This closed-form update is why the Dirichlet is used throughout Bayesian statistics and topic models such as
+latent Dirichlet allocation. For $K=2$, $\Dir(\alpha_1,\alpha_2)$ is the Beta distribution $\operatorname{Beta}(\alpha_1,\alpha_2)$ for $x_1$.
+\end{remark}
+
+\chapter{Convex and concave functions}
+\label{app:convex}
+
+Many optimisation algorithms are guaranteed to find a global minimum only when the objective is convex.
+See \cite{boyd2004} for proofs of the standard facts collected here.
+
+\begin{definition}[Convexity]
+A function $f:\mathcal D\to\R$ on a convex set $\mathcal D\subseteq\R^n$ is \emph{convex} if for all $\bx,\by\in\mathcal D$ and $\theta\in[0,1]$,
+\[
+f\big(\theta\bx+(1-\theta)\by\big)\le\theta f(\bx)+(1-\theta)f(\by).
+\]
+It is \emph{strictly convex} if the inequality is strict whenever $\bx\neq\by$ and $\theta\in(0,1)$. It is \emph{concave} if $-f$ is convex, i.e.
+\[
+f\big(\theta\bx+(1-\theta)\by\big)\ge\theta f(\bx)+(1-\theta)f(\by).
+\]
+\end{definition}
+
+\begin{theorem}[First- and second-order conditions]
+\label{thm:convexcond}
+Let $\mathcal D$ be open and convex.
+\begin{enumerate}[label=(\roman*)]
+  \item If $f$ is differentiable, $f$ is convex if and only if for all $\bx,\by\in\mathcal D$
+  \[
+  f(\by)\ge f(\bx)+\nabla f(\bx)\T(\by-\bx).
+  \]
+  So every tangent hyperplane is a global under-estimator of $f$.
+  \item If $f$ is twice differentiable, $f$ is convex if and only if its Hessian is positive semi-definite everywhere:
+  \[
+  \nabla^2f(\bx)\succeq0\quad\text{for all }\bx\in\mathcal D .
+  \]
+  Likewise $f$ is concave if and only if $\nabla^2f(\bx)\preceq0$ everywhere.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Jensen's inequality]
+\label{thm:jensen}
+If $f$ is convex and $X$ is a random vector with $\E[X]\in\mathcal D$ and finite expectations, then
+\[
+f\big(\E[X]\big)\le\E\big[f(X)\big].
+\]
+For concave $f$ the inequality is reversed.
+\end{theorem}
+\begin{proof}
+For differentiable $f$, apply \cref{thm:convexcond}(i) with $\bx=\E[X]$ and $\by=X$, and take expectations:
+\[
+\E[f(X)]\ge f(\E[X])+\nabla f(\E[X])\T\big(\E[X]-\E[X]\big)=f(\E[X]).
+\]
+In general, replace the gradient by a subgradient, which exists at interior points of the domain of a convex function.
+\end{proof}
+
+\begin{remark}
+Jensen's inequality gives Gibbs' inequality (\cref{thm:gibbs}) and the evidence lower bound (\cref{thm:emdecomp,prop:vfe}).
+\end{remark}
+
+\begin{example}
+Convex: $x^2$, $e^x$, $\lvert x\rvert$, $\norm{\bx}_p$ for $p\ge1$, and $\bx\T A\bx$ for $A\succeq0$. Concave: $\log x$ on $x>0$, $\sqrt x$ on $x\ge0$, and $-e^x$.
+\end{example}
+
+\begin{proposition}[Operations preserving convexity]
+\label{prop:convexops}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+  \item Non-negative combinations: $\sum_iw_if_i$ with $w_i\ge0$ and each $f_i$ convex.
+  \item Pointwise maxima: $\bx\mapsto\max_if_i(\bx)$ with each $f_i$ convex.
+  \item Affine pre-composition: $\bx\mapsto f(A\bx+\mathbf b)$ with $f$ convex.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Each follows directly from the definition. For (ii), with $\bz=\theta\bx+(1-\theta)\by$, every
+\begin{align*}
+f_i(\bz) &\le \theta f_i(\bx)+(1-\theta)f_i(\by) \\
+&\le \theta\max_jf_j(\bx)+(1-\theta)\max_jf_j(\by);
+\end{align*}
+
+take the maximum over $i$. For (iii), the map $\bx\mapsto A\bx+\mathbf b$ preserves convex combinations.
+\end{proof}
+
+\chapter{Code}
+\label{app:code}
+
+The scripts below are also in the project's \texttt{code/} folder. They use NumPy, scikit-learn and Matplotlib.
+
+\section{Bayesian linear regression}
+
+The posterior of \cref{ch:regression}, with the predictive mean and variance at a test input.
+
+\lstinputlisting[language=Python]{code/bayesian_linear_regression.py}
+
+\section{Gaussian process regression}
+
+Prediction with a fixed kernel, then learning the kernel hyperparameters by maximising the log marginal
+likelihood (\cref{ch:gp}).
+
+\lstinputlisting[language=Python]{code/gp_regression.py}
+
+\section{Gaussian process classification versus logistic regression}
+
+\lstinputlisting[language=Python]{code/gpc_vs_logistic_regression.py}
+
+\begin{figure}[h]
+\centering
+\maybefigure{lr_vs_gpc.png}{\textwidth}
+\caption{The linear decision boundary of logistic regression versus the non-linear boundary of a GP classifier
+with an RBF kernel, on the two-moons data.}
+\end{figure}
+
+\section{Bayesian linear regression versus Gaussian process regression}
+
+Adding more basis functions to Bayesian linear regression brings it closer to a GP, which corresponds to
+infinitely many basis functions.
+
+\lstinputlisting[language=Python]{code/blr_vs_gp.py}
+
+\begin{figure}[h]
+\centering
+\maybefigure{blr_to_gp.png}{\textwidth}
+\caption{Posterior means and $\pm1$ and $\pm2$ standard-deviation bands for Bayesian ridge regression with polynomial features of
+increasing degree, and for a GP with an RBF kernel.}
+\end{figure}

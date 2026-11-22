@@ -1,0 +1,315 @@
+\section{Score-based generative modelling through stochastic differential equations}
+\label{sec:sde}
+
+This section follows \cite{song2021sde}. Creating noise from data is easy; creating data from noise is
+generative modelling. A forward SDE smoothly transforms the data distribution into a known prior by
+slowly injecting noise; a reverse-time SDE transforms the prior back by slowly removing it. The reverse
+SDE depends only on the time-dependent score of the perturbed distributions, which is estimated with a
+neural network, and samples are generated with numerical SDE solvers.
+
+Instead of finitely many noise distributions one considers a continuum indexed by time, evolving
+according to a diffusion process with no learnable parameters. The framework offers:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Flexible sampling and likelihoods}: any general-purpose SDE solver can integrate the
+  reverse SDE; an equivalent ODE gives exact likelihoods.
+  \item \textbf{Controllable generation}: conditioning on information not available during training,
+  since the conditional reverse SDE can be estimated from unconditional scores (class-conditional
+  generation, inpainting, colourisation, inverse problems) without retraining.
+  \item \textbf{A unified framework}: SMLD and DDPM appear as discretisations of two particular SDEs.
+\end{itemize}
+
+\subsection{Review of the discrete models}
+
+\subsubsection{Score matching with Langevin dynamics (SMLD)}
+\label{sec:smld}
+
+Let $p_\sigma(\tilde x\mid x)=\N(\tilde x\mid x,\sigma^2\I)$ and $p_\sigma(\tilde x)=\int p_{\mathrm{data}}(x)p_\sigma(\tilde x\mid x)\dd x$.
+Here the noise scales are indexed in \emph{increasing} order,
+$\sigma_{\min}=\sigma_1<\sigma_2<\dots<\sigma_N=\sigma_{\max}$ (the reverse of \cref{sec:ncsn}), with
+$p_{\sigma_{\min}}\approx p_{\mathrm{data}}$ and $p_{\sigma_{\max}}\approx\N(0,\sigma_{\max}^2\I)$. The NCSN is
+trained with
+\[
+\theta^*=\argmin_\theta\sum_{i=1}^N\sigma_i^2\,\E_{p_{\mathrm{data}}(x)}\E_{p_{\sigma_i}(\tilde x\mid x)}\big[\norm{s_\theta(\tilde x,\sigma_i)-\nabla_{\tilde x}\log p_{\sigma_i}(\tilde x\mid x)}^2\big].
+\]
+With sufficient data and capacity, $s_{\theta^*}(x,\sigma)=\nabla_x\log p_\sigma(x)$ almost everywhere for
+$\sigma\in\{\sigma_i\}$. Sampling runs $M$ Langevin steps per level,
+\[
+x_i^m=x_i^{m-1}+\epsilon_is_{\theta^*}(x_i^{m-1},\sigma_i)+\sqrt{2\epsilon_i}\,z_i^m,\qquad m=1,\dots,M,
+\]
+for $i=N,N-1,\dots,1$, with $x_N^0\sim\N(0,\sigma_{\max}^2\I)$ and $x_i^0=x_{i+1}^M$ for $i<N$. As
+$M\to\infty$ and $\epsilon_i\to0$, $x_1^M$ becomes an exact sample of $p_{\sigma_{\min}}\approx p_{\mathrm{data}}$
+under regularity conditions.
+
+\subsubsection{Denoising diffusion probabilistic models (DDPM)}
+\label{sec:ddpm}
+
+Let $0<\beta_1,\dots,\beta_N<1$. For $x_0\sim p_{\mathrm{data}}$ build the Markov chain
+$p(x_i\mid x_{i-1})=\N(x_i\mid\sqrt{1-\beta_i}\,x_{i-1},\beta_i\I)$. With $\alpha_i=1-\beta_i$ and
+$\ab_i=\prod_{j\le i}\alpha_j$, \cref{lem:forwardmarg} gives
+$p_{\ab_i}(x_i\mid x_0)=\N(x_i\mid\sqrt{\ab_i}\,x_0,(1-\ab_i)\I)$; let
+$p_{\ab_i}(\tilde x)=\int p_{\mathrm{data}}(x)p_{\ab_i}(\tilde x\mid x)\dd x$. The scales are chosen so that $x_N$ is
+approximately $\N(0,\I)$. The reverse chain is
+$p_\theta(x_{i-1}\mid x_i)=\N\big(x_{i-1}\mid\frac1{\sqrt{1-\beta_i}}(x_i+\beta_is_\theta(x_i,i)),\beta_i\I\big)$
+(the score parameterisation of \cref{prop:scoreparam}), trained with the re-weighted ELBO
+\[
+\theta^*=\argmin_\theta\sum_{i=1}^N(1-\ab_i)\,\E_{p_{\mathrm{data}}(x)}\E_{p_{\ab_i}(\tilde x\mid x)}\big[\norm{s_\theta(\tilde x,i)-\nabla_{\tilde x}\log p_{\ab_i}(\tilde x\mid x)}^2\big].
+\]
+\emph{Ancestral sampling} draws $x_N\sim\N(0,\I)$ and sets
+$x_{i-1}=\frac{1}{\sqrt{1-\beta_i}}\big(x_i+\beta_is_{\theta^*}(x_i,i)\big)+\sqrt{\beta_i}\,z_i$ for $i=N,\dots,1$, i.e.\
+ancestral sampling of the graphical model $\prod_ip_\theta(x_{i-1}\mid x_i)$.
+
+\begin{remark}[Common structure]
+Both objectives are weighted sums of DSM objectives, so in both cases the optimum matches the score of
+the perturbed distribution. The weights have the same functional form:
+$\E\norm{\nabla\log p_{\sigma_i}(\tilde x\mid x)}^2=\E\norm{(x-\tilde x)/\sigma_i^2}^2=D/\sigma_i^2$ and
+$\E\norm{\nabla\log p_{\ab_i}(\tilde x\mid x)}^2=D/(1-\ab_i)$, so
+$\sigma_i^2\propto1/\E\norm{\nabla\log p_{\sigma_i}(\tilde x\mid x)}^2$ and
+$(1-\ab_i)\propto1/\E\norm{\nabla\log p_{\ab_i}(\tilde x\mid x)}^2$.
+\end{remark}
+
+\subsection{Perturbing data with SDEs}
+
+\begin{definition}[Forward SDE]
+A diffusion process $\{x(t)\}_{t\in[0,T]}$ with $x(0)\sim p_0=p_{\mathrm{data}}$ and $x(T)\sim p_T$ (a tractable
+prior with no information about $p_0$, e.g.\ a fixed Gaussian) is defined as the solution of the Itô SDE
+\[
+\dd x=f(x,t)\,\dd t+g(t)\,\dd w,
+\]
+with $w$ a standard Wiener process, drift $f(\cdot,t):\R^d\to\R^d$ and scalar diffusion coefficient
+$g:[0,T]\to\R$. If $f$ and $g$ are globally Lipschitz in state and time, the SDE has a unique strong
+solution \cite{oksendal2003}. We write $p_t$ for the density of $x(t)$ and $p_{st}(x(t)\mid x(s))$ for the
+transition kernel from time $s$ to $t$, $0\le s<t\le T$.
+\end{definition}
+
+More generally one can take a state-dependent matrix diffusion,
+$\dd x=f(x,t)\dd t+G(x,t)\dd w$ with $G(\cdot,t):\R^d\to\R^{d\times d}$.
+
+\begin{theorem}[Reverse-time SDE, \cite{anderson1982}]
+\label{thm:reverse}
+Under regularity conditions, the time reversal of $\dd x=f(x,t)\dd t+G(x,t)\dd w$ is the diffusion
+\[
+\dd x=\Big\{f(x,t)-\nabla\cdot\big[G(x,t)G(x,t)^{\top}\big]-G(x,t)G(x,t)^{\top}\nabla_x\log p_t(x)\Big\}\dd t+G(x,t)\,\dd\bar w,
+\]
+where $\bar w$ is a Wiener process running backwards from $T$ to $0$, $\dd t$ is a negative time
+increment, and for a matrix field $F=(f^1,\dots,f^d)^{\top}$ (rows $f^i$),
+$\nabla\cdot F:=(\nabla\cdot f^1,\dots,\nabla\cdot f^d)^{\top}$. When $G(x,t)=g(t)\I$ this reduces to
+\[
+\dd x=\big[f(x,t)-g(t)^2\nabla_x\log p_t(x)\big]\dd t+g(t)\,\dd\bar w.
+\]
+\end{theorem}
+
+Hence once the scores $\nabla_x\log p_t$ are known for all $t$, we can simulate the reverse diffusion from
+$x(T)\sim p_T$ to obtain samples of $p_0$.
+
+\subsubsection{Estimating scores for the SDE}
+
+\begin{definition}[Continuous-time DSM objective]
+With a positive weighting $\lambda:[0,T]\to\R_{>0}$ and $t$ drawn from a distribution on $[0,T]$ (e.g.\
+uniform),
+\[
+\theta^*=\argmin_\theta\;\E_t\Big\{\lambda(t)\,\E_{x(0)\sim p_0}\E_{x(t)\sim p_{0t}(\cdot\mid x(0))}\big[\norm{s_\theta(x(t),t)-\nabla_{x(t)}\log p_{0t}(x(t)\mid x(0))}^2\big]\Big\}.
+\]
+\end{definition}
+
+\begin{proposition}
+With sufficient data and model capacity, the minimiser satisfies $s_{\theta^*}(x,t)=\nabla_x\log p_t(x)$ for
+almost all $x$ and $t$ (the \emph{marginal} score, not the conditional one).
+\end{proposition}
+\begin{proof}
+For each fixed $t$, \cref{thm:dsm} (with $q_0=p_0$, kernel $p_{0t}$) shows the inner objective equals
+$\E_{p_t}\norm{s_\theta(\cdot,t)-\nabla\log p_t}^2$ plus a constant. Since $\lambda>0$, the outer
+expectation is minimised by minimising every inner term.
+\end{proof}
+
+\begin{remark}
+A typical choice is $\lambda(t)\propto1/\E\big[\norm{\nabla_{x(t)}\log p_{0t}(x(t)\mid x(0))}^2\big]$. Other score
+matching variants (sliced, finite-difference) can be used instead of DSM. DSM needs the transition
+kernel $p_{0t}$: when $f(\cdot,t)$ is affine the kernel is Gaussian with mean and covariance in closed
+form (\cref{lem:linsde}); otherwise one may solve Kolmogorov's forward equation, or use sliced score
+matching, which avoids $\nabla\log p_{0t}$:
+\[
+\theta^*=\argmin_\theta\E_t\Big\{\lambda(t)\E_{x(0)}\E_{x(t)}\E_{v\sim p_v}\Big[\frac12\norm{s_\theta(x(t),t)}^2+v^{\top}\nabla_xs_\theta(x(t),t)\,v\Big]\Big\},
+\qquad\E[v]=0,\ \Cov[v]=\I.
+\]
+\end{remark}
+
+\subsection{VE, VP and sub-VP SDEs}
+
+\begin{definition}
+\label{def:vevp}
+Let $\sigma:[0,1]\to[0,\infty)$ be increasing and $C^1$, $\beta:[0,1]\to(0,\infty)$ continuous, and
+$B(t)=\int_0^t\beta(s)\dd s$.
+\begin{itemize}[leftmargin=*]
+  \item \emph{Variance Exploding} (VE): $\dd x=\sqrt{\frac{\dd[\sigma^2(t)]}{\dd t}}\,\dd w$.
+  \item \emph{Variance Preserving} (VP): $\dd x=-\frac12\beta(t)x\,\dd t+\sqrt{\beta(t)}\,\dd w$.
+  \item \emph{sub-VP}: $\dd x=-\frac12\beta(t)x\,\dd t+\sqrt{\beta(t)\big(1-e^{-2B(t)}\big)}\,\dd w$.
+\end{itemize}
+\end{definition}
+
+\subsubsection{Discrete chains converge to the VE and VP SDEs}
+
+This fills in the convergence lemma: the noise perturbations of SMLD and DDPM are discretisations of
+the VE and VP SDEs. Index the chains by $t_i=i/N$, $\Delta t=1/N$.
+
+\begin{lemma}[SMLD is an exact discretisation of VE]
+\label{lem:smldve}
+Let $x_i=x_{i-1}+\sqrt{\sigma_i^2-\sigma_{i-1}^2}\,z_{i-1}$, $i=1,\dots,N$, with i.i.d.\ $z_{i-1}\sim\N(0,\I)$,
+$\sigma_0:=0$ and $\sigma_i=\sigma(t_i)$. Let $x(t)$ solve the VE SDE with $x(0)=x_0$. Then
+$(x_0,x_1,\dots,x_N)\overset{d}{=}(x(t_0),x(t_1),\dots,x(t_N))$ (when $\sigma(0)=0$; in general replace $\sigma_0$
+by $\sigma(0)$).
+\end{lemma}
+\begin{proof}
+The VE SDE has zero drift, so $x(t_i)-x(t_{i-1})=\int_{t_{i-1}}^{t_i}g(s)\dd w(s)$ with $g^2=\dd\sigma^2/\dd t$.
+These increments are independent (disjoint intervals of Brownian motion), independent of $x(0)$, and
+Gaussian with covariance $\int_{t_{i-1}}^{t_i}g^2\dd s\,\I=(\sigma^2(t_i)-\sigma^2(t_{i-1}))\I$ by the Itô isometry.
+This is exactly the law of the chain's increments.
+\end{proof}
+
+\begin{lemma}[DDPM converges to VP]
+\label{lem:ddpmvp}
+Let $\beta_i=\beta(t_i)\Delta t$ and $x_i=\sqrt{1-\beta_i}\,x_{i-1}+\sqrt{\beta_i}\,z_{i-1}$ with i.i.d.\
+$z_{i-1}\sim\N(0,\I)$ independent of $x_0$. For $t\in(0,1]$ let $i_N(t)=\lfloor tN\rfloor$. Then, conditionally on
+$x_0$, $x_{i_N(t)}$ converges in distribution as $N\to\infty$ to $\N\big(e^{-B(t)/2}x_0,(1-e^{-B(t)})\I\big)$,
+which is the law of $x(t)$ for the VP SDE started at $x_0$ (\cref{prop:kernels}). The same holds for all
+finite-dimensional distributions.
+\end{lemma}
+\begin{proof}
+By the computation in \cref{lem:forwardmarg}, $x_i\mid x_0\sim\N\big(\sqrt{P_i}\,x_0,(1-P_i)\I\big)$ with
+$P_i=\prod_{j=1}^i(1-\beta(t_j)\Delta t)$. Since $\beta$ is continuous on $[0,1]$, for $N$ large
+$\log(1-\beta(t_j)\Delta t)=-\beta(t_j)\Delta t+O(\Delta t^2)$ uniformly in $j$, so
+\[
+\log P_{i_N(t)}=-\sum_{j=1}^{i_N(t)}\beta(t_j)\Delta t+O(\Delta t)\longrightarrow-\int_0^t\beta(s)\dd s=-B(t),
+\]
+a Riemann sum. Hence the means and covariances converge, and Gaussian laws with converging parameters
+converge in distribution (their characteristic functions converge). For finite-dimensional
+distributions apply the same argument to the increments between grid points, which are conditionally
+independent Gaussians with coefficients $\prod_{j}(1-\beta_j)$ over the corresponding index ranges.
+\end{proof}
+
+\begin{remark}[The heuristic behind the lemmas]
+With $\Delta t=1/N$,
+\[
+x(t+\Delta t)=x(t)+\sqrt{\sigma^2(t+\Delta t)-\sigma^2(t)}\,z(t)\approx x(t)+\sqrt{\tfrac{\dd\sigma^2}{\dd t}\Delta t}\,z(t)
+\]
+by a first-order Taylor expansion of $\sigma^2$, and $\sqrt{\Delta t}\,z(t)\overset d=w(t+\Delta t)-w(t)$; letting
+$\Delta t\to0$ formally gives $\dd x=\sqrt{\dd\sigma^2/\dd t}\,\dd w$. Similarly, with
+$\sqrt{1-\beta(t)\Delta t}=1-\frac12\beta(t)\Delta t+O(\Delta t^2)$ one gets
+$x(t+\Delta t)\approx x(t)-\frac12\beta(t)x(t)\Delta t+\sqrt{\beta(t)}\,(w(t+\Delta t)-w(t))$, the Euler--Maruyama scheme of
+the VP SDE. Dividing by $\Delta t$ and writing ``$\dd w/\dd t$'' is only formal (white noise is not a
+function); \cref{lem:smldve,lem:ddpmvp} are the rigorous statements.
+\end{remark}
+
+\subsubsection{Moments and perturbation kernels}
+
+\begin{proposition}[Perturbation kernels]
+\label{prop:kernels}
+Conditionally on $x(0)$, $x(t)$ is Gaussian in all three cases:
+\begin{align*}
+\text{VE:}\quad&p_{0t}(x(t)\mid x(0))=\N\big(x(t)\mid x(0),[\sigma^2(t)-\sigma^2(0)]\I\big),\\
+\text{VP:}\quad&p_{0t}(x(t)\mid x(0))=\N\big(x(t)\mid e^{-B(t)/2}x(0),\,(1-e^{-B(t)})\I\big),\\
+\text{sub-VP:}\quad&p_{0t}(x(t)\mid x(0))=\N\big(x(t)\mid e^{-B(t)/2}x(0),\,(1-e^{-B(t)})^2\I\big).
+\end{align*}
+In particular VP and sub-VP have the same mean.
+\end{proposition}
+\begin{proof}
+All three are scalar-drift linear SDEs, so \cref{lem:linsde} applies with $s=0$.
+VE: $f=0$, $\Psi\equiv1$, variance $\int_0^tg^2=\sigma^2(t)-\sigma^2(0)$.
+VP: $f=-\frac12\beta$, $\Psi(t,\tau)=e^{-(B(t)-B(\tau))/2}$, variance
+$\int_0^t\beta(\tau)e^{-(B(t)-B(\tau))}\dd\tau=e^{-B(t)}\big[e^{B(\tau)}\big]_0^t=1-e^{-B(t)}$.
+sub-VP: same $\Psi$, variance
+\begin{align*}
+\int_0^t\beta(\tau)\big(1-e^{-2B(\tau)}\big)e^{-B(t)+B(\tau)}\dd\tau&=e^{-B(t)}\int_0^t\big(\beta e^{B}-\beta e^{-B}\big)\dd\tau\\
+&=e^{-B(t)}\big[(e^{B(t)}-1)+(e^{-B(t)}-1)\big]=(1-e^{-B(t)})^2.\qedhere
+\end{align*}
+\end{proof}
+
+\begin{remark}[Direct computation of the mean]
+Equivalently, taking expectations in the integral form
+$x(t)=x(0)+\int_0^t-\frac12\beta(s)x(s)\dd s+\int_0^tg(s)\dd w(s)$, the Itô integral has mean zero (it is a
+martingale since $\int_0^tg^2<\infty$), and Fubini gives $m(t)=\E[x(t)\mid x(0)]$ satisfying
+$m'(t)=-\frac12\beta(t)m(t)$, $m(0)=x(0)$, whence $m(t)=x(0)e^{-B(t)/2}$. The diffusion coefficient does not
+enter, which is why VP and sub-VP share the mean. Likewise, applying Itô's lemma (\cref{lem:ito}) to
+$\varphi(x)=\norm{x-m(t)}^2$ yields $v'(t)=-\beta(t)v(t)+d\,g(t)^2$ for $v(t)=\E\norm{x(t)-m(t)}^2$, whose solution with
+$v(0)=0$ is $d$ times the variances above.
+\end{remark}
+
+\begin{proposition}[Why ``exploding'', ``preserving'' and ``sub'']
+\label{prop:vevpcov}
+Let $\Sigma_0=\Cov(x(0))$ and $\Sigma(t)=\Cov(x(t))$. Then
+\begin{gather*}
+\Sigma_{\mathrm{VE}}(t)=\Sigma_0+(\sigma^2(t)-\sigma^2(0))\I,\\
+\Sigma_{\mathrm{VP}}(t)=e^{-B(t)}\Sigma_0+(1-e^{-B(t)})\I,\qquad
+\Sigma_{\text{sub-VP}}(t)=e^{-B(t)}\Sigma_0+(1-e^{-B(t)})^2\I.
+\end{gather*}
+Hence the VE variance explodes as $\sigma(t)\to\infty$; the VP covariance stays bounded and equals $\I$ for all
+$t$ when $\Sigma_0=\I$; and $\Sigma_{\text{sub-VP}}(t)\preceq\Sigma_{\mathrm{VP}}(t)$ for all $t$.
+\end{proposition}
+\begin{proof}
+By \cref{lem:linsde}, $x(t)=\Psi(t,0)x(0)+\xi_t$ with $\xi_t$ independent of $x(0)$, so
+$\Sigma(t)=\Psi(t,0)^2\Sigma_0+\Cov(\xi_t)$, and $\Cov(\xi_t)$ was computed in \cref{prop:kernels}. Finally
+$u:=1-e^{-B(t)}\in[0,1]$ implies $u^2\le u$.
+\end{proof}
+
+\subsection{Solving the reverse SDE}
+
+\subsubsection{General-purpose numerical solvers}
+
+Numerical solvers such as Euler--Maruyama or stochastic Runge--Kutta methods give approximate
+trajectories; any of them can be applied to the reverse SDE. DDPM's ancestral sampling is one particular
+discretisation of the reverse VP SDE, but deriving ancestral samplers for new SDEs is non-trivial.
+\cite{song2021sde} instead propose \emph{reverse diffusion samplers}, which discretise the reverse SDE in
+the same way as the forward one and are therefore readily derived from the forward discretisation.
+
+\subsubsection{Probability flow ODE and neural ODEs}
+
+\begin{theorem}[Probability flow ODE]
+\label{thm:pfode}
+Assume $p_t$ is smooth and positive and solves the Fokker--Planck equation of $\dd x=f(x,t)\dd t+g(t)\dd w$,
+and that the ODE
+\[
+\frac{\dd x}{\dd t}=\tilde f(x,t):=f(x,t)-\frac12g(t)^2\nabla_x\log p_t(x)
+\]
+has unique solutions with locally Lipschitz $\tilde f$. If $x(0)\sim p_0$, then the solution $x(t)$ of the ODE has
+density $p_t$ for every $t$, i.e.\ the ODE and the SDE share all marginals.
+\end{theorem}
+\begin{proof}
+The Fokker--Planck equation of the SDE is
+$\partial_tp_t=-\nabla\cdot(fp_t)+\frac12g^2\Delta p_t$. Since $\Delta p_t=\nabla\cdot(\nabla p_t)=\nabla\cdot(p_t\nabla\log p_t)$,
+\[
+\partial_tp_t=-\nabla\cdot\Big(\big(f-\tfrac12g^2\nabla\log p_t\big)p_t\Big)=-\nabla\cdot(\tilde fp_t),
+\]
+which is the continuity equation of the ODE with velocity $\tilde f$ (cf.\ \cref{sec:continuity}). The density
+of the ODE solution solves the same continuity equation with the same initial condition; by uniqueness
+of solutions of the continuity equation for locally Lipschitz velocity fields the two coincide.
+\end{proof}
+
+When the score is replaced by the network $s_\theta(x,t)$, the probability flow ODE is an instance of a
+neural ODE (\cref{sec:neuralode}). Advantages:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Exact likelihoods} via the instantaneous change-of-variables formula (\cref{thm:instcov}),
+  reported in bits/dim.
+  \item \textbf{Manipulating latents}: integrating the ODE encodes $x(0)$ into $x(T)$; integrating it
+  backwards decodes.
+  \item \textbf{Uniquely identifiable encoding}: the forward SDE has no trainable parameters, so with a
+  perfect score the encoding of an input is determined by the data distribution alone.
+  \item \textbf{Efficient sampling}: solve the ODE from $x(T)\sim p_T$ backwards to get $x(0)\sim p_0$; adaptive
+  black-box solvers trade accuracy for speed.
+\end{itemize}
+
+\subsection{Controllable generation}
+
+\begin{proposition}[Conditional reverse SDE]
+If $p_t(y\mid x(t))$ is known, samples of $p_0(x(0)\mid y)$ are obtained by solving, from $x(T)\sim p_T(x(T)\mid y)$,
+\[
+\dd x=\Big\{f(x,t)-g(t)^2\big[\nabla_x\log p_t(x)+\nabla_x\log p_t(y\mid x)\big]\Big\}\dd t+g(t)\,\dd\bar w.
+\]
+\end{proposition}
+\begin{proof}
+Conditioning on $y$ does not change the forward dynamics, so \cref{thm:reverse} applies to the
+conditional marginals $p_t(x\mid y)$, and $\nabla_x\log p_t(x\mid y)=\nabla_x\log p_t(x)+\nabla_x\log p_t(y\mid x)$ by
+Bayes' rule (\cref{prop:cg}).
+\end{proof}
+
+This solves a large family of inverse problems with one unconditional score model, given an estimate of
+$\nabla_x\log p_t(y\mid x(t))$; sometimes a separate model of the forward process $\log p_t(y\mid x(t))$ is
+trained for this purpose.

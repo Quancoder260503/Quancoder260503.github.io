@@ -1,0 +1,198 @@
+\section{Lecture 3 : Sampling-based Motion Planning (Part 2)}
+\subsection{Check if a line segment is collision-free}
+We start with a more simple method, discretize the line segment into small segments. For each small segment, \begin{itemize}
+    \item Take the mid point $q_m $ to represent the small segment 
+    \item Check if $q_m$ is in forbidden region or not (i.e. if a robot  at configuration $q_m$ collides with an obstacle) 
+    \item if $q_m$ is in forbidden region, return collision
+\end{itemize}
+But problem arises as the check might miss a spot or we might need to do extremely large number of collision checks. 
+
+We now consider a better alternative using distance computation, \begin{itemize}
+    \item If $q$ or $q'$ is in collision, return collision 
+    \item  Compute the distance $d_q$ between $q$ and its nearest forbidden region . Create an empty ball $B_q$ with center $q$ and radius $d_q$. Similarly for $q'$
+    \item let $q_m = (q + q') / 2$
+    \item if $q_m$ is inside $B_q$ and $B_{q'}$ then we can conclude that the entire segment $qq'$ is collision free. Otherwise we repeated the first step for $qq_m$ and $q_mq'$, recursively.
+\end{itemize}
+Note that in term of computational complexity, the alternative version is not always better than brute force methods.
+
+\subsection{Tree-based sampling method} 
+Observe that  we don't always need to construct the graph explicitly, we instead can build a search tree directly. 
+\subsubsection{Expansive Space Tree (EST)}
+\begin{itemize}
+    \item Set the initial configuration as the root node 
+    \item  Repeat the process, \begin{itemize}
+        \item Select a node $q$ to expand with probability $1 / N(q)$ where $N(q)$ is the number of nodes in the tree that are within distance $D$ from $q$ 
+        \item Sample a configuration $q'$ uniformly at random from all possible configurations within  $D$ distance from $q$
+        \item If $q'$ is collision free and the straight line between $q$ and $q'$ is collision free, and $q'$ as a child node of $q$.  
+    \end{itemize}
+\end{itemize}
+Some question regarding the difficulty in tree-based sampling that the algorithm answered, which node of the tree should be extended and the method of expanding it. We use the least connected nodes (i.e. $1/N(q) $) and setting up the distance $D$, we sample all the point within that distance ($D$ can be precomputed as the distance between the node and the closest forbidden region). Usually use bidirectional search from both initial and goal configuration.
+
+\subsubsection{Rapidly-exploring Random Trees (RRT)}
+\begin{itemize}
+    \item Set the initial configuration $q_{\text{init}}$ as the root node.
+    \item Repeat:
+    \begin{itemize}
+        \item Sample a configuration $q_{\text{rand}}$ uniformly at random from $\mathcal{Q}$.
+        \item Find the node $q_{\text{near}}$ in the tree nearest to $q_{\text{rand}}$.
+        \item Find a configuration $q_{\text{new}}$ on the segment $q_{\text{near}} q_{\text{rand}}$
+              such that the segment $q_{\text{near}} q_{\text{new}}$ lies entirely in
+              $\mathcal{Q}_{\text{free}}$ and $\lVert q_{\text{near}} - q_{\text{new}} \rVert \le D$.
+              If no progress is possible ($q_{\text{new}} = q_{\text{near}}$), skip this iteration.
+        \item Add $q_{\text{new}}$ as a child of $q_{\text{near}}$.
+    \end{itemize}
+\end{itemize}
+
+As with EST, we can search bidirectionally from $q_{\text{init}}$ and $q_{\text{goal}}$.
+We clip the extension to length $D$ because longer segments are more likely to collide
+and more expensive to collision-check.
+
+\paragraph{Biased sampling.}
+Sampling configurations uniformly is RRT's basic mechanism. We may also bias sampling
+towards the connected component of $\mathcal{Q}_{\text{free}}$ containing $q_{\text{goal}}$
+(for the start tree) or $q_{\text{init}}$ (for the goal tree). At the extreme, always setting
+$q_{\text{rand}} = q_{\text{goal}}$ introduces too much bias: RRT then behaves like a
+randomized potential field planner and gets stuck in local minima. A better choice
+alternates, according to some probability distribution, between uniform samples and
+goal-biased samples. This can be improved further by sampling in a region around
+$q_{\text{goal}}$, rather than at $q_{\text{goal}}$ itself, where the region is defined by
+the tree vertices closest to $q_{\text{goal}}$ at each iteration.
+
+\paragraph{Voronoi bias.}
+Given a set of points (the tree nodes) $V = \{v_1, \dots, v_n\}$ in a bounded space
+$\mathcal{Q}$, the \emph{Voronoi region} of $v_i$ is the set of configurations closer to
+$v_i$ than to any other node:
+\[
+    \mathrm{Vor}(v_i) = \{\, q \in \mathcal{Q} : \lVert q - v_i \rVert \le \lVert q - v_j \rVert
+    \ \ \forall j \ne i \,\}.
+\]
+The Voronoi regions of all nodes partition $\mathcal{Q}$; together they form the
+\emph{Voronoi diagram}.
+
+\begin{itemize}
+    \item The nearest-neighbour step selects $v_i$ exactly when $q_{\text{rand}}$ falls in
+          $\mathrm{Vor}(v_i)$. Since $q_{\text{rand}}$ is uniform,
+          \[
+              P(\text{extend } v_i) = \frac{\mathrm{vol}(\mathrm{Vor}(v_i))}{\mathrm{vol}(\mathcal{Q})}.
+          \]
+    \item Nodes on the frontier of the tree border large unexplored areas, so they have
+          large Voronoi regions and are extended most often. Interior nodes have small
+          regions and are rarely chosen. The tree is therefore pulled towards unexplored
+          space, which is why RRT is ``rapidly exploring''.
+    \item The Voronoi diagram is never computed explicitly; the bias arises implicitly
+          from the nearest-neighbour query.
+    \item As the tree fills the space, the Voronoi regions shrink and even out, so the
+          distribution of tree nodes approaches the sampling distribution (uniform).
+    \item \textbf{Caveat:} a node facing an obstacle, with a large unexplored region
+          behind it, has a large Voronoi region. It is selected often, but its extensions
+          repeatedly collide, wasting iterations. This is a known weakness in cluttered
+          environments and bug-trap-like scenes.
+\end{itemize}
+
+\paragraph{Comparison with EST.}
+EST favours sparse regions explicitly by selecting nodes with probability proportional
+to $1/N_d(q)$. RRT achieves a similar exploration effect implicitly, through its
+Voronoi bias.
+\subsection{Probabilistic  Completeness}
+Will sampling-based motion planning always be able to find a path if one exist ?  In general, yes eventually, called the \textbf{Probabilistic Completeness} property of sampling based motion planning. Intuitively, a motion planning algorithm is probabilistic complete whenever given sufficient time, it will find a valid path from an initial configuration $q_i$ to goal configuration $q_g$ whenever one exist. Formally, $\lim_{n \to \infty} P(\text{fail}(n, q_i, q_g)) = 0$ whenever there exists a valid path from $q_i$ to $q_j$, $n$ is the number of milestones in the road map, $\text{fail}(n, q_i, q_j)$ denotes if the planner fails to find the path from $q_i$ to $q_j$ in a road map with $n$ milestones that it has constructed. 
+
+For original $PRM, EST, RRT$ : the probability of failure decreases exponentially with an linear increase of $n$. This is stronger than the definition defined previously, in that there is a guarantee convergence rate that \[ 
+ P(\text{fail}(n, q_i, q_j)) < f(n, \text{characteristic of C-space}) 
+\]
+For other sampling strategy, especially those biased towards certain region (e.g., narrow passages), we need to be careful to ensure probabilistic completeness remain. 
+Note that sampling-based motion planner is "one-sided" : if it finds a solution, we can be sure that the solution is correct, however if it does not find any solution, then we do not know whether there exists one because there can be no solution or the algorithm has not explored it yet. The problem of identifying if there is no solution is called \textbf{Disconnection Proofs} and is still an open problem. 
+
+In practice, sampling based approach works since there is an abundant of solutions and to solve the problem we only need one solution. In most free spaces of real world problems, every configuration sees a significant fraction of free space where we define \textbf{see} as the line segment between the configuration between a point say $q$ to another configuration, say $q'$ lies entirely in the free space. A relatively small number of vertices and edges are sufficient to represent most free spaces well with high probability, and hence solve the given queries. 
+\begin{figure}[h!]
+      \centering    \includegraphics[width=0.7\textwidth]{Vis.png}  
+\end{figure}
+
+\subsubsection{Analysis of Probabilistic Road Map} 
+This section deals with probabilistic completeness proofs and analyzes of the basic PRM planner. In the basic PRM planner, samples are chosen uniformly at random distribution. Although the presented results are for an idealized version of RPM, it is strongly conjectured that probabilistic completeness results can be extended to conditional random sampling and to deterministic sampling. Suppose that $a, b \in \mathcal{Q}_{\text{free}}$ can be connected by a path in $\mathcal{Q}_{\text{free}}$. PRM is considered top be probabilistically complete if, for any given $(a, b)$ \[ 
+ \lim_{n\to \infty} \text{Pr}(\text{fail}(n, a, b)) = 0 
+\]
+We are going to analyze the effect of RPM working in Euclidian $\mathbb{R} ^ d$. Assume that a path between two different configurations $a$, $b$ exists, it is shown that the probability of PRM failing to connect $a$ and $b$ depends on \begin{itemize}
+    \item the length of the known path 
+    \item the distance of the path from the obstacles 
+    \item the number of configurations in the road map.  
+\end{itemize}
+Connecting $a$ and $b$ by a long path requires a larger number of intermediate configurations to be present in the road map. Path are closer to obstacles are harder to obtain because of potential collisions. Similarly, paths that are inside the narrow passages are harder to obtain because the probability of placing random configurations inside narrow passages is small. The probabilistic completeness of PRM is proved by tiling the known path with a set of carefully chosen balls and showing that generating a point in each ball ensures that a path between $a$ and $b$ would be found. 
+
+Let $\mathcal{Q}_{\text{free}}$ be an open subset $[0, 1] ^ d$ and let $\text{dist}$ be the Euclidian metric on $\mathbb{R} ^ d$. The local planner of PRM connects points $a, b \in \mathcal{Q}_{\text{free}}$ when the straight line $\bar{ab}$ lies in $\mathcal{Q}_{\text{free}}$ from $a$ to $b$ consists of a continuous map  $\gamma : [0, 1] \to \mathcal{Q}_{\text{free}}$ where $\gamma(0) = a$ and $\gamma(1) = b$. the clearance of a path, denoted $\text{clr}(\gamma)$, is the farthest distance away from the path at which a given point can be guaranteed to be in $\mathcal{Q}_{\text{free}}$. If a path $\gamma$ lies in  $\mathcal{Q} _{\text{free}}$, then  $\text{clr}(\gamma) > 0$. 
+
+The measure $\mu$ denotes the volume of a region of a space, (e.g.) $\mu([0, 1] ^ d) = 1$. For any measurable subset $A \subset \mathbb{R} ^ d$, $\mu(A)$ is its volume. For example, an open ball of radius $\epsilon$ centered at $x$ is denoted by $B_{\epsilon}(x)$ and its volume is given by $\mu(B_{\epsilon}(x))$ and its volume is given by $\mu(B_{\epsilon}(x))$. The uniform distribution is used by RPM to sample points. If $A \subset \mathcal{Q}_{\text{free}}$ is a measurable subset and $x$ is a random point chosen from $\mathcal{Q}_{\text{free}}$ by the point sampling function of \textbf{RPM}, then \[ 
+   \text{Pr}(x \in A) = \frac{\mu(a)}{\mu(\mathcal{Q}_{\text{free}})}
+\]
+\textbf{Theorem : } Let $a, b \in \mathcal{Q}_{\text{free}}$ such that there exists a path $\gamma$ between $a$ and $b$ lying in $\mathcal{Q}_{\text{free}}$. Then the probability that RPM correctly answers the query $(a, b )$ after generating $n$ configurations  is given by \[ 
+ \text{Pr}[\text{success}(n, a, b)] = 1 - \text{Pr}[\text{fail(n, a, b)}] \ge 1 - \lceil \frac{2L}{\rho} \rceil \cdot \exp(-\sigma \rho ^ d n) 
+\]
+where $L$ is the length of the path $\gamma$, $\rho = \text{clr}(\gamma)$. $B_1(.)$ is the unit ball in $\mathbb{R} ^ d $ and $\sigma = \frac{\mu(B_1(.))}{2 ^ d \mu(\mathcal{Q}_{\text{free}})}$. 
+
+We proof this theorem  as follow, let $\rho = \text{clr}(\gamma)$ and note that $\rho > 0$. Let $m = \lceil \frac{2 L}{\rho} \rceil $,  and observe that there are $m$ points on the path $a = x_1, \cdots, x_m = b$ such that $dist(x_i, x_{i +1}) < \rho / 2$, since given the path exist then in the worse case, there would be $\lceil \frac{L}{\rho}\rceil$ points on which. Let $y_i \in B_{\rho / 2}(x_i)$ and $y_{i + 1} \in B_{\rho / 2}(x_{i + 1})$. Then the line segment $\bar{y_i y_{i + 1}}$ must line inside $\mathcal{Q}_{\text{free}}$. Let $V \subset \mathcal{Q}_{\text{free}}$ be a set of $n$ configurations generated uniformly at random by RPM. If there is a subset of configuration $\{y_1, \cdots, y_m\} \subset V $ such that $y_i \in B_{\rho / 2}(x_i)$, then a path from $a$ to $b$ will be contained in the road map. Let $I_1, \cdots I_m$ be a set of indicator variables such that $I_i$ witnesses the event that there is a $y \in V$ and $y \in B_{\rho / 2}(x_i) $. It follows that PRM succeeds in answering the query $(a, b)$ if $I_{i} = 1$ for all $1 \le i \le m$. Therefore, \[
+ \text{Pr}( \text{fail}(n, a, b)) \le \text{Pr}(\cup _{i = 1} ^ m I_i = 0) \le \sum_{i = 1} ^ m \text{Pr}[I_i = 0]
+\]
+\begin{figure}[h!]
+      \centering    \includegraphics[width=0.5\textwidth]{B_x_i.png}  
+\end{figure}
+Observe that a generated point be in the region of $B_{\rho / 2}(x_i)$ is $\mu(B_{\rho / 2}(x_i)) / \mu (\mathcal{Q}_{\text{free}})$. If follows that none of the $n$ uniform, independent samples falls in $B_{\rho / 2}(x_i)$ satisfies \[
+\text{Pr}[I_i = 0] = (1 - \frac{\mu(B_{\rho / 2}(x_i))}{\mu(\mathcal{Q}_{\text{free}})}) ^ n = (1 - (\frac{\rho}{2}) ^ d \cdot \frac{\mu (B_1(x_i))}{\mu(\mathcal{Q}_{\text{free}})}) ^ n = (1 - \rho ^ d \cdot \sigma) ^ n \le \exp(-\rho ^ d \cdot \sigma \cdot n) 
+\] 
+Hence, 
+\[
+ \text{Pr}( \text{fail}(n, a, b)) \le \lceil \frac{2L}{\rho}\rceil \cdot \exp(-\rho ^ d \cdot \sigma \cdot n) 
+\]
+From this, when $n \to \infty$, then $\text{Pr}(\text{fail}(n, a, b)) \approx 0$. 
+
+
+\subsubsection{$(\epsilon, \alpha, \beta)$ expensiveness}
+\textbf{Definition: $(\epsilon, \alpha, \beta)$ expensiveness} : Characterizing the free space component of the $C$-space  using $\epsilon, \alpha, \beta$ parameters, each of these parameters is a constant in $(0, 1]$, which has 2 components :\begin{itemize}
+    \item $\epsilon-\text{good}$: for any point $q$ in the free space $F$, $\text{Volume}(\text{Vis}(q)) \ge \epsilon \cdot \text{Volume}(F)$
+    \item For any connected subset $F_i$ of the free space $F$, $\text{Volume}(\beta-\text{lookout}(F_i)) \ge  \alpha \cdot \text{Volume}(F_i)$
+\end{itemize}
+When  $\epsilon, \alpha, \beta$ are all large, a small number of samples is sufficient to \textbf{cover} and \textbf{capture the connectivity} of $F$. Formally, \begin{itemize}
+    \item Cover means for any point $q$ in $F$, there is a milestone $m$ in the road map, such that the straight line segment $qm$ lies entirely in $F$. 
+    \item Capture the connectivity means that whenever two points in $F$, say $q_1$ and $q_2$, can be connected with a path that lies entirely in $F$, then there is a milestone   that cover $q_1$, say $m_1$, and  a milestone that cover $q_2$, say $m_2$, and there is a path that connects $m_1$ to $m_2$ in the graph/tree constructed by the sampling-based method.
+\end{itemize} 
+We define $\epsilon-\text{good}$ formally as follow,  for any point $q$ in the free space  $F$, $\text{Volume}(\text{Vis}(q)) \ge \epsilon \cdot \text{Volume}(F)$, where $\text{Vis}(q)$ is the visibility region of $q$, i.e .  the set of all points $q'$ in $F $, such that the straight line segment $qq'$ is entirely in $F$. If $\epsilon$ is large, then a small number of milestones is sufficient to cover $F$. 
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=0.7\textwidth]{Vis_a.png}  
+\end{figure}
+
+Next, we formally define the concept of $\beta-\text{lookout}$, the lookout of a subset $F_1$ of the free space is the et of all configurations in $F_1$ from which it is possible to see a significant fraction  of the free space outside $F_1$. 
+$\beta-\text{lookout}(F_1):$ The set of configurations in $F_1$ from which it is possible to see $\beta$ fraction of the free space outside $F_1$. For any connected subset $F_i$ of $F$, $\text{Volume}(\beta-\text{lookout}(F_i)) \ge \alpha\text{Vol}(F_i)$. The number of samples to capture the correct connectivity of the free space with probability at lest $P$ is inversely proportional to $\alpha$ and $\beta$.   
+
+Probabilistic Road Map and its variants performs well when the free space of the problem  has large $\alpha$ and $\beta$. 
+
+\begin{figure}[h!]
+      \centering    \includegraphics[width=0.7\textwidth]{Lookout.png}  
+\end{figure}
+\subsubsection{Deeper Theoretical View of $(\epsilon, \alpha, \beta)-$expansiveness }
+A principal intuition behind Probabilistic Road Map has been that in spaces that are not pathology difficult, that is in spaces where reasonable assumptions about connectivity hold , the planner will do well even with simple sampling schemes such as random sampling. 
+
+Observe that, in the general case, $\mathcal{Q}_{\text{free}}$
+can broken into a union of disjoint connected components, $\{Q_{\text{free}_1}, \cdots, Q_{\text{free}_i}, \cdots \}$. Let $G = (V, E)$ be the road map constructed by PRM with uniform sampling. For each $\mathcal{Q}_i$, let $V_i = V \cap \mathcal{Q}_{\text{free}_i}$ and let $G_i$ be the subgraph of $G$ induced by $V_i$. In the rest of this section, it is shown how to determine the number of configurations that should be generated to ensure that, with probability exceeding a given constant, each $G_i$ is connected. 
+
+Given a subset $S$ of $\mathcal{Q}_{\text{free}}$, the reachable set from $S$ is the set of configurations in $\mathcal{Q}_{\text{free}}$ that are visible from any configuration in $S$. 
+
+\textbf{Definition (Reachable Set): } Let $S \subset \mathcal{Q}_{\text{free}}$. The reachable set of $S$ is defined as $\text{reach}(S) = \{x \in \mathcal{Q}_{\text{free}} \mid \exists y \in S \text{ such that } \bar{xy} \in\mathcal{Q}_{\text{free}}\}$.  
+
+A space $\mathcal{Q}_{\text{free}}$ is $\epsilon-$good if the volume of $\mathcal{Q}_{\text{free}}$ that each point in $\mathcal{Q}_{\text{free}}$ can reach is at least an $\epsilon$ fraction of the total free volume of $\mathcal{Q}_{\text{free}}$
+
+\textbf{Definition ($(\epsilon$-good) : } Let $\epsilon$ be a constant in $(0, 1]$. A space $\mathcal{Q}_{\text{free}}$ is $\epsilon$-good if for all $x \in \mathcal{Q}_{\text{free}}$, \[
+ \mu(\text{reach}(x)) \ge \epsilon \cdot \mu(\mathcal{Q}_{\text{free}})
+\]
+The $\beta$-lookout of a subset $S$ of a connected component of $\mathcal{Q}_{\text{free}_i}$ is the subset of $S$ for which each configuration in that subset can reach more than a $\beta$ fraction of $\mathcal{Q}_{\text{free}_i} \backslash S$. 
+
+\textbf{Definition} : Let $\beta$ be a constant in $(0, 1]$ and let $S$ be a subset of a connected component $\mathcal{Q}_{\text{free}_i}$ of $\mathcal{Q}_{\text{free}}$. The $\beta$-lookout set of $S$ is defined as \[ 
+ \text{lookout}_{\beta}(S) = \{x \in S \mid \mu(\text{reach}(x) \backslash S) \ge \beta \mu(\mathcal{Q}_{\text{free}_i} \backslash S) \} 
+ \] 
+\textbf{Definition} : Let $\epsilon, \alpha, \beta$ be constants in $(0, 1]$. A space is $(\epsilon, \alpha, \beta)$ expansive if \begin{itemize}
+    \item it is $\epsilon$-good and 
+    \item for any connected subset of $S \subset \mathcal{Q} _{\text{free}}$ $\mu(\text{lookout}_{\beta}(S)) \ge \alpha \cdot \mu(S)$
+\end{itemize}
+
+The first  condition ensures that a certain fraction of $\mathcal{Q}_{\text{free}}$ is visible from any configuration in $\mathcal{Q}_{\text{free}}$. The second condition ensures that each subset $S \subset \mathcal{Q}_{\text{free}_i}$ has a large lookout set. It is reasonable to think of $S$ as the union of reachability sets of a set $V$ of points. Large values of $\alpha$ and $\beta$ indicate that it is easy to choose random points from $S$ such that adding them to $V$ results in a significant expression of $S$. This is desirable since it allows for a quick exploration of the entire space. 
+
+We now introduce the concept of a linking sequence, which will be used in the development that follows. 
+

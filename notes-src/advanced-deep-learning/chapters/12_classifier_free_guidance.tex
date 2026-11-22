@@ -1,0 +1,70 @@
+\section{Classifier-free guidance}
+\label{sec:cfg}
+
+This section follows \cite{ho2022}, which obtains the effect of classifier guidance without training a
+separate classifier for $\nabla\log p(c\mid x)$. Notation: $z_\lambda$ is the noisy sample at log-SNR $\lambda$,
+$\sigma_\lambda$ its noise standard deviation, $c$ the condition, and the noise prediction is related to the
+score by $\epsilon_\theta(z_\lambda,c)\approx-\sigma_\lambda\nabla_{z_\lambda}\log p(z_\lambda\mid c)$ (\cref{prop:scoreparam}).
+
+\subsection{Classifier guidance revisited}
+
+\begin{definition}
+With guidance strength $w\ge0$ and an auxiliary classifier $p_\theta(c\mid z_\lambda)$,
+\[
+\tilde\epsilon_\theta(z_\lambda,c)=\epsilon_\theta(z_\lambda,c)-w\,\sigma_\lambda\nabla_{z_\lambda}\log p_\theta(c\mid z_\lambda)
+\approx-\sigma_\lambda\nabla_{z_\lambda}\big[\log p(z_\lambda\mid c)+w\log p_\theta(c\mid z_\lambda)\big].
+\]
+\end{definition}
+
+Using $\tilde\epsilon_\theta$ in place of $\epsilon_\theta$ when sampling therefore targets
+\[
+\tilde p_\theta(z_\lambda\mid c)\propto p_\theta(z_\lambda\mid c)\,p_\theta(c\mid z_\lambda)^w .
+\]
+This steers samples towards the given class, but training an extra classifier on noisy inputs adds
+considerable overhead.
+
+\subsection{Classifier-free guidance}
+
+\begin{definition}[Joint training and guided noise prediction]
+A single network $\epsilon_\theta(z_\lambda,c)$ parameterises both the conditional model and the unconditional
+model $\epsilon_\theta(z_\lambda)=\epsilon_\theta(z_\lambda,\varnothing)$, where $\varnothing$ is a null token. During
+training, $c$ is replaced by $\varnothing$ with probability $p_{\mathrm{uncond}}$ (a hyperparameter). Sampling uses
+\[
+\tilde\epsilon_\theta(z_\lambda,c)=(1+w)\,\epsilon_\theta(z_\lambda,c)-w\,\epsilon_\theta(z_\lambda).
+\]
+\end{definition}
+
+\begin{proposition}[Implicit classifier]
+Assume exact noise predictions, $\epsilon(z_\lambda,c)=-\sigma_\lambda\nabla\log p(z_\lambda\mid c)$ and
+$\epsilon(z_\lambda)=-\sigma_\lambda\nabla\log p(z_\lambda)$, and define the implicit classifier
+$p^i(c\mid z_\lambda)\propto p(z_\lambda\mid c)/p(z_\lambda)$. Then
+\[
+\nabla_{z_\lambda}\log p^i(c\mid z_\lambda)=-\frac{1}{\sigma_\lambda}\big(\epsilon(z_\lambda,c)-\epsilon(z_\lambda)\big),
+\]
+and classifier guidance with $p^i$ produces exactly
+$\epsilon(z_\lambda,c)-w\sigma_\lambda\nabla\log p^i(c\mid z_\lambda)=(1+w)\epsilon(z_\lambda,c)-w\epsilon(z_\lambda)$.
+\end{proposition}
+\begin{proof}
+The proportionality constant does not depend on $z_\lambda$, so
+$\nabla\log p^i(c\mid z_\lambda)=\nabla\log p(z_\lambda\mid c)-\nabla\log p(z_\lambda)$; substitute the exact noise
+predictions. Then $\epsilon(z_\lambda,c)+w\big(\epsilon(z_\lambda,c)-\epsilon(z_\lambda)\big)=(1+w)\epsilon(z_\lambda,c)-w\epsilon(z_\lambda)$.
+\end{proof}
+
+\begin{remark}
+(i) In the notation of \cref{prop:cfg-luo}, $1+w=\gamma$.
+(ii) In practice $\tilde\epsilon_\theta$ is built from \emph{learned} noise predictions, which are unconstrained
+networks and hence generally non-conservative vector fields. Therefore in general there is no scalar
+potential (no classifier log-likelihood) whose classifier-guided score is $\tilde\epsilon_\theta$; the
+proposition only explains the construction as the gradient of an implicit classifier in the idealised
+case.
+(iii) The method needs nothing beyond training one diffusion model.
+\end{remark}
+
+\begin{figure}[h!]
+\centering
+\maybefigure{CFG1.png}{0.9\textwidth}
+\end{figure}
+\begin{figure}[h!]
+\centering
+\maybefigure{CFG2.png}{0.9\textwidth}
+\end{figure}

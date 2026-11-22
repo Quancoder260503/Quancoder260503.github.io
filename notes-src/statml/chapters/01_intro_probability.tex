@@ -1,0 +1,204 @@
+\chapter{Introduction and probability review}
+\label{ch:intro}
+
+\section{Learning problems}
+
+\begin{definition}[Machine learning, after Mitchell]
+A computer program \emph{learns} from experience $E$ with respect to a class of tasks $T$ and a
+performance measure $P$ if its performance on tasks in $T$, as measured by $P$, improves with $E$.
+\end{definition}
+
+The main kinds of learning problem are:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Supervised learning}: learning from inputs paired with labels or targets.
+  \item \textbf{Unsupervised learning}: learning without labels, identifying structure in the inputs
+  (clustering, density estimation, dimensionality reduction).
+  \item \textbf{Reinforcement learning}: learning a policy from rewards obtained by interacting with an
+  environment.
+  \item \textbf{Semi-supervised learning}: combining a small labelled set with a large unlabelled one,
+  for example by self-training (assigning predicted labels to unlabelled points and adding them to the
+  training set). This should not be confused with \emph{active learning}, where the learner chooses
+  which points to have labelled.
+\end{itemize}
+
+\section{Curve fitting, over-fitting and regularisation}
+
+\begin{example}[Polynomial curve fitting]
+\label{ex:polyfit}
+Given inputs $\bx=(x_1,\dots,x_N)\T$ and targets $\bt=(t_1,\dots,t_N)\T$ with $x_n,t_n\in\R$, fit the
+$M$-th order polynomial $y(x,\bw)=\sum_{j=0}^Mw_jx^j$ by minimising the sum-of-squares error
+\[
+E(\bw)=\frac12\sum_{n=1}^N\big(y(x_n,\bw)-t_n\big)^2 .
+\]
+\end{example}
+
+The \emph{test error} measures performance on unseen data; a \emph{learning curve} tracks an error
+measure against some quantity of interest (epochs, training-set size, model complexity). A model that
+fits the training data too closely, learning noise rather than structure, \emph{over-fits} and
+generalises poorly. Two remedies are more data and regularisation.
+
+\begin{definition}[Ridge regression]
+\label{def:ridge}
+For $\lambda\ge0$,
+$\displaystyle\tilde E(\bw)=\frac12\sum_{n=1}^N\big(y(x_n,\bw)-t_n\big)^2+\frac\lambda2\norm{\bw}^2 .$
+\end{definition}
+
+\begin{remark}
+$\lambda$ trades data fit against the size of the weights: as $\lambda\to\infty$ the minimiser tends to
+$\bw=0$, and $\lambda=0$ recovers the unregularised fit. (\Cref{prop:ridge} gives the closed form.)
+\end{remark}
+
+\subsection{Model selection}
+
+Minimising training error or maximising training likelihood is not a valid way to compare models,
+since what matters is performance on unseen data.
+
+\begin{definition}[Hold-out and $K$-fold cross-validation]
+A random portion of the data is set aside as a \emph{test set}, used only for the final evaluation;
+the rest is split into a \emph{training set} and a \emph{validation set} used to choose
+hyperparameters. In \emph{$K$-fold cross-validation} the non-test data are split into $K$ folds; each
+fold in turn is used for validation and the other $K-1$ for training, and the $K$ validation scores are
+averaged.
+\end{definition}
+
+\section{Rules of probability}
+
+\begin{proposition}[Sum rule, product rule, Bayes' theorem]
+For discrete random variables $X,Y$,
+\begin{align*}
+P(X) &=\sum_YP(X,Y), \\
+P(X,Y) &=P(X\mid Y)P(Y)=P(Y\mid X)P(X), \\
+P(X\mid Y) &=\frac{P(Y\mid X)P(X)}{P(Y)}\quad (P(Y)>0).
+\end{align*}
+For continuous variables with densities the same rules hold with sums replaced by integrals:
+$p(x)=\int p(x,y)\dd y$ and $p(x,y)=p(x\mid y)p(y)$. A density value $p(x)$ is not a probability; only
+integrals of $p$ over sets are.
+\end{proposition}
+
+In learning, Bayes' theorem is used in the form
+\[
+p(\bw\mid\mathcal D)=\frac{p(\mathcal D\mid\bw)p(\bw)}{p(\mathcal D)}\propto p(\mathcal D\mid\bw)\,p(\bw),
+\]
+\emph{posterior $\propto$ likelihood $\times$ prior}, where the proportionality is in $\bw$ for the
+fixed observed dataset $\mathcal D$.
+
+\begin{definition}[Moments]
+$\E[f]=\int f(x)p(x)\dd x$; $\Var[f]=\E[f^2]-\E[f]^2$;
+$\Cov[x,y]=\E_{x,y}\big[(x-\E x)(y-\E y)\big]=\E[xy]-\E[x]\E[y]$; and the conditional expectation
+$\E_x[f\mid y]=\int p(x\mid y)f(x)\dd x$ (a sum for discrete $x$). A subscript $\E_x$ means that only $x$ is
+averaged over.
+\end{definition}
+
+\section{The Gaussian distribution and maximum likelihood}
+
+\begin{definition}[Gaussian distribution]
+\begin{align*}
+\N(x\mid\mu,\sigma^2) &=\frac{1}{\sqrt{2\pi\sigma^2}}\exp\!\Big(-\frac{(x-\mu)^2}{2\sigma^2}\Big), \\
+\N(\bx\mid\boldsymbol\mu,\Sigma) &=\frac{1}{(2\pi)^{D/2}\lvert\Sigma\rvert^{1/2}}\exp\!\Big(-\frac12(\bx-\boldsymbol\mu)\T\Sigma^{-1}(\bx-\boldsymbol\mu)\Big),
+\end{align*}
+the latter for $\bx\in\R^D$ and $\Sigma\succ0$.
+\end{definition}
+
+\begin{definition}[Likelihood, bias]
+For i.i.d.\ observations $x_1,\dots,x_N$ and a parametric model $p(x\mid\theta)$, the \emph{likelihood} is
+$p(\bx\mid\theta)=\prod_np(x_n\mid\theta)$, viewed as a function of $\theta$; the maximum likelihood (ML)
+estimator maximises it, equivalently the log-likelihood. The \emph{bias} of an estimator $\hat\theta$ is
+$\E[\hat\theta]-\theta$; it is \emph{unbiased} if the bias is zero.
+\end{definition}
+
+\begin{proposition}[ML for a univariate Gaussian]
+\label{prop:gaussml}
+For i.i.d.\ $x_n\sim\N(\mu,\sigma^2)$,
+\[
+\ln p(\bx\mid\mu,\sigma^2)=-\frac{1}{2\sigma^2}\sum_{n=1}^N(x_n-\mu)^2-\frac N2\ln\sigma^2-\frac N2\ln2\pi,
+\]
+which is maximised by
+$\mu_{\mathrm{ML}}=\frac1N\sum_nx_n$ and $\sigma^2_{\mathrm{ML}}=\frac1N\sum_n(x_n-\mu_{\mathrm{ML}})^2$. Moreover
+\begin{align*}
+\E[\mu_{\mathrm{ML}}] &=\mu, \\
+\Var[\mu_{\mathrm{ML}}] &=\frac{\sigma^2}N, \\
+\E[\sigma^2_{\mathrm{ML}}] &=\frac{N-1}N\sigma^2,
+\end{align*}
+so $\mu_{\mathrm{ML}}$ is unbiased but $\sigma^2_{\mathrm{ML}}$ underestimates the variance;
+$\frac{1}{N-1}\sum_n(x_n-\mu_{\mathrm{ML}})^2$ is unbiased.
+\end{proposition}
+\begin{proof}
+Setting $\partial_\mu\ln p=\frac1{\sigma^2}\sum_n(x_n-\mu)$ to zero gives $\mu_{\mathrm{ML}}$; setting
+$\partial_{\sigma^2}\ln p=\frac{1}{2\sigma^4}\sum_n(x_n-\mu)^2-\frac N{2\sigma^2}$ to zero at $\mu=\mu_{\mathrm{ML}}$ gives
+$\sigma^2_{\mathrm{ML}}$; the log-likelihood is concave in $\mu$ and, for fixed $\mu$, has a unique stationary point
+in $\sigma^2>0$ at which it is maximal (it tends to $-\infty$ at both ends). Linearity gives
+$\E[\mu_{\mathrm{ML}}]=\mu$, and independence gives $\Var[\mu_{\mathrm{ML}}]=\frac1{N^2}\sum_n\Var[x_n]=\sigma^2/N$.
+Finally $\sum_n(x_n-\mu_{\mathrm{ML}})^2=\sum_n(x_n-\mu)^2-N(\mu_{\mathrm{ML}}-\mu)^2$, so
+
+\begin{align*}
+\E[\sigma^2_{\mathrm{ML}}] &= \sigma^2-\Var[\mu_{\mathrm{ML}}] \\
+&= \frac{N-1}N\sigma^2.
+\end{align*}
+
+\end{proof}
+
+\subsection{From Bernoulli to binomial}
+
+\begin{definition}
+$\Bern(x\mid\mu)=\mu^x(1-\mu)^{1-x}$ for $x\in\{0,1\}$, $\mu\in[0,1]$ (the probability of heads). The
+number of heads $m$ in $N$ independent tosses has the binomial distribution
+$\Bin(m\mid N,\mu)=\binom Nm\mu^m(1-\mu)^{N-m}$.
+\end{definition}
+
+\begin{remark}
+Since a binomial variable is a sum of $N$ i.i.d.\ Bernoulli variables with mean $\mu$ and variance
+$\mu(1-\mu)$, the central limit theorem (de Moivre--Laplace) gives
+$\frac{m-N\mu}{\sqrt{N\mu(1-\mu)}}\xrightarrow{d}\N(0,1)$ for $\mu\in(0,1)$.
+\end{remark}
+
+\subsection{The exponential family}
+
+\begin{definition}[Exponential family]
+\label{def:expfam}
+$p(\bx\mid\boldsymbol\eta)=h(\bx)\,g(\boldsymbol\eta)\exp\big(\boldsymbol\eta\T\bu(\bx)\big)$, with natural
+parameters $\boldsymbol\eta$, sufficient statistic $\bu(\bx)$, base measure $h$, and normaliser $g$ defined by
+$g(\boldsymbol\eta)\int h(\bx)\exp(\boldsymbol\eta\T\bu(\bx))\dd\bx=1$.
+\end{definition}
+
+\begin{proposition}[Bernoulli and Gaussian are exponential families]
+\begin{enumerate}[label=(\roman*)]
+  \item $\Bern(x\mid\mu)=(1-\mu)\exp\!\big(x\ln\frac{\mu}{1-\mu}\big)$, so $\eta=\ln\frac\mu{1-\mu}$, $u(x)=x$, $h=1$,
+  $g(\eta)=\frac1{1+e^\eta}=\sigma(-\eta)$.
+  \item $\N(x\mid\mu,\sigma^2)$ has $\boldsymbol\eta=\big(\frac\mu{\sigma^2},-\frac1{2\sigma^2}\big)\T$, $\bu(x)=(x,x^2)\T$,
+  $h=(2\pi)^{-1/2}$, $g(\boldsymbol\eta)=\sqrt{-2\eta_2}\,\exp\!\big(\frac{\eta_1^2}{4\eta_2}\big)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i)
+\begin{align*}
+\mu^x(1-\mu)^{1-x} &= \exp\{x\ln\mu+(1-x)\ln(1-\mu)\} \\
+&= (1-\mu)\exp\{x\ln\frac\mu{1-\mu}\},
+\end{align*}
+ and inverting
+$\eta=\ln\frac\mu{1-\mu}$ gives $\mu=\sigma(\eta)$, $1-\mu=\frac1{1+e^\eta}$.
+(ii) Expanding the square,
+$\N(x\mid\mu,\sigma^2)=\frac1{\sqrt{2\pi}}\cdot\frac1\sigma e^{-\mu^2/(2\sigma^2)}\exp\big(\frac{\mu}{\sigma^2}x-\frac1{2\sigma^2}x^2\big)$,
+and $\frac1\sigma=\sqrt{-2\eta_2}$, $\frac{\mu^2}{2\sigma^2}=-\frac{\eta_1^2}{4\eta_2}$.
+\end{proof}
+
+\begin{proposition}[Moments from the normaliser]
+\label{prop:expfammoment}
+If differentiation under the integral sign is permitted,
+$-\nabla\ln g(\boldsymbol\eta)=\E_{p(\bx\mid\boldsymbol\eta)}[\bu(\bx)]$.
+\end{proposition}
+\begin{proof}
+Differentiate the identity $g(\boldsymbol\eta)\int h(\bx)e^{\boldsymbol\eta\T\bu(\bx)}\dd\bx=1$ with respect to $\boldsymbol\eta$
+(the derivative of a constant is $0$):
+$\nabla g\int he^{\boldsymbol\eta\T\bu}\dd\bx+g\int he^{\boldsymbol\eta\T\bu}\bu\,\dd\bx=0$. Since
+$\int he^{\boldsymbol\eta\T\bu}=1/g$, dividing by $g$ gives $\frac{\nabla g}{g}+\E[\bu(\bx)]=0$.
+\end{proof}
+
+\begin{corollary}[ML for exponential families]
+For i.i.d.\ data $\bx_1,\dots,\bx_N$, the ML estimate satisfies
+$-\nabla\ln g(\boldsymbol\eta_{\mathrm{ML}})=\frac1N\sum_{n=1}^N\bu(\bx_n)$: the model expectation of the sufficient
+statistic equals its empirical average. In particular the data enter only through
+$\sum_n\bu(\bx_n)$.
+\end{corollary}
+\begin{proof}
+$\ln p(\bx_{1:N}\mid\boldsymbol\eta)=\sum_n\ln h(\bx_n)+N\ln g(\boldsymbol\eta)+\boldsymbol\eta\T\sum_n\bu(\bx_n)$; set its gradient to zero.
+\end{proof}

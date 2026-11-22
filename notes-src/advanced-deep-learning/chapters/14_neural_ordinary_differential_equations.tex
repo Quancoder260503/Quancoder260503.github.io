@@ -1,0 +1,114 @@
+\section{Neural ordinary differential equations}
+\label{sec:neuralode}
+
+This section follows \cite{chen2018}. Residual networks, RNN decoders and normalising flows compose
+updates $h_{t+1}=h_t+f(h_t,\theta_t)$, $t\in\{0,\dots,T\}$, $h_t\in\R^D$, which can be read as Euler steps of
+a continuous transformation. In the limit one parameterises the continuous dynamics
+\[
+\frac{\dd h(t)}{\dd t}=f(h(t),t,\theta)
+\]
+with a neural network $f$. The output $h(T)$ is the solution of this initial value problem from the input
+$h(0)$, computed by a black-box ODE solver that evaluates $f$ as needed to reach the requested accuracy.
+Benefits include memory efficiency, adaptive computation, scalable invertible normalising flows and
+continuous-time series models.
+
+\subsection{Reverse-mode differentiation of ODE solutions}
+
+Back-propagating through the solver's operations is possible but memory-hungry and adds numerical
+error. Instead the ODE solver is treated as a black box and gradients are computed with the
+\emph{adjoint sensitivity method}: a second, augmented ODE is solved backwards in time. This works for
+any solver, scales linearly with problem size, has low memory cost, and controls numerical error
+explicitly.
+
+\begin{assumption}
+\label{ass:node}
+$f(z,t,\theta)$ is continuous in $t$ and continuously differentiable in $(z,\theta)$, and Lipschitz in $z$
+uniformly in $(t,\theta)$; $L:\R^D\to\R$ is differentiable.
+\end{assumption}
+
+Consider the loss
+\[
+L(z(t_1))=L\Big(z(t_0)+\int_{t_0}^{t_1}f(z(t),t,\theta)\dd t\Big)=L\big(\mathrm{ODESolve}(z(t_0),f,t_0,t_1,\theta)\big).
+\]
+
+\begin{definition}[Adjoint]
+The adjoint is the row vector $a(t)=\dfrac{\partial L}{\partial z(t)}$, the sensitivity of the loss to the state at
+time $t$ (with the trajectory after $t$ determined by the ODE).
+\end{definition}
+
+\begin{theorem}[Adjoint dynamics]
+\label{thm:adjoint}
+Under \cref{ass:node},
+\[
+\frac{\dd a(t)}{\dd t}=-a(t)\,\frac{\partial f(z(t),t,\theta)}{\partial z},\qquad a(t_1)=\frac{\partial L}{\partial z(t_1)},
+\]
+so that $a(t_0)=a(t_1)-\int_{t_1}^{t_0}a(t)\frac{\partial f(z(t),t,\theta)}{\partial z}\dd t$.
+\end{theorem}
+\begin{proof}
+Let $T_\epsilon(z,t)$ denote the flow map from time $t$ to $t+\epsilon$, so $z(t+\epsilon)=T_\epsilon(z(t),t)$. By the chain
+rule $a(t)=a(t+\epsilon)\frac{\partial T_\epsilon(z(t),t)}{\partial z(t)}$, the continuous analogue of
+$\frac{\dd L}{\dd h_t}=\frac{\dd L}{\dd h_{t+1}}\frac{\dd h_{t+1}}{\dd h_t}$. Under \cref{ass:node},
+$T_\epsilon(z,t)=z+\epsilon f(z,t,\theta)+O(\epsilon^2)$ with the remainder differentiable in $z$ and its Jacobian
+$O(\epsilon^2)$, so $\frac{\partial T_\epsilon}{\partial z}=\I+\epsilon\frac{\partial f}{\partial z}+O(\epsilon^2)$. Therefore
+\[
+\frac{a(t+\epsilon)-a(t)}{\epsilon}=\frac{a(t+\epsilon)-a(t+\epsilon)\big(\I+\epsilon\frac{\partial f}{\partial z}(z(t),t,\theta)+O(\epsilon^2)\big)}{\epsilon}
+=-a(t+\epsilon)\frac{\partial f}{\partial z}(z(t),t,\theta)+O(\epsilon).
+\]
+Letting $\epsilon\to0^+$ and using continuity of $a$ gives the ODE. The terminal condition is the definition of
+$a(t_1)$, and the integral form follows from the fundamental theorem of calculus.
+\end{proof}
+
+The adjoint ODE is solved backwards from $a(t_1)$. It needs $z(t)$ along the trajectory, which is
+recomputed backwards together with the adjoint, starting from $z(t_1)$.
+
+\begin{theorem}[Parameter gradient]
+\label{thm:paramgrad}
+Under \cref{ass:node},
+\[
+\frac{\dd L}{\dd\theta}=-\int_{t_1}^{t_0}a(t)\frac{\partial f(z(t),t,\theta)}{\partial\theta}\dd t=\int_{t_0}^{t_1}a(t)\frac{\partial f(z(t),t,\theta)}{\partial\theta}\dd t.
+\]
+\end{theorem}
+\begin{proof}
+Augment the state with the parameters and time: $\bar z=(z,\theta,t)$ with dynamics
+$\frac{\dd}{\dd t}\bar z=\bar f(\bar z)=(f(z,t,\theta),0,1)$. The augmented adjoint $\bar a=(a,a_\theta,a_t)$ satisfies,
+by \cref{thm:adjoint}, $\dot{\bar a}=-\bar a\,\partial\bar f/\partial\bar z$. The Jacobian of $\bar f$ has first row block
+$(\partial f/\partial z,\partial f/\partial\theta,\partial f/\partial t)$ and zero rows otherwise, so $\dot a=-a\,\partial f/\partial z$ and
+$\dot a_\theta=-a\,\partial f/\partial\theta$. Since $L$ does not depend directly on $\theta$ at the final time,
+$a_\theta(t_1)=0$, and $\frac{\dd L}{\dd\theta}=a_\theta(t_0)=a_\theta(t_1)-\int_{t_1}^{t_0}a\,\partial f/\partial\theta\,\dd t$.
+\end{proof}
+
+\begin{remark}
+The vector--Jacobian products $a\,\partial f/\partial z$ and $a\,\partial f/\partial\theta$ are computed by automatic
+differentiation at a cost similar to evaluating $f$. All three quantities $z$, $a$, $\dd L/\dd\theta$ are
+obtained in a single backward call to the ODE solver on the concatenated state $(z,a,a_\theta)$. If the
+loss also depends on intermediate times $t_1<\dots<t_N$, the backward solve is split at those times and
+$\partial L/\partial z(t_i)$ is added to $a$ at each of them.
+\end{remark}
+
+\subsection{Continuous normalising flows}
+\label{sec:cnf}
+
+\begin{theorem}[Instantaneous change of variables]
+\label{thm:instcov}
+Let $z(t)$ solve $\frac{\dd z}{\dd t}=f(z(t),t)$ with $f$ as in \cref{ass:node}, with $z(t_0)$ random with density
+$p(z(t_0),t_0)$. Then the density of $z(t)$ evaluated along the trajectory satisfies
+\[
+\frac{\dd\log p(z(t),t)}{\dd t}=-\tr\Big(\frac{\partial f}{\partial z}(z(t),t)\Big)=-\divg f(z(t),t).
+\]
+\end{theorem}
+\begin{proof}
+Let $J_t=\partial z(t)/\partial z(t_0)$ be the Jacobian of the flow map. It satisfies $\dot J_t=\frac{\partial f}{\partial z}(z(t),t)J_t$
+with $J_{t_0}=\I$, so it is invertible, and by Jacobi's formula
+$\frac{\dd}{\dd t}\log\lvert\det J_t\rvert=\tr(J_t^{-1}\dot J_t)=\tr(\partial f/\partial z)$. The flow map is a
+diffeomorphism, so by the change-of-variables formula $p(z(t),t)=p(z(t_0),t_0)\lvert\det J_t\rvert^{-1}$. Take
+logarithms and differentiate in $t$.
+\end{proof}
+
+\begin{remark}
+Unlike discrete normalising flows, which need $\log\lvert\det\rvert$ of a full Jacobian (cost $O(D^3)$),
+\cref{thm:instcov} only needs a trace, and $f$ need not be invertible or have special structure: the
+flow map is automatically a bijection. A model trained this way is a \emph{continuous normalising flow}
+(CNF); its log-likelihood is obtained by integrating the trace along the trajectory, and its gradients
+with the adjoint method. The trace can be estimated without bias by Hutchinson's estimator
+(\cref{prop:hutchinson}).
+\end{remark}

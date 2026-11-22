@@ -1,0 +1,154 @@
+\section{DPOK : Reinforcement Learning for Tuning Text To Image Diffusion Model}
+This paper proposed using online reinforcement learning  to fine tune text to image model. The authors focus  on diffusion models, defining the fine-tuning task as an reinforcement learning problem, and updating the pre-trained text-to-image diffusion models using policy gradient to maximize the feedback-trained reward. The approach, coined DPOK, integrates policy optimization with $\text{KL}$ regularization. 
+
+\subsection{Problem Setting} 
+\subsubsection{Diffusion Models} 
+In this paper, we considered the denoising diffusion probabilistic model $(DDPMs)$. Let $q_0$ be the data distribution $x_0 \sim q(x_0)$, $x_0 \in \mathbb{R} ^ n$.  A DDPM approximates $q_0$ with a parameterized model of $p_{\theta}(x_0) = \int p_{\theta}(x_{0 : T}) dx_{1 : T}$, where $p_{\theta}(x_{0 : T}) = p_{\theta}(x_T) \prod_{t = 0} ^ {T- 1} p_{\theta}(x_{t} \mid x_{t + 1}) $ and the reverse process is a Markov Chain with the following dynamics : \[ 
+ p(x_T) = \mathcal{N}(0, \mathbf{I}), p_{\theta}(x_{t - 1} \mid x_t) = \mathcal{N}(\mu_{\theta}(x_t, t), \Sigma_t) 
+\]
+A unique characteristic of DDPMs is a the exploitation of an approximate posterior $q(x_{1 : T} \mid x_0)$ known as the forward diffusion process, which itself is a Markov Chain that adds Gaussian Noise to the data according to a variance schedule $\beta_1, \beta_2, \cdots, \beta_T : $ 
+\[
+q(x_{1 : T}  \mid x_0) = \prod_{t = 1} ^ T q(x_{t} \mid x_{t - 1}), \text{ } q(x_{t} \mid x_{t - 1}) = \mathcal{N}(x_{t - 1}\sqrt{1 - \beta_t}, \mathbf{I}\beta_t) 
+\]
+Let $\alpha_t = 1 - \beta_t$, $\bar{\alpha}_t = \prod_{s = 1} ^ t \alpha_s$ and $\bar{\beta}_t = \frac{1 - \bar{\alpha}_{t - 1}}{1 - \bar{\alpha}_t}\beta_t $, then we can rewrite the mean terms as \[ 
+ \mu_{\theta}(x_t, t) = \frac{1}{\sqrt{\alpha_t}}(x_t - \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}}\epsilon_{\theta}(x_t, t)) 
+\]
+Training a DDPM is performed by optimizing the variational bound on the negative log likelihood $\mathbb{E}[-\log p_{\theta}(x_0)]$, which is equivalent to optimizing : \[
+\mathbb{E}_{x_{1 : T} \sim q(. \mid x_0)}[\sum_{t = 1} ^ T \text{KL}(p_{\theta}(x_{t - 1} \mid x_{t}) \mid \mid q(x_{t - 1} \mid x_t, x_0))]
+\]
+Note that the variance sequence $(\beta_t)_{t = 1} ^ T \in (0, 1) ^ T$ is chosen such that $\bar{\alpha}_t\approx 0$ and thus $q(x_T \mid x_0) = \mathcal{N}(0, \mathbf{I})$. the covariance matrix $\Sigma_t$ is often set to $\mathbf{I} \sigma_t ^ 2$, it has been empirically shown that learnable variance produces better performance than the constant version. 
+
+\subsection{Text To Image Diffusion Models} 
+Diffusion models are especially well-suited to conditional data generation, as required by text-to-image model,s, one can plug in a classifier guidance function or directly train the diffusion model's conditional distribution with classifier free guidance. 
+
+Given text prompt $z \sim p(z)$, let $q(x_0 \mid z)$ be the data distribution conditioned on $z$. This induces a joint distribution $p_{\theta}(x_0, z)$. During training, the same noising process $q$ is used regardless of input $z$, and both the unconditional $\epsilon_{\theta}(x_t, t)$ and the conditional $\epsilon_{\theta}(x_t, t, z)$ are learned. For data sampling, let $\bar{\epsilon} = w \epsilon_{\theta}(x_t, t, z) + (1 - w) \epsilon_{\theta}(x_t, t)$ where $w \ge 1$ is the guidance scale. At test time\ given a text prompt $z$, generates conditional data according to $p_{\theta}(x_0 \mid z)$. 
+
+
+\subsection{Fine tuning of Diffusion Models} 
+In this section, we are going through the approached proposed by the papers. We first introduce a Markov Decision Process $(MDP)$ formulation for the denoising phase. We then use this MDP and present a policy gradient RL algorithm to update the original diffusion model. The RL algorithm optimizes an objective consisting of the reward and a $\text{KL}$ term that ensures the updated model is not going too far from the original one. 
+
+\subsubsection{RL Fine-tuning with KL Regularization} 
+Let $p_{\theta}(x_{0 : T} \mid z)$ to be a text to image diffusion model where $z$ is some text prompt distributed according to $p(z)$, and $r(x_0, z)$ be a reward model. 
+
+\textbf{MDP formulation}: The denoising process of DDPMs can be modeled as a $T$-horizon $\text{MDP}$ \[
+s_t = (z, x_{T - t}), \text{ } a_t = x_{T - t - 1}, \text { } P_0(s_0) = (p(z), \mathcal{N}(0, \mathbf{I})), \text { } P(s_{t + 1} \mid s_t, a_t) = (\delta_z, \delta_{a_t})  
+\]
+\[
+R(s_t, a_t) = \begin{cases}
+    r(s_{t + 1}) = r(x_0, z) \text { if } t = T - 1, && \\ 
+    0 \text{ , otherwise}
+\end{cases}\]
+\[
+\pi_{\theta}(a_t \mid s_t) = p_{\theta}(x_{T - t - 1} \mid x_{T - t}, z) 
+\]
+where $\delta_z$ is the Dirac distribution at $z$. It can be seen from the MDP formulation process starts by sampling its initial state $s_0$ from the Gaussian distribution $\mathcal{N}(0, \mathbf{I})$, similar to the first state of the denoising process $x_T$. Given the MDP state $s_t$, which corresponds to state $x_{T - t}$ of the denoising process, the policy takes actin at time-step $t$ as the next denoising state, i.e. $a_t = x_{T - t - 1}$. As a result of this action, the system transitions deterministically to a state defined by the action. The reward is $0$, except at the final step in which the quality of the image at the end of the denoising process is evaluated w.r.t the prompt, i.e. $r(x_0, z)$. 
+
+A common goal in finetuning the diffusion models is to maximize the expected reward of the generated images given the prompt distribution \[ 
+ \min _{\theta} \mathbb{E}_{p(z)} \mathbb{E}_{p_{\theta}(x_0 \mid z)}[-r(x_0, z)]
+\]
+The gradient of this objective can be derived as follows : \[ 
+  \nabla_{\theta} \mathbb{E}_{z \sim p(z)}\mathbb{E}_{x_0 \sim p_{\theta}(x_0 \mid z) }[ -r(x_0, z)] = \nabla \int_{z} \int_{x_0}p(z) p_{\theta}(x_0 \mid z)(-r(x_0, z))  dz dx_0  
+\]
+\[
+= \nabla \int_z \int_{x_0} \int_{x_{1 : T}} p(z) p_{\theta}(x_{0 : T} \mid z) (-r(x_0, z)) dx_{1 : T} dx_0 dz 
+\]
+\[
+= \nabla \int _z \int_{x_{0 : T}} p(z) p_{\theta}(x_{T})\prod_{t =1} ^ T p_{\theta}(x_{t - 1} \mid x_t) d_{x_{0 : T}} dz 
+\]
+\[
+= \nabla \int _z \int_{x_{0 : T}} p(z) \exp(\log (p_{\theta}(x_{T})\prod_{t =1} ^ T p_{\theta}(x_{t - 1} \mid x_t))) d_{x_{0 : T}} dz 
+\]
+\[
+= \nabla \int _z \int_{x_{0 : T}} (-r(x_0, z)) p(z) \exp(\log (p_{\theta}(x_{T})) + \sum_{t =1} ^ T \log p_{\theta}(x_{t - 1} \mid x_t))) d_{x_{0 : T}} dz 
+\]
+\[ = \int _z \int _{x_{0 : T}} (-r(x_0, z)) p(z) \bigg\{ \nabla_{\theta}\log p_{\theta}(x_T) + \sum_{t = 1} ^ T \nabla _{\theta} \log p_{\theta}(x_{t - 1}\mid x_t) \bigg\} p(x_{0 : T} \mid z) dx_{0 :T} dz 
+\]
+\[ = \int _z \int _{x_{0 : T}}(-r(x_0, z))  p(z) \bigg\{  \sum_{t = 1} ^ T \nabla _{\theta} \log p_{\theta}(x_{t - 1}\mid x_t) \bigg\} p(x_{0 : T} \mid z) dx_{0 :T} dz \text{ (since $p_{\theta}(x_T) = \mathcal{N}(0, \mathbf{I})$)} 
+\]
+\[
+= \mathbb{E}_{z \sim p(z)} \mathbb{E}_{x_{0 : T} \sim p_{\theta}(. \mid z)}[-r(x_0, z) \sum_{t = 1} ^ T \nabla_{\theta}\log p_{\theta}(x_{t - 1} \mid x_t)]
+\]
+This equation is equivalent to the gradient used by \textbf{REINFORCE}, to update policy in MDP. The gradient is estimated from trajectories $p_{\theta}(x_{0 : T} \mid z)$ generated by the current policy, and then used to update the policy $p_{\theta}(x_{t - 1} \mid x_t, z)$ in an online fashion. 
+
+\subsubsection{Adding KL regularization }
+The risk of finetuning purely based on the reward model learned from human or AI feedback is that the model may overfit to the reward and discount the skill of the initial diffusion model to greater degree than warranted. To avoid this phenomenon, the authors introduced the $\text{KL}$ between the fine-tuned and pre-trained models as a regularizer to the objective function, however unlike LLM applications, we only focus on the distribution of the final images, i.e. $\text{KL}(p_{\theta} (x_0 \mid z) \mid \mid p_{\theta}(x_0 \mid z)) $. However, the term $p_{\text{pre}}(x \mid z)$ is intractable, hence we resort to minimizing its upper bound. 
+
+\textbf{Lemma} : Suppose that $p_{\text{pre}}(x_{0 : T} \mid z)$ and $p_{\theta}(x_{0 :  T} \mid z)$ are Markov chains conditioned  on the text prompt $z$ that both start at $x_T \sim \mathcal{N}(0, \mathbf{I})$. Then we have \[ 
+ \mathbb{E}_{z \sim p(z)}[\text{KL}(p_{\theta}(x_0 \mid z) \mid \mid p_{\text{pre}}(x_0 \mid z))] \le \mathbb{E}_{z \sim p(z)}[\sum_{t = 1} ^ T \mathbb{E}_{p_{\theta}(x_t \mid z)}[\text{KL}( p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z))]]
+\]
+The proof goes as follows, first we note that by data processing in equality  :  \[ 
+ \mathbb{E}_{z \sim p(z) }[\text{KL}(p_{\theta}(x_0 \mid z) \mid \mid p_{\text{pre}}(x_0 \mid z))] \le \mathbb{E}_{z \sim p(z)}[\text{KL}(p_{\theta}(x_{0 : T} \mid z) \mid \mid p_{\text{pre}}(x_{0 : T} \mid z)) ]
+\]
+
+Now, we derive the analytical form the upper bound :   \[ 
+\mathbb{E}_{z \sim p(z)}[\text{KL}(p_{\theta}(x_{0 : T} \mid z) \mid \mid p_{\text{pre}}(x_{0 : T} \mid z)) ] \]
+\[=  \int_z p(z) \int _{x_{0 : T}} p_{\theta}(x_{0 : T} \mid z) \log \frac{p_{\theta}(x_{0 : T} \mid z)}{p_{\text{pre}}(x_{0 : T} \mid z) }dx_{0 : T}dz 
+\]
+\[
+= \int_z p(z) \int_{x_{0 : T }} p_{\theta}(x_{0: T} \mid z) (\sum_{t = 1} ^ T \log \frac{p_{\theta}(x_{t - 1} \mid x_t,z)}{p_{\text{pre}}(x_{t - 1} \mid x_t, z)})  dx_{0 : T } dz 
+\]
+\[
+= \int_z p(z) (\sum_{t = 1} ^ T \int_{x_{0 : T }}p_{\theta}(x_{0: T}\mid z) \log \frac{p_{\theta}(x_{t - 1} \mid x_t,z)}{p_{\text{pre}}(x_{t - 1} \mid x_t, z)} dx_{0 : T }) dz 
+\]
+\[
+= \int_z p(z) (\sum_{t = 1} ^ T \int_{x_{t}}\int_{x_{t - 1}} p_{\theta}(x_{t - 1}, x_t\mid z) \log \frac{p_{\theta}(x_{t - 1} \mid x_t,z)}{p_{\text{pre}}(x_{t - 1} \mid x_t, z)}  dx_{t - 1} dx_t) dz 
+\]
+\[
+= \int_z p(z) (\sum_{t = 1} ^ T \int_{x_{t}}\int_{x_{t - 1}} p_{\theta}(x_{t - 1} \mid x_t, z) p_{\theta}(x_{t} \mid z) \log \frac{p_{\theta}(x_{t - 1} \mid x_t,z)}{p_{\text{pre}}(x_{t - 1} \mid x_t, z)}  dx_{t - 1} dx_t) dz 
+\]
+\[
+= \int_z p(z) (\sum_{t = 1} ^ T \int_{x_{t}}p_{\theta}(x_{t} \mid z) \text{KL}(p_{\theta}(x_{t - 1} \mid x_t , z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z) ) dx_t) dz 
+\]
+\[
+= \int_z p(z) \sum_{t = 1} ^ T \mathbb{E}_{x_t \sim p_{\theta}(x_t \mid z)}[\text{KL}(p_{\theta}(x_{t - 1} \mid x_t , z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z) )]
+\]
+\[
+= \mathbb{E}_{z \sim p(z)} [\sum_{t = 1} ^ T \mathbb{E}_{x_t \sim p_{\theta}(x_t \mid z)}[\text{KL}(p_{\theta}(x_{t - 1} \mid x_t , z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z) )]] 
+\]
+
+Using this lemma, the author proposed the following objective for regularized training : \[ 
+\mathbb{E}_{z \sim p(z)}[\alpha \mathbb{E}_{p_{\theta}(x_{0 : T} \mid z)}[-r(x_0, z)] + \beta \sum_{t = 1} ^ T \mathbb{E}_{x_t \sim p_{\theta}(x_t \mid z)}[\text{KL}( p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z))]]
+\]
+We derive the gradient of this term below : \[ 
+  \nabla_{\theta}\mathbb{E}_{z \sim p(z)}[\alpha \mathbb{E}_{p_{\theta}(x_{0 : T} \mid z)}[-r(x_0, z)] + \beta \sum_{t = 1} ^ T \mathbb{E}_{x_t \sim p_{\theta}(x_t \mid z)}[\text{KL}( p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z))]]
+\]
+\[
+= -\mathbb{E}_{z \sim p(z)} \mathbb{E}_{x_{0 : T} \sim p_{\theta}(x_{0 : T}\mid z)}[\alpha r(x_0, z)\sum_{t = 1} ^ T \nabla_{\theta}\log p_{\theta}(x_{t - 1} \mid x_t, z)] + 
+\]
+\[
+ \nabla_{\theta} \int_z \beta \sum_{t = 1} ^ T \int _{x_t}p_{\theta}(x_t \mid z) \text{KL}(p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z))  
+\]
+\[
+= -\mathbb{E}_{z \sim p(z)} \mathbb{E}_{x_{0 : T} \sim p_{\theta}(x_{0 : T}\mid z)}[\alpha r(x_0, z)\sum_{t = 1} ^ T \nabla_{\theta}\log p_{\theta}(x_{t - 1} \mid x_t, z)] +
+\]
+\[
+ \beta\bigg\{\sum_{t = 1} ^ T  \int_z \int _{x_t}\nabla _{\theta} p_{\theta}(x_t \mid z) \text{KL}(p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z))  +  
+\]
+\[
+p_{\theta}(x_t \mid z)\nabla_{\theta}\text{KL}(p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z)) \bigg\} 
+\]
+We omit the first derivative term of the chain rule above for efficient training. Finally the objective function is \[
+ \mathbb{E}_{z \sim p(z)} \mathbb{E}_{x_{0 : T} \sim p_{\theta}(x_{0 : T}\mid z)}[-\alpha r(x_0, z)\sum_{t = 1} ^ T \nabla_{\theta}\log p_{\theta}(x_{t - 1} \mid x_t, z) + \]
+ \[
+ \beta \sum_{t = 1} ^ T \nabla_{\theta}\text{KL}(p_{\theta}(x_{t - 1} \mid x_t, z) \mid \mid p_{\text{pre}}(x_{t - 1} \mid x_t, z)) ] 
+\]
+\subsubsection{Value Function Learning}
+We can also apply the variance reduction trick by subtracting the baseline function $V(x_t, z,  \theta)$ : \[ 
+  \hat{V}(x_t, z, \theta) = \mathbb{E}_{p_{\theta}(x_{0 : t})}[r(x_0, z) \mid x_t]
+\]
+So we can learn a value function estimator by minimizing the objective function below for each $t$ : \[ 
+ \mathbb{E}_{p_{\theta}(x_{0 : t})}[(r(x_0, z)- \hat{V}(x_t, \theta, z)) ^ 2 \mid x_t ]
+\]
+\subsubsection{Importance Sampling and Ratio Clipping}
+In order to reuse old trajectory samples, we can apply the important sampling trick : \[ 
+\mathbb{E}_{z \sim p(z)}\mathbb{E}_{x_{0 : T} \sim p_{\theta}(x_{0 : T} \mid z)}[-\sum_{t = 1} ^ T (r(x_0, z) - V(x_t, z, \theta)) \nabla_{\theta}\log p_{\theta}(x_{t - 1} \mid x_t, x_0) ]
+\]
+\[
+= \mathbb{E}_{z \sim p(z)}\mathbb{E}_{x_{0 : T} \sim p_{\theta_{\text{old}}}(x_{0 : T} \mid z)}[-\sum_{t = 1} ^ T (r(x_0, z) - V(x_t, z, \theta)) \nabla_{\theta}\frac{p_{\theta}(x_{t - 1} \mid x_t, x_0)}{p_{\theta_{\text{old}}}(  x_{t- 1} \mid x_t, x_0)} ]
+\]
+In order to constraint $p_{\theta}$ to be close to $p_{\theta_{\text{old}}}$, we can use   the clipped gradient for policy update similar to PPO : \[
+= \mathbb{E}_{z \sim p(z)}\mathbb{E}_{x_{0 : T} \sim p_{\theta_{\text{old}}}(x_{0 : T} \mid z)}[-\sum_{t = 1} ^ T (r(x_0, z) - V(x_t, z, \theta)) \nabla_{\theta}\text{clip}\bigg(\frac{p_{\theta}(x_{t - 1} \mid x_t, x_0)}{p_{\theta_{\text{old}}}(  x_{t- 1} \mid x_t, x_0)}, 1 - \epsilon, 1 + \epsilon\bigg)]
+\]
+
+
+

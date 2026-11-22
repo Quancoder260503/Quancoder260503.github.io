@@ -1,0 +1,172 @@
+\chapter{Sampling methods}
+\label{ch:sampling}
+
+For most models of interest exact inference is intractable. Posteriors are usually needed to compute
+expectations $\E[f]=\int f(\bz)p(\bz)\dd\bz$. Monte Carlo methods approximate these with samples.
+
+\begin{proposition}[Monte Carlo estimator]
+\label{prop:mc}
+If $\bz^{(1)},\dots,\bz^{(L)}$ are i.i.d.\ from $p$ and $\Var_p[f]<\infty$, then $\hat f=\frac1L\sum_lf(\bz^{(l)})$ satisfies
+\begin{align*}
+\E[\hat f]&=\E[f],\\
+\Var[\hat f]&=\frac1L\E\big[(f-\E f)^2\big],
+\end{align*}
+and $\hat f\to\E[f]$ almost surely as $L\to\infty$ (strong law of large numbers).
+\end{proposition}
+\begin{proof}
+Linearity of expectation, and independence for the variance.
+\end{proof}
+
+\begin{remark}
+The accuracy does not depend on the dimension of $\bz$, so in principle few samples can suffice. But samples
+may be correlated (the effective sample size is then smaller than $L$), and if $f$ is large where $p$ is
+small, the estimate is dominated by rare regions and needs many samples.
+\end{remark}
+
+\begin{definition}[Ancestral sampling]
+For a directed graphical model $p(\bz)=\prod_{i=1}^Mp(\bz_i\mid\mathrm{pa}_i)$ with nodes in topological order, sample
+$\bz_1,\dots,\bz_M$ in turn from $p(\bz_i\mid\mathrm{pa}_i)$; the parents are always already sampled. One pass gives an exact
+sample of the joint.
+\end{definition}
+
+\section{Basic sampling algorithms}
+
+\subsection{Transformation of uniform variables}
+
+\begin{proposition}[Inverse-CDF method]
+\label{prop:invcdf}
+Let $z\sim\mathcal U(0,1)$ and let $h(y)=\int_{-\infty}^yp(t)\dd t$ be the CDF of the target density $p$, with generalised inverse
+$h^{-1}(u)=\inf\{y:h(y)\ge u\}$. Then $y=h^{-1}(z)$ has density $p$.
+\end{proposition}
+\begin{proof}
+$P(h^{-1}(z)\le y)=P(z\le h(y))=h(y)$. For a smooth invertible transformation $y=f(z)$ this is the
+change-of-variables formula $p(y)=p(z)\lvert\dd z/\dd y\rvert$, which with $p(z)=1$ forces $\dd z/\dd y=p(y)$, i.e.\ $z=h(y)$.
+\end{proof}
+
+\begin{example}[Exponential distribution]
+For $p(y)=\lambda e^{-\lambda y}$, $y\ge0$:
+\begin{align*}
+h(y)&=\int_0^y\lambda e^{-\lambda t}\dd t=1-e^{-\lambda y},\\
+y&=h^{-1}(z)=-\frac1\lambda\ln(1-z).
+\end{align*}
+\end{example}
+
+In several dimensions, $p(y_1,\dots,y_M)=p(z_1,\dots,z_M)\Big\lvert\frac{\partial(z_1,\dots,z_M)}{\partial(y_1,\dots,y_M)}\Big\rvert$.
+
+\subsection{Rejection sampling}
+
+Let $p(\bz)=\tilde p(\bz)/Z_p$, where $\tilde p$ can be evaluated but $Z_p$ is unknown. Choose a proposal $q$ that is easy to sample
+and a constant $k$ with $kq(\bz)\ge\tilde p(\bz)$ for all $\bz$ (the \emph{comparison function} $kq$).
+
+\begin{algorithm}[Rejection sampling]
+Draw $\bz_0\sim q$, then $u_0\sim\mathcal U[0,kq(\bz_0)]$. If $u_0\le\tilde p(\bz_0)$, accept $\bz_0$; otherwise reject it. Repeat.
+\end{algorithm}
+
+\begin{figure}[h]
+\centering
+\maybefigure{RejectionSampling.png}{0.8\textwidth}
+\end{figure}
+
+\begin{proposition}
+Accepted samples are distributed according to $p$, and $p(\text{accept})=Z_p/k$.
+\end{proposition}
+\begin{proof}
+The pair $(\bz_0,u_0)$ is uniform under the graph of $kq$, and $\bz_0$ is accepted with probability $\tilde p(\bz_0)/(kq(\bz_0))$. Hence
+\begin{align*}
+p(\text{accept})&=\int q(\bz)\frac{\tilde p(\bz)}{kq(\bz)}\dd\bz=\frac{Z_p}k,\\
+P(\bz_0\in A\mid\text{accept})&=\frac{\int_Aq\,\tilde p/(kq)\,\dd\bz}{Z_p/k}=\int_Ap(\bz)\dd\bz .\qedhere
+\end{align*}
+\end{proof}
+
+\begin{remark}
+So $k$ should be as small as possible subject to $kq\ge\tilde p$, i.e.\ $kq$ should hug $\tilde p$, which is hard for
+multimodal targets.
+\end{remark}
+
+\begin{proposition}[Curse of dimensionality]
+For target $\N(0,\sigma_p^2\I_D)$ and proposal $\N(0,\sigma_q^2\I_D)$ (normalised densities), the bound $kq\ge p$ requires $\sigma_q\ge\sigma_p$, the optimal
+constant is $k=(\sigma_q/\sigma_p)^D$, and the acceptance rate $1/k$ decays exponentially in $D$.
+\end{proposition}
+\begin{proof}
+The ratio $p(\bz)/q(\bz)=(\sigma_q/\sigma_p)^D\exp\big(-\frac{\norm\bz^2}2(\sigma_p^{-2}-\sigma_q^{-2})\big)$ is bounded iff $\sigma_q\ge\sigma_p$, with maximum
+$(\sigma_q/\sigma_p)^D$ at $\bz=0$. Since $Z_p=1$, the acceptance rate is $1/k$.
+\end{proof}
+
+For example, with $\sigma_q$ just $1\%$ larger than $\sigma_p$ and $D=1000$, $k\approx e^{10}\approx20{,}000$. Rejection sampling is therefore
+practical only in one or two dimensions, though it is a useful subroutine inside other algorithms.
+
+\subsection{Adaptive rejection sampling}
+
+\begin{remark}
+When $p$ is \emph{log-concave} ($\ln p$ has non-increasing derivative in one dimension), an envelope can be built on
+the fly. Evaluate $\ln p$ and its derivative at a set of grid points; the tangent lines lie above the
+concave $\ln p$, and their upper envelope is piecewise linear, so the envelope density is piecewise
+exponential,
+\begin{align*}
+q(z) &=k_i\lambda_i\exp\big(-\lambda_i(z-z_{i-1})\big), \\
+z_{i-1}<z &\le z_i,
+\end{align*}
+which is easy to sample. Apply the usual rejection test; if a sample is rejected, add it to the grid and
+refine the envelope. As the grid grows, the envelope approaches $p$ and the rejection rate falls.
+\end{remark}
+
+\subsection{Importance sampling}
+
+Importance sampling approximates expectations directly rather than producing samples of $p$. Uniform grids
+are hopeless in high dimension: the number of grid points grows exponentially, and most of them fall where
+$p$ (or $pf$) is negligible. One wants samples where $p(\bz)f(\bz)$ is large.
+
+\begin{figure}[h]
+\centering
+\maybefigure{ImportanceSampling.png}{0.8\textwidth}
+\end{figure}
+
+\begin{proposition}[Importance sampling]
+\label{prop:is}
+Let $q>0$ wherever $pf\neq0$, and $\bz^{(l)}\overset{\text{iid}}{\sim}q$.
+\begin{enumerate}[label=(\roman*)]
+  \item With importance weights $r_l=p(\bz^{(l)})/q(\bz^{(l)})$,
+  \[
+  \E_p[f]=\E_q\Big[f\frac pq\Big]\approx\frac1L\sum_lr_lf(\bz^{(l)}),
+  \]
+  an unbiased estimator. All samples are kept.
+  \item If only $\tilde p=Z_pp$ and $\tilde q=Z_qq$ can be evaluated, let $\tilde r_l=\tilde p(\bz^{(l)})/\tilde q(\bz^{(l)})$. Then
+  \begin{align*}
+  \frac{Z_p}{Z_q}&=\E_q\Big[\frac{\tilde p}{\tilde q}\Big]\approx\frac1L\sum_l\tilde r_l,\\
+  \E_p[f]&\approx\sum_lw_lf(\bz^{(l)}),\qquad w_l=\frac{\tilde r_l}{\sum_m\tilde r_m}.
+  \end{align*}
+  This self-normalised estimator is consistent (it converges almost surely) but biased for finite $L$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $\int fp=\int f\frac pqq$. (ii) $\frac1{Z_q}\int\tilde p=\frac{Z_p}{Z_q}$ and $\int\tilde p=\int\frac{\tilde p}{\tilde q}\tilde q$; then
+$\E_p[f]=\frac{Z_q}{Z_p}\E_q[f\tilde p/\tilde q]$, and replacing both expectations by sample averages gives the ratio, which converges by the
+law of large numbers and the continuous mapping theorem.
+\end{proof}
+
+\begin{remark}
+Success depends on how well $q$ matches $p$ (or $|f|p$). If $pf$ is concentrated in small regions, a few weights
+dominate and the effective sample size is much smaller than $L$. Worse, if no sample lands where $pf$ is large,
+the empirical variances of $r_l$ and $r_lf(\bz^{(l)})$ can look small while the estimate is badly wrong, with no
+diagnostic warning. Hence $q$ must not be small or zero where $p$ may be significant.
+\end{remark}
+
+\subsection{Monte Carlo EM}
+
+\begin{definition}
+When the E-step of EM is intractable, approximate
+\begin{align*}
+\mathcal Q(\theta,\theta^{\mathrm{old}}) &= \int p(Z\mid X,\theta^{\mathrm{old}})\ln p(Z,X\mid\theta)\dd Z \\
+&\approx \frac1L\sum_{l=1}^L\ln p(Z^{(l)},X\mid\theta),
+\end{align*}
+with $Z^{(l)}$ sampled from $p(Z\mid X,\theta^{\mathrm{old}})$, then maximise over $\theta$ as usual. For MAP estimation, add $\ln p(\theta)$ before the
+M-step.
+\end{definition}
+
+\section{Towards Markov chain Monte Carlo}
+
+Rejection and importance sampling need a proposal that is close to $p$ everywhere, which becomes
+exponentially hard as the dimension grows. Markov chain Monte Carlo instead keeps a current state and
+proposes local moves from it, so that the samples form a Markov chain whose distribution converges to $p$.
+Like the methods above, it only needs $\tilde p$. The Metropolis--Hastings algorithm, Gibbs sampling and the Markov chain
+theory behind them are the subject of \cref{ch:mcmc}.

@@ -1,0 +1,122 @@
+\section{Transformers}
+The \textbf{transformer} model is a \textbf{seq2seq} model which uses attentions in the encoder as well as the decoder, thus eliminating the need of \textbf{RNN}. Transformers have been used for many (conditional) sequence generation tasks, such as machine translation, constituency parsing, music generation, protein sequence generation, image generation (treating image as a a rasterized 1d sequence), etc. 
+
+The transformer is a rather complex model that uses several new kinds of building blocks or layers. We introduce these new blocks below, and then discuss how to put them all together. 
+
+\subsubsection{Self Attention} 
+We experiment how the decoder of the RNN could use attention to the input sequence in order to capture the contextual embeddings of each input. However, rather than the decoder attending to the encoder, we can modify the model so that the encoder attends to itself. That is called \textbf{self-attention}. 
+
+In more detail, given a sequence of input tokens $x_1, x_2, ...,x_n$ where $x_i \in \mathbb{R} ^ d$, self-attention can generate a sequence of outputs of the same size using : \[
+ y_i = Attn(x_i, (x_1, x_1,), ..., (x_n, x_n))
+\]
+where the query is $x_i$, and the keys and values are all the (valid) inputs $x_1, x_2, ...,x_n$. 
+
+To use this in a decoder, we can set $x_i = y_{i - 1}$ and $n= i - 1$, so all the previously generated outputs are available. At training time, all the outputs are already known, so we can evaluate the above function in parallel, overcoming the sequential bottle-neck of using RNNs. 
+
+In addition to improve speed, self-attention can give improved representations of context. As an example, consider translating the English sentences "The animal didn't cross the street because it was too tired" and "The animal didn't cross the street because it was too wide" into French. To generate a pronoun of the correct gender in French, we must know what "it" refers to (this is called \textbf{co-reference resolution}). In the first case, the word "it" refers to the animal, in the second case the word "it" refers to the street. 
+
+\begin{figure}[h!]
+      \centering
+      \includegraphics[width=1.3\textwidth]{Example53.png}  
+\end{figure}
+
+\subsubsection{Multi-headed attention}
+If we think of an attention matrix as like a kernel matrix, it is natural to want to use multiple attention matrices, to capture different notions of similarity. this is the basic idea behind the \textbf{multi-headed attention} (MHA). In more detail, given a query $q\in \mathbb{R} ^ {d_q}$, keys $k_j \in \mathbb{R} ^ {d_k}$, and values $v_j \in \mathbb{R} ^ {d_v}$, we define the i'th attention to be \[
+ h_i = Attn(W_i^{(q)}q, ({W_i^{(k)}k_j, W_i ^ {(v)}v_j})) \in \mathbb{R} ^ {p_v}
+\]
+
+where $W_i ^ {(q)} \in \mathbb{R} ^ {p_q \times d_q}$, $W_i ^ {(k)} \in \mathbb{R} ^ {p_k \times d_k}$ and $W_i ^ {(v)} \in \mathbb{R} ^ {p_v \times d_v}$ are projection matrices. We then stack $h$ heads together, and project to $\mathbb{R} ^ {p_o}$ using \[
+  h = MHA(q, (k_j, v_j)) = W_o (h_1, h_2, ..., h_h)^ T \in \mathbb{R} ^ {p_o \times hp_v}.
+\]
+If we set, $p_qh=p_kh = p_v h = p_o$, we can compute all the outputs heads in parallel. 
+
+
+\subsubsection{Positional Encoding} 
+The performance of "vanilla" self-attention can be low, since attention is permutation invariant(doesn't take into account the order of appearance of the word in the sequence) , and hence ignores the input word ordering. To overcome this, we can concatenate the word embeddings with a \textbf{positional embedding}, so that the model knows what order the words occur in. 
+
+One way to incorporate positional information is to represent each position by its index.
+Since neural networks cannot directly make effective use of raw integer indices, we encode
+each position in binary form. Specifically, the position index $i$ is represented as a
+$d$-dimensional binary vector, where $d = \lceil \log_2 n \rceil$. Stacking the binary
+representations of all positions in the sequence yields a position matrix
+$ P \in \mathbb{R}^{n \times d}, $
+where $n$ denotes the sequence length.
+
+We can think of the above representation as using a set of basis functions (corresponding to power of 2s), where the coefficients are $0$ and $1$. We can obtain a more compact code by using a different set of basis functions, or real-valued weights. One recommended approach is to use a sinusoidal basis, as follows : \[ 
+ p_{i, 2j} = sin(\frac{i}{C ^ {2j / d}}), 
+ p_{i, 2j + 1} = cos(\frac{i}{C^{2j /d}}). 
+\]
+where $C = 10,000$ corresponds to some maximum sequence length. 
+
+The advantage of this representation is two-fold. First, int can be computed for arbitrary length inputs (up to $T \le C$), unlike a learned mapping from integers to vectors. Second, the representation of one location is linearly predictable from any other, given knowledge of their relative distances. In particular, we have $p_{t + \phi} = f(p_t)$ where f is a linear transformation. To see this, note that 
+\[
+\begin{pmatrix}
+\sin(\omega_k (t+\phi)) \\
+\cos(\omega_k (t+\phi))
+\end{pmatrix}
+=
+\begin{pmatrix}
+\cos(\omega_k \phi) & \sin(\omega_k \phi) \\
+-\sin(\omega_k \phi) & \cos(\omega_k \phi)
+\end{pmatrix}
+\begin{pmatrix}
+\sin(\omega_k t) \\
+\cos(\omega_k t)
+\end{pmatrix}.
+\]
+
+So if $\phi$ is small, then $p_{t + \phi} \approx p_t.$ This provides a useful inductive bias. Once we have computed the positional embeddings $P$, we need to combine them with the original word embeddings $X$ using the followings : \[
+POS(Embed(X)) = X +P
+\]. 
+\subsubsection{Putting it all together}
+A transformer is a seq2seq model that uses self-attention for the encoder and the decoder rather than an RNN. The encoder uses a series of encoder blocks, each of which uses multi-headed attention, residual connections, feedforward layers, and layer normalization. More precisely, the encoder block can be defined as follow : 
+\begin{lstlisting}[language=Python]
+def EncoderBlock(X):
+    Z = LayerNorm(MultiHeadAttn(Q=X, K=X, V=X) + X)
+    E = LayerNorm(FeedForward(Z) + Z)
+    return E
+\end{lstlisting}
+
+Note that the MHA layer combines information across the sequence, and the feedforward layer combines information across the dimensions at each location in parallel (Most of the parameters of large transformer models are stored inside the MLPs, and it has been conjectured that this is where the most 'world knowledge' lives. The layer norm can either be applied after this module (i.e. $z = LN(module(x) + x) $) or before (i.e. $z = module(LN(z) + z$); these are known as \textbf{post-norm} or \textbf{pre-norm}. 
+
+The overall encoder is defined by applying positional encoding to the embedding of the input sequence, following by $N$ copies of the encoder block, where $N$ controls the depth of the block : 
+\begin{lstlisting}[language=Python]
+def Encoder(X, N):
+    E = POS(Embed(X))
+    for n in range(N):
+       E = EncoderBlock(E) 
+    return E
+\end{lstlisting}
+
+The decoder is a more complex structure. It is given access to the encoder via another multi-headed attention block. But it is also given access to previously generated outputs; these are shifted and then combined with positional embedding, and then fed into a masked (causal) multi-head attention model. Finally, the output distribution over tokens at each location is computed in parallel. More details in the code block below : 
+
+\begin{lstlisting}[language=Python]
+def DecoderBlock(Y, E):
+    Z = LayerNorm(MultiHeadAttn(Q=Y, K=Y, V=Y) + Y)
+    Z_cross = LayerNorm(MultiHeadAttn(Q=Z, K=E, V=E) + Z)
+    D = LayerNorm(FeedForward(Z_cross) + Z_cross)
+    return D
+
+def Decoder(Y, E, N):
+    D = POS(Embed(Y))
+    for n in range(N):
+        D = DecoderBlock(D, E)
+    return D
+\end{lstlisting}
+
+
+During training time, all the inputs $Y$ to the decoder are known in advance, since they derived from embedding the lagged target sequence. During inference (test) time, we need to decode it sequentially, and use masked attention, where we feed the generated output into the embedding layer and add it to the set of keys/values that can be attended to (we initialize by feeding in the start of sequence token). 
+
+\begin{figure}[h!]
+      \centering
+      \includegraphics[width=1.25\textwidth]{Example54.png}  
+\end{figure}
+
+\subsubsection{Comparing Transformers, CNNs, RNNs} 
+
+\subsubsection{Transformers For Image}
+\subsubsection{Other Transformer Variants}
+
+\subsection{Effective Transformer}
+
+

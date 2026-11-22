@@ -14,7 +14,7 @@ export async function getProjects() {
 }
 
 export async function getNotes() {
-  const notes = await getCollection('notes', ({ data }) => !data.draft);
+  const notes = await getCollection('notes', ({ data }) => import.meta.env.DEV || !data.draft);
   return notes.sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 }
 
@@ -22,31 +22,44 @@ export function topicTitle(id: string) {
   return noteTopics.find((t) => t.id === id)?.title ?? id;
 }
 
-export interface Chapter {
-  empty: boolean; // heading with no text under it yet
-  number: number;
+export interface ChapterSummary {
+  number: string; // as in your LaTeX: "3", "A" for an appendix, "" for an unnumbered chapter such as References
+  part: string; // the \part{...} it sits under, '' if none
+  appendix: boolean;
   title: string;
+  titleHtml: string;
   slug: string;
-  startPage: number;
-  endPage: number;
-  pages: number;
-  pdf: string; // path on the site
+  empty: boolean; // heading with no text under it yet
+  minutes: number; // reading time
 }
 
-// Everything the site knows about one set of notes: the full PDF and its chapters
-// (from public/notes/build/<id>.json, written by scripts/split_notes.py).
+export interface ChapterPage extends ChapterSummary {
+  toc: { level: number; number: string; title: string; id: string }[];
+  segments: ({ html: string } | { viz: string })[];
+}
+
+const generated = (id: string) => `generated/notes/${id}`;
+
+// The chapters of one set of notes, as converted by scripts/convert-notes.mjs.
 export function noteInfo(note: CollectionEntry<'notes'>) {
-  if (note.data.pdf) {
-    return { pdf: note.data.pdf, built: existsSync(`public${note.data.pdf}`), fromLatex: false, chapters: [] as Chapter[], pages: 0 };
+  const file = `${generated(note.id)}/index.json`;
+  if (!existsSync(file)) return { built: false, chapters: [] as ChapterSummary[], warnings: [] as string[] };
+  const data = JSON.parse(readFileSync(file, 'utf-8'));
+  return { built: true, chapters: data.chapters as ChapterSummary[], warnings: data.warnings as string[] };
+}
+
+export function readChapter(id: string, slug: string): ChapterPage {
+  return JSON.parse(readFileSync(`${generated(id)}/${slug}.json`, 'utf-8'));
+}
+
+/** Consecutive chapters that share a \part, in order. Chapters with no part form groups with part ''. */
+export function groupByPart<T extends { part?: string }>(chapters: T[]): { part: string; chapters: T[] }[] {
+  const groups: { part: string; chapters: T[] }[] = [];
+  for (const c of chapters) {
+    const part = c.part ?? '';
+    const last = groups[groups.length - 1];
+    if (last && last.part === part) last.chapters.push(c);
+    else groups.push({ part, chapters: [c] });
   }
-  const pdf = `/notes/build/${note.id}.pdf`;
-  const metaFile = `public/notes/build/${note.id}.json`;
-  let chapters: Chapter[] = [];
-  let pages = 0;
-  if (existsSync(metaFile)) {
-    const meta = JSON.parse(readFileSync(metaFile, 'utf-8'));
-    pages = meta.pages;
-    chapters = meta.chapters.map((c: Omit<Chapter, 'pdf'>) => ({ ...c, pdf: `/notes/build/${note.id}/${c.slug}.pdf` }));
-  }
-  return { pdf, built: existsSync(`public${pdf}`), fromLatex: true, chapters, pages };
+  return groups;
 }

@@ -1,7 +1,7 @@
 # My personal website
 
 Built with [Astro](https://astro.build) and hosted free on GitHub Pages.
-You write Markdown files and drop in PDFs; Astro turns them into web pages.
+You write LaTeX notes and Markdown posts; the site turns them into web pages.
 
 ---
 
@@ -9,18 +9,18 @@ You write Markdown files and drop in PDFs; Astro turns them into web pages.
 
 ```
 src/site.config.ts      ← your name, bio, links, education, note topics. Start here.
-notes-src/              ← your LaTeX notes: one folder per set of notes (main.tex inside)
+notes-src/              ← your LaTeX notes: one folder per set (main.tex + chapters/ + figures)
 src/content/notes/      ← one small .md file per set of notes (title, topic, sources)
-src/content/chapters/   ← optional visualisations for individual chapters (.mdx)
-src/components/viz/     ← interactive visualisation components
+src/content/chapters/   ← optional extra material for individual chapters (.mdx), for later
+src/components/viz/     ← interactive visualisations, placed in LaTeX with \viz{Name}
+scripts/convert-notes.mjs ← turns the LaTeX into web pages (runs automatically)
 src/content/blog/       ← blog posts, written in Markdown (math with $...$ works)
 src/content/projects/   ← one .md file per project (add `demo:` for a live model)
-public/notes/           ← PDFs you made elsewhere (compiled ones go to public/notes/build/)
 public/files/           ← cv.pdf and transcript.pdf
 public/images/          ← pictures used in posts (create the folder when needed)
 
 src/pages/              ← page layouts (you rarely need to touch these)
-src/components/         ← reusable parts: PDF viewer, demo frame, home animation
+src/components/         ← reusable parts: PDF viewer (CV, posters), demo frame, home animation
 src/styles/global.css   ← colours and fonts
 astro.config.mjs        ← GitHub Pages address settings
 .github/workflows/      ← the robot that publishes the site when you push
@@ -31,19 +31,20 @@ astro.config.mjs        ← GitHub Pages address settings
 ## One-time setup on your computer
 
 1. Install **Node.js 22 (LTS)** from https://nodejs.org
-2. Install **Git** from https://git-scm.com (macOS: run `xcode-select --install`)
-3. Install **VS Code** from https://code.visualstudio.com (optional but recommended),
+2. Install **pandoc** (it reads your LaTeX): macOS `brew install pandoc`, or the installer from https://pandoc.org/installing.html
+3. Install **Git** from https://git-scm.com (macOS: run `xcode-select --install`)
+4. Install **VS Code** from https://code.visualstudio.com (optional but recommended),
    then add the "Astro" extension.
 
 Open a terminal in this folder and run:
 
 ```bash
 npm install      # downloads the libraries (once, or after package.json changes)
-npm run notes    # compiles LaTeX notes and splits them into chapters (needs TeX + `pip install pypdf`)
-npm run dev      # starts a preview at http://localhost:4321
+npm run dev      # converts your LaTeX notes, then starts a preview at http://localhost:4321
 ```
 
-Leave `npm run dev` running. Every time you save a file, the browser page refreshes.
+Leave `npm run dev` running. Every time you save a Markdown file, the browser page refreshes.
+After editing LaTeX, run `npm run notes` in a second terminal to convert it again (only changed sets are redone).
 Press `Ctrl + C` in the terminal to stop it.
 
 ---
@@ -77,14 +78,28 @@ git push
 ## Everyday tasks
 
 ### How notes are organised
-**Topic** (set in `src/site.config.ts`) → **set of notes** (one LaTeX project) → **chapters**.
-Chapters are found automatically: every `\chapter` (book/report) or top-level `\section`
-(article) becomes its own page with its own PDF. Add, rename or reorder chapters in LaTeX and
-the website follows.
+**Topic** (set in `src/site.config.ts`) → **set of notes** (one LaTeX project) → **parts** → **chapters**.
+Your LaTeX stays the master copy; the site converts it to web pages (maths, theorems, figures,
+code listings, references) every time it is built. There is no PDF on the site.
+
+- Every `\chapter` (report/book) or top-level `\section` (article) becomes its own page.
+- `\part{Score matching}` in `main.tex` groups the chapters that follow it.
+- Each chapter lives in its own file, `chapters/NN_name.tex`, pulled in by `\input` in `main.tex`.
+  **The order of the `\input` lines is the order on the website.**
+- `\cref`, `\cite` and the `thebibliography` list become links; references get their own page.
+- `\appendix` makes the following chapters A, B, C.
+- `\planned{...}` shows a dashed "Planned section" box.
+- Notes marked `draft: true` in their `.md` file show up only on your computer, never online.
+
+### Add a chapter
+1. Create `notes-src/<set>/chapters/NN_short_name.tex` starting with `\section{Title}`
+   (or `\chapter{Title}` for statml).
+2. Add `\input{chapters/NN_short_name}` to `main.tex` under the right `\part`.
+3. Put its figures next to `main.tex` (or in `figures/` for statml). A missing figure shows as a dashed
+   box saying which file is missing.
 
 ### Add a set of LaTeX notes
-1. Put the LaTeX project in `notes-src/<name>/` with `main.tex` at the top
-   (e.g. `notes-src/statml/main.tex`, chapters and figures alongside). Use lowercase and dashes in `<name>`.
+1. Put the LaTeX project in `notes-src/<name>/` with `main.tex` at the top. Use lowercase and dashes in `<name>`.
 2. Create `src/content/notes/<name>.md`:
    ```md
    ---
@@ -99,32 +114,14 @@ the website follows.
    order: 1
    ---
    ```
-3. Preview locally: `npm run notes` (needs TeX Live/MacTeX and `pip install pypdf`), then `npm run dev`.
-   On GitHub you don't need either: just push.
+   Anything you write below the second `---` appears on the set's overview page.
+3. Preview: `npm run notes`, then `npm run dev`. On GitHub you don't need pandoc: just push.
 
-### Add visualisations to a chapter
-Each chapter page can show your own figures, plots or interactive demos above its PDF.
-While previewing, the bottom of every chapter page tells you the exact file name to create, e.g.
-`src/content/chapters/statml/gaussian-processes.mdx`:
-```mdx
----
-summary: Distributions over functions, and how kernel choice shapes them.
----
-import GaussianProcessPrior from '../../../components/viz/GaussianProcessPrior.astro';
-
-Text and maths ($k(x, x')$) work as in blog posts.
-
-<GaussianProcessPrior samples={5} />
-
-![Plot made with my Python code](/notes/viz/statml/blr_to_gp.png)
-```
-- **Static plots** (from Python, matplotlib…): save PNG/SVG/GIF/MP4 into `public/notes/viz/<name>/`.
-- **Interactive demos**: copy `src/components/viz/GaussianProcessPrior.astro` as a template
-  (HTML + a `<script>` drawing on a `<canvas>`), then import it in the chapter file.
-
-### Add a PDF you made elsewhere
-Copy it to `public/notes/`, e.g. `public/notes/old-rl-notes.pdf`, create the matching `.md`
-file as above, and add the line `pdf: /notes/old-rl-notes.pdf`.
+### Add a visualisation or experiment to a chapter (later)
+Write `\viz{GaussianProcessPrior}` in the LaTeX where it should appear, and add
+`\providecommand{\viz}[1]{}` to the preamble so LaTeX itself ignores it. The site then shows
+`src/components/viz/GaussianProcessPrior.astro` at that spot; copy that file as a template
+(HTML + a `<script>` drawing on a `<canvas>`).
 
 ### Write a blog post
 Create `src/content/blog/my-post-name.md`. The file name becomes the address
@@ -181,6 +178,8 @@ If your `BASE` is not `/`, include it: `![...](/website/images/plot.png)`.
 
 ## If something breaks
 
+- **A chapter shows red maths or "Figure … is missing"** – `npm run notes` lists every problem
+  with the file name; fix it in the LaTeX.
 - **The terminal shows a red error after you save** – it names the file and the field.
   Usually a missing field in the front matter, or a `topic:` that isn't one of the four ids.
 - **The Actions run shows a red cross** – click it, open the failed step, and read the

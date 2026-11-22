@@ -1,0 +1,43 @@
+\section{Normalizing Flows}
+In this chapter, we talk about \textbf{normalizing flow}, a class of flexible density models that can be easily sampled from and whose exact likelihood function is efficient to compute. Such models can be used for many tasks, such as density modeling, inference and generative modeling.
+
+\subsection{Preliminaries}
+Normalizing flows create complex probability distribution $p(\mathbf{x})$ by passing some random variables $\mathbf{u} \in \mathbb{R} ^ D$ drawn from a simple base distribution $p(\mathbf{u})$ through a nonlinear but invertible transformation $f : \mathbb{R} ^ D \to \mathbb{R} ^ D$.  That is, $p(\mathbf{x})$ is defined by the following process : \[ 
+ \mathbf{x} = f(\mathbf{u}) \quad \text{where } \quad \mathbf{u} \sim p(\mathbf{u}) 
+\]
+The base distribution is typically chosen to be simple, for example standard Gaussian or Uniform, so that we can easily sample from it and compute the density $p(\mathbf{u})$., A flexible enough transformation $f$ can induce a complex distribution on the transformed variable $\mathbf{x}$ even if the base distribution is quite simple.
+
+Sampling from $p(\mathbf{x})$ is straightforward, we first sample $\mathbf{u}$ from $p(\mathbf{u})$ and the compute $\mathbf{x} = f(\mathbf{u})$. To compute the density $p(\mathbf{x})$, we rely on the assumption that $f$ is invertible. Let $g(\mathbf{x}) = f ^ {-1}(\mathbf{x}) = \mathbf{u}$ be the inverse mapping, which \textbf{normalizes} the data distribution by mapping it back to the base distribution (which is often a normal distribution). Using the change of variables formula for random variables, we have \[ 
+ p_x(\mathbf{x}) = p_u(g (\mathbf{x})) |\det J(g) (\mathbf{x})|  = p_u(\mathbf{u}) | \det J(f) (\mathbf{u})| 
+\]
+where $J(f)(\mathbf{u}) = \frac{\partial f}{\partial \mathbf{u}}|_ \mathbf{u}$ is the Jacobian matrix of $f$ evaluated at $\mathbf{u}$. Taking the log of both side yields : \[ 
+ \log p_x(\mathbf{x}) = \log p_u(\mathbf{u}) - \log \det | J(f)(\mathbf{u}) | 
+\]
+Since $p(\mathbf{u})$ is quite easy to evaluate. So, if we can use flexible invertible transformations $f$ whose Jacobian determinant can be computed efficiently, then one can construct complex densities $p(\mathbf{x})$ that exact sampling and efficient exact likelihood computation. This is in contrast to latent variable models, which require methods like variational inference to lower-bound the likelihood.
+
+One might wonder how flexible are the densities $p(\mathbf{x})$ obtained by transforming random variables sampled from simple $p(\mathbf{u})$. Consider the scenario where the base distribution $p(\mathbf{u})$ is a one-dimensional uniform distribution, recall that the inverse transform sampling samples random variables from a uniform distribution  and transforms them using the inverse of the cumulative density function to generate samples from the desired density. We can use this idea to sample from any one-dimensional density as long as the transformation $f$ is powerful enough  to model the inverse CDF. We can further extend this argument to multiple dimensions by first expressing the density of $p(\mathbf{x})$ as a product of one dimensional conditionals using the chain rule of probability and then applying inverse transforms a product of uniform distribution into any desired distribution $p(\mathbf{x})$. 
+
+We note that an invertible transformation is also known as a \textbf{bijection}. A bijection that is differentiable and has a differentiable inverse is known as \textbf{diffeomorphism}. The transformation $\mathbf{f}$ of a flow model is a diffeomorphism. The density $p_x(\mathbf{x})$ of a flow model is also known as the \textbf{push forward} of the base distribution $p_u(\mathbf{u})$ through the transformation $f$, denoted as $p_x = f * p_u$. The term flow in mathematics refers to any family of diffeomorphisms $f_t$ indexed by a real number $t$ such that $t = 0$ indexes the identity function, and $t_1 +t _2$ indexes $f_{t_2} \odot f_{t_1}$. In machine learning, we can use the term flow by analogy of the above meaning, to highlight the fact that we can create flexible invertible transformations by composing the simpler ones, in this case, the index $t$ is analogous to the number $i$ of transformations in $f_{i} \odot f_{i -1} \odot \cdots \odot f_1$. 
+
+\subsection{Normalizing Flow Model Training}
+There are two common applications of normalizing flows. The first one is the density approximation of observed data, which is achieved by fitting $p_{\theta}(\mathbf{x})$ to the data and using it as an estimate of the data density, potentially by generating new data from $p_{\theta}(\mathbf{x})$. The second one is variational inference, which involves sampling from and evaluating a variational posterior $q_{\theta}(\mathbf{z} \mid \mathbf{x}) $ parameterized by a flow model. 
+
+\paragraph{Density Estimation} requires maximizing the likelihood function $p_x(\mathbf{x}) $,  this requires that we can efficiently evaluate the inverse flow $\mathbf{u} = f ^ {-1}(\mathbf{x})$ and its Jacobian $J(f ^ {-1})(\mathbf{x}) $ for any given $\mathbf{x}$. After optimizing the model, we can optionally use it to generate data, though it would require the forward mapping $f$ to be tractable. 
+
+\paragraph{Variational Inference} is also an application of normalizing flows. Consider a latent variable model with continuous latent variables $\mathbf{z}$ and observable variables $\mathbf{x}$. For simplicity, we can consider the model parameters to be fixed, as we are interested in approximating the true posterior $p ^  *(\mathbf{z} \mid \mathbf{x})$ with a normalizing flow $q_{\theta}(\mathbf{z} \mid \mathbf{x})$. As discussed before, the variational parameters are trained by maximizing the evidence lower bound (ELBO), given by \[ 
+ L(\theta) = \mathbb{E}_{\mathbf{z} \sim q_{\theta}(. \mid \mathbf{x})}[\log p(\mathbf{x}\mid \mathbf{z}) + \log p(\mathbf{z}) - \log q_{\theta}( \mathbf{z} \mid \mathbf{x})]
+\]
+When viewing the ELBO as a function of $\theta$, it can be simplified as follows \[
+L(\theta) = \mathbb{E}_{q_{\theta}(z)}[\mathcal{l}_{\theta}(\mathbf{z}) ]
+\]
+Let  $q_{\theta}(\mathbf{z})$ denote a normalizing flow with the base distribution $q(\mathbf{u})$ and transformation $\mathbf{z} = f(\mathbf{u})$. Then by the reparameterization trick allows us to optimize the parameters using stochastic gradients. To achieve this we first compute the expectation with respect to the base distribution : \[ 
+ L(\theta) = \mathbb{E}_{q_{\theta}(\mathbf{z})}[l_{\theta}(\mathbf{z})] = \mathbb{E}_{q(\mathbf{u})}[l_\theta(f_{\theta}(\mathbf{u}))]
+\]
+Then since the base distribution  does not depends on $\theta$, then we can obtain stochastic gradients as follows :\[
+\nabla_{\theta} L(\theta) = \mathbb{E}_{q(\mathbf{u})}[\nabla_{\theta} l_{\theta}(f_{\theta}(\mathbf{u}))] \approx\frac{1}{N} \sum_{n = 1} ^ N \nabla_{\theta} l_{\theta}(f_{\theta}(\mathbf{x}_n))
+\]
+where $\{\mathbf{u}_n\}_{n = 1} ^ N$ are samples from $q(\mathbf{u})$. In order to optimize this objective, we need to be able to efficiently sample from $q_{\theta}(\mathbf{z} \mid \mathbf{x})$ and evaluate the probability density of these samples during optimization.
+
+
+
+

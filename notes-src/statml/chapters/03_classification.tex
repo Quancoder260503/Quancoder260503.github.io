@@ -1,0 +1,439 @@
+\chapter{Linear models for classification}
+\label{ch:classification}
+
+\section{Setting}
+
+The goal is to assign an input $\bx$ to one of $K$ classes $\mathcal C_1,\dots,\mathcal C_K$ (here exactly one). This
+divides input space into \emph{decision regions} whose boundaries are \emph{decision boundaries}
+(surfaces). Targets are usually one-hot (1-of-$K$) vectors: for $K=5$ and class $\mathcal C_2$,
+$\bt=(0,1,0,0,0)\T$. For $K=2$ we use a scalar $t\in\{0,1\}$ or $t\in\{-1,1\}$ as stated.
+
+\section{Decision theory}
+
+The joint distribution $p(\bx,\mathcal C_k)$ summarises all uncertainty; inferring it is the hard part.
+Decision theory then says how to act given it. By Bayes' theorem,
+$p(\mathcal C_k\mid\bx)=p(\bx\mid\mathcal C_k)p(\mathcal C_k)/p(\bx)$.
+
+\begin{definition}
+A \emph{decision rule} is a partition of input space into regions $\mathcal R_1,\dots,\mathcal R_K$, where all
+$\bx\in\mathcal R_k$ are assigned to $\mathcal C_k$. Regions need not be connected.
+\end{definition}
+
+\begin{theorem}[Minimum misclassification rate]
+\label{thm:bayesclass}
+The probability of a correct decision is
+$p(\text{correct})=\sum_{k=1}^K\int_{\mathcal R_k}p(\bx,\mathcal C_k)\dd\bx$, and it is maximised (the misclassification
+rate minimised) by assigning each $\bx$ to a class with the largest posterior $p(\mathcal C_k\mid\bx)$. For $K=2$,
+$p(\text{mistake})=\int_{\mathcal R_1}p(\bx,\mathcal C_2)\dd\bx+\int_{\mathcal R_2}p(\bx,\mathcal C_1)\dd\bx$.
+\end{theorem}
+\begin{proof}
+For any rule,
+\begin{align*}
+p(\text{correct}) &= \int\sum_k\mathbf 1[\bx\in\mathcal R_k]\,p(\bx,\mathcal C_k)\dd\bx \\
+&\le \int\max_kp(\bx,\mathcal C_k)\dd\bx,
+\end{align*}
+ with
+equality when each $\bx$ is placed in a region with maximal $p(\bx,\mathcal C_k)$. Since
+$p(\bx,\mathcal C_k)=p(\mathcal C_k\mid\bx)p(\bx)$ and $p(\bx)$ is common to all $k$, this is the class with the largest
+posterior.
+\end{proof}
+
+\begin{theorem}[Minimum expected loss]
+\label{thm:bayesrisk}
+Let $L_{kj}$ be the loss of assigning to $\mathcal C_j$ an input whose true class is $\mathcal C_k$. The expected loss
+$\E[L]=\sum_k\sum_j\int_{\mathcal R_j}L_{kj}\,p(\bx,\mathcal C_k)\dd\bx$ is minimised by assigning each $\bx$ to
+\[
+j^*(\bx)\in\argmin_j\sum_kL_{kj}\,p(\mathcal C_k\mid\bx).
+\]
+\end{theorem}
+\begin{proof}
+$\E[L]=\int\sum_j\mathbf 1[\bx\in\mathcal R_j]\big(\sum_kL_{kj}p(\mathcal C_k\mid\bx)\big)p(\bx)\dd\bx$, minimised pointwise by choosing,
+for each $\bx$, the $j$ with the smallest bracket.
+\end{proof}
+
+\begin{remark}
+Unequal losses matter, e.g.\ in medical diagnosis, where calling a cancer patient healthy is far worse
+than the reverse. With the 0--1 loss $L_{kj}=1-\delta_{kj}$, \cref{thm:bayesrisk} reduces to
+\cref{thm:bayesclass}. Once the posteriors are known, the optimal decision is immediate.
+\end{remark}
+
+\section{Linear discriminant functions}
+
+\subsection{Two classes}
+
+\begin{definition}
+$y(\bx)=\bw\T\bx+w_0$, assigning $\bx$ to $\mathcal C_1$ if $y(\bx)\ge0$ and to $\mathcal C_2$ otherwise. With
+$\tilde\bx=(1,\bx\T)\T$ and $\tilde\bw=(w_0,\bw\T)\T$, $y(\bx)=\tilde\bw\T\tilde\bx$.
+\end{definition}
+
+\begin{proposition}[Geometry]
+\label{prop:hyperplane}
+The decision boundary $\{y=0\}$ is a $(D-1)$-dimensional hyperplane with normal vector $\bw$. Its signed
+distance from the origin is $-w_0/\norm\bw$, and the signed perpendicular distance of any $\bx$ from it is
+$r=y(\bx)/\norm\bw$.
+\end{proposition}
+\begin{proof}
+For $\bx_A,\bx_B$ on the boundary, $\bw\T(\bx_A-\bx_B)=0$, so $\bw$ is orthogonal to every direction in the
+surface. For $\bx$ on the surface $\bw\T\bx/\norm\bw=-w_0/\norm\bw$. For general $\bx$, write
+$\bx=\bx_\perp+r\,\bw/\norm\bw$ with $\bx_\perp$ its projection on the surface; applying $\bw\T\cdot{}+w_0$ gives
+$y(\bx)=0+r\norm\bw$.
+\end{proof}
+
+\subsection{Multiple classes}
+
+Combining two-class discriminants is problematic: \emph{one-versus-rest} ($K-1$ classifiers, each
+separating $\mathcal C_k$ from the rest) and \emph{one-versus-one} ($K(K-1)/2$ pairwise classifiers with
+majority vote) both leave regions of input space that are ambiguously classified.
+
+\begin{figure}[h]
+\centering
+\maybefigure{Discriminant.png}{0.75\textwidth}
+\caption{Ambiguous regions created by combining two-class discriminants.}
+\end{figure}
+
+\begin{definition}[$K$-class linear discriminant]
+$y_k(\bx)=\bw_k\T\bx+w_{k0}$, $k=1,\dots,K$; assign $\bx$ to $\mathcal C_k$ if $y_k(\bx)>y_j(\bx)$ for all $j\neq k$. The boundary
+between $\mathcal C_k$ and $\mathcal C_j$ is the hyperplane $(\bw_k-\bw_j)\T\bx+(w_{k0}-w_{j0})=0$.
+\end{definition}
+
+\begin{proposition}
+The decision regions of a $K$-class linear discriminant are convex (hence connected).
+\end{proposition}
+\begin{proof}
+Let $\bx_A,\bx_B\in\mathcal R_k$ and $\hat\bx=\lambda\bx_A+(1-\lambda)\bx_B$, $\lambda\in[0,1]$. Each $y_j$ is affine, so
+$y_j(\hat\bx)=\lambda y_j(\bx_A)+(1-\lambda)y_j(\bx_B)$. Hence for $j\neq k$,
+
+\begin{align*}
+y_k(\hat\bx) &= \lambda y_k(\bx_A)+(1-\lambda)y_k(\bx_B)>\lambda y_j(\bx_A)+(1-\lambda)y_j(\bx_B) \\
+&= y_j(\hat\bx),
+\end{align*}
+ so $\hat\bx\in\mathcal R_k$.
+\end{proof}
+
+\section{Least squares for classification}
+
+Each class has $y_k(\bx)=\tilde\bw_k\T\tilde\bx$; collect $\mathbf y(\bx)=\tilde{\mathbf W}\T\tilde\bx$ with
+$\tilde{\mathbf W}\in\R^{(D+1)\times K}$ (columns $\tilde\bw_k$). Let $\mathbf T\in\R^{N\times K}$ have rows $\bt_n\T$ (one-hot) and
+$\tilde{\mathbf X}\in\R^{N\times(D+1)}$ rows $\tilde\bx_n\T$.
+
+\begin{proposition}
+If $\tilde{\mathbf X}\T\tilde{\mathbf X}$ is invertible, the minimiser of
+$E_D(\tilde{\mathbf W})=\frac12\tr\big\{(\tilde{\mathbf X}\tilde{\mathbf W}-\mathbf T)\T(\tilde{\mathbf X}\tilde{\mathbf W}-\mathbf T)\big\}$ is
+$\tilde{\mathbf W}=(\tilde{\mathbf X}\T\tilde{\mathbf X})^{-1}\tilde{\mathbf X}\T\mathbf T$, giving
+$\mathbf y(\bx)=\mathbf T\T\tilde{\mathbf X}(\tilde{\mathbf X}\T\tilde{\mathbf X})^{-1}\tilde\bx$.
+\end{proposition}
+\begin{proof}
+$E_D$ is the sum over columns $k$ of independent least-squares problems; apply \cref{thm:normaleq} to each
+column, using symmetry of $(\tilde{\mathbf X}\T\tilde{\mathbf X})^{-1}$.
+\end{proof}
+
+\begin{proposition}[Linear constraints are preserved]
+If every training target satisfies $\mathbf a\T\bt_n+b=0$, then $\mathbf a\T\mathbf y(\bx)+b=0$ for every $\bx$. In particular,
+with 1-of-$K$ targets ($\mathbf a=\mathbf 1$, $b=-1$) the outputs sum to $1$ for every $\bx$.
+\end{proposition}
+\begin{proof}
+The hypothesis says $\mathbf T\mathbf a=-b\mathbf 1_N$. The first column of $\tilde{\mathbf X}$ is $\mathbf 1_N$, so $\mathbf 1_N=\tilde{\mathbf X}\mathbf e_1$
+and $(\tilde{\mathbf X}\T\tilde{\mathbf X})^{-1}\tilde{\mathbf X}\T\mathbf 1_N=\mathbf e_1$. Hence
+
+\begin{align*}
+\mathbf a\T\mathbf y(\bx) &= \tilde\bx\T(\tilde{\mathbf X}\T\tilde{\mathbf X})^{-1}\tilde{\mathbf X}\T\mathbf T\mathbf a \\
+&= -b\,\tilde\bx\T\mathbf e_1 \\
+&= -b.
+\end{align*}
+
+\end{proof}
+
+\begin{remark}[Shortcomings]
+Least squares approximates $\E[\bt\mid\bx]$, but the outputs need not lie in $(0,1)$, so they are poor
+probability estimates. It is not robust to outliers (points far on the correct side still incur large
+squared error and drag the boundary), and it can give very poor decision regions for $K>2$. These
+failures reflect its implicit assumption of Gaussian conditional distributions, which is far from
+correct for binary targets.
+\end{remark}
+
+\section{The perceptron}
+
+\begin{definition}
+With fixed features $\boldsymbol\phi(\bx)$ and targets $t\in\{-1,1\}$, the perceptron predicts
+$y(\bx)=f(\bw\T\boldsymbol\phi(\bx))$ with $f(a)=+1$ if $a\ge0$ and $-1$ otherwise. The \emph{perceptron criterion} is
+\begin{align*}
+E_P(\bw) &=-\sum_{n\in\mathcal M}\bw\T\boldsymbol\phi_nt_n, \\
+\boldsymbol\phi_n &=\boldsymbol\phi(\bx_n),
+\end{align*}
+where $\mathcal M$ is the set of misclassified points. It is $\ge0$ and is zero iff all points satisfy
+$\bw\T\boldsymbol\phi_nt_n\ge0$. (Counting misclassifications directly gives a piecewise-constant error with
+zero gradient almost everywhere, hence no useful learning algorithm.)
+\end{definition}
+
+\begin{algorithm}[Perceptron learning]
+Cycle through the data; whenever $\bw^{(\tau)\top}\boldsymbol\phi_nt_n\le0$, update $\bw^{(\tau+1)}=\bw^{(\tau)}+\eta\boldsymbol\phi_nt_n$; otherwise leave
+$\bw$ unchanged. (This is SGD on $E_P$; for $\bw^{(0)}=0$ the value of $\eta>0$ only rescales $\bw$.)
+\end{algorithm}
+
+\begin{theorem}[Perceptron convergence, Novikoff]
+\label{thm:novikoff}
+Suppose $\norm{\boldsymbol\phi_n}\le R$ for all $n$ and the data are linearly separable with margin $\gamma>0$: there is
+$\bw^*$ with $\norm{\bw^*}=1$ and $t_n\bw^{*\top}\boldsymbol\phi_n\ge\gamma$ for all $n$. Starting from $\bw^{(0)}=0$, the perceptron makes
+at most $(R/\gamma)^2$ updates; hence it finds a separating $\bw$ after finitely many steps.
+\end{theorem}
+\begin{proof}
+Take $\eta=1$ (other values rescale $\bw$). After $k$ updates, each adds $t_n\boldsymbol\phi_n$ for some misclassified $n$.
+First,
+\begin{align*}
+\bw^{*\top}\bw^{(k)} &= \bw^{*\top}\bw^{(k-1)}+t_n\bw^{*\top}\boldsymbol\phi_n \\
+&\ge \bw^{*\top}\bw^{(k-1)}+\gamma,
+\end{align*}
+ so $\bw^{*\top}\bw^{(k)}\ge k\gamma$.
+Second,
+\begin{align*}
+\norm{\bw^{(k)}}^2 &= \norm{\bw^{(k-1)}}^2+2t_n\bw^{(k-1)\top}\boldsymbol\phi_n+\norm{\boldsymbol\phi_n}^2 \\
+&\le \norm{\bw^{(k-1)}}^2+R^2,
+\end{align*}
+ because the
+update happens only when $t_n\bw^{(k-1)\top}\boldsymbol\phi_n\le0$; so $\norm{\bw^{(k)}}^2\le kR^2$. By Cauchy--Schwarz,
+$k\gamma\le\bw^{*\top}\bw^{(k)}\le\norm{\bw^{(k)}}\le\sqrt kR$, i.e.\ $k\le(R/\gamma)^2$.
+\end{proof}
+
+\begin{remark}
+A single update increases the contribution of the point being corrected:
+$-\bw^{(\tau+1)\top}\boldsymbol\phi_nt_n=-\bw^{(\tau)\top}\boldsymbol\phi_nt_n-\eta\norm{\boldsymbol\phi_n}^2$. This alone does \emph{not} imply that $E_P$
+decreases, since other points may become misclassified; the convergence proof above is what guarantees
+termination. The bound can be very large, and until convergence one cannot tell a non-separable problem
+from a slowly converging one. For non-separable data the algorithm never converges, and updates may drag
+the boundary in the wrong direction.
+\end{remark}
+
+\section{Probabilistic generative models}
+
+\begin{proposition}[Posterior as sigmoid / softmax]
+For $K=2$, $p(\mathcal C_1\mid\bx)=\sigma(a)$ with $a=\ln\frac{p(\bx\mid\mathcal C_1)p(\mathcal C_1)}{p(\bx\mid\mathcal C_2)p(\mathcal C_2)}$ and
+$\sigma(a)=\frac1{1+e^{-a}}$. For $K\ge2$, $p(\mathcal C_k\mid\bx)=\frac{\exp(a_k)}{\sum_j\exp(a_j)}$ with
+$a_k=\ln\{p(\bx\mid\mathcal C_k)p(\mathcal C_k)\}$.
+\end{proposition}
+\begin{proof}
+Bayes' theorem: divide numerator and denominator by $p(\bx\mid\mathcal C_1)p(\mathcal C_1)$ for $K=2$; write each term as
+$\exp(a_k)$ for general $K$.
+\end{proof}
+
+The logistic sigmoid squashes $\R$ onto $(0,1)$ and satisfies $\sigma(-a)=1-\sigma(a)$,
+$\sigma'(a)=\sigma(a)(1-\sigma(a))$, and $\sigma^{-1}(s)=\ln\frac{s}{1-s}$ (the logit). The normalised exponential
+(\emph{softmax}) is a smooth version of the max: if $a_k\gg a_j$ for all $j\neq k$ then $p(\mathcal C_k\mid\bx)\approx1$.
+
+\subsection{Gaussian class-conditionals}
+
+\begin{proposition}[Shared covariance gives linear boundaries]
+\label{prop:lda}
+If $p(\bx\mid\mathcal C_k)=\N(\bx\mid\boldsymbol\mu_k,\Sigma)$ with a common $\Sigma\succ0$, then $a_k(\bx)=\bw_k\T\bx+w_{k0}+c(\bx)$, where
+$c(\bx)$ is common to all classes and
+\begin{align*}
+\bw_k &=\Sigma^{-1}\boldsymbol\mu_k, \\
+w_{k0} &=-\tfrac12\boldsymbol\mu_k\T\Sigma^{-1}\boldsymbol\mu_k+\ln p(\mathcal C_k).
+\end{align*}
+For $K=2$, $p(\mathcal C_1\mid\bx)=\sigma(\bw\T\bx+w_0)$ with $\bw=\Sigma^{-1}(\boldsymbol\mu_1-\boldsymbol\mu_2)$ and
+$w_0=-\frac12\boldsymbol\mu_1\T\Sigma^{-1}\boldsymbol\mu_1+\frac12\boldsymbol\mu_2\T\Sigma^{-1}\boldsymbol\mu_2+\ln\frac{p(\mathcal C_1)}{p(\mathcal C_2)}$.
+\end{proposition}
+\begin{proof}
+$\ln\N(\bx\mid\boldsymbol\mu_k,\Sigma)=-\frac12\bx\T\Sigma^{-1}\bx+\boldsymbol\mu_k\T\Sigma^{-1}\bx-\frac12\boldsymbol\mu_k\T\Sigma^{-1}\boldsymbol\mu_k+\text{const}$, using symmetry
+of $\Sigma^{-1}$ to merge the two cross terms. The quadratic term and the constant do not depend on $k$ and
+cancel in the softmax; for $K=2$ subtract $a_2$ from $a_1$.
+\end{proof}
+
+\begin{remark}
+The boundaries (where the two largest posteriors are equal) are therefore linear. Priors enter only
+through $w_{k0}$, so changing them shifts boundaries in parallel. If each class has its own $\Sigma_k$, the
+quadratic terms no longer cancel and the boundaries are quadratic (quadratic discriminant analysis).
+\end{remark}
+
+\begin{theorem}[Maximum likelihood for the shared-covariance model]
+\label{thm:ldaml}
+Let $t_n=1$ for $\mathcal C_1$ and $t_n=0$ for $\mathcal C_2$, $p(\mathcal C_1)=\pi$, and $N_1=\sum_nt_n$, $N_2=N-N_1$. The likelihood is
+$\prod_n\big(\pi\N(\bx_n\mid\boldsymbol\mu_1,\Sigma)\big)^{t_n}\big((1-\pi)\N(\bx_n\mid\boldsymbol\mu_2,\Sigma)\big)^{1-t_n}$, and it is maximised by
+\begin{align*}
+\pi &=\frac{N_1}N, \\
+\boldsymbol\mu_1 &=\frac1{N_1}\sum_nt_n\bx_n, \\
+\boldsymbol\mu_2 &=\frac1{N_2}\sum_n(1-t_n)\bx_n, \\
+\Sigma &=S:=\frac{N_1}NS_1+\frac{N_2}NS_2,
+\end{align*}
+where $S_k=\frac1{N_k}\sum_{n\in\mathcal C_k}(\bx_n-\boldsymbol\mu_k)(\bx_n-\boldsymbol\mu_k)\T$ (assuming $S\succ0$).
+\end{theorem}
+\begin{proof}
+The terms in $\pi$ are $\sum_n\{t_n\ln\pi+(1-t_n)\ln(1-\pi)\}=N_1\ln\pi+N_2\ln(1-\pi)$, concave with derivative zero
+at $\pi=N_1/N$. The terms in $\boldsymbol\mu_1$ are $-\frac12\sum_nt_n(\bx_n-\boldsymbol\mu_1)\T\Sigma^{-1}(\bx_n-\boldsymbol\mu_1)$, concave with gradient
+$\Sigma^{-1}\sum_nt_n(\bx_n-\boldsymbol\mu_1)$, zero at the stated mean; likewise for $\boldsymbol\mu_2$. The terms in $\Sigma$ are
+$-\frac N2\ln\lvert\Sigma\rvert-\frac N2\tr(\Sigma^{-1}S)$. In terms of the precision $P=\Sigma^{-1}$ this is
+$\frac N2\big(\ln\lvert P\rvert-\tr(PS)\big)$, which is concave in $P\succ0$ ($\ln\det$ is concave) with gradient
+$\frac N2(P^{-1}-S)$, zero iff $P=S^{-1}$.
+\end{proof}
+
+\begin{remark}
+These are the class frequencies, class means and pooled within-class covariance; the result extends to
+$K$ classes. For discrete features the class-conditionals are often modelled as products over features,
+$p(\bx\mid\mathcal C_k)=\prod_ip(x_i\mid\mathcal C_k)$ (the \emph{naive Bayes} assumption of conditional independence given the
+class). It rarely holds exactly, yet such classifiers often work well.
+\end{remark}
+
+\subsection{Generative versus discriminative models}
+
+\begin{remark}
+A \emph{discriminative} model fits $p(\mathcal C_k\mid\bx)$ directly by maximising the conditional likelihood. It
+typically has fewer parameters (for $K=2$ in $D$ dimensions, $D+1$ for logistic regression versus
+$O(D^2)$ for Gaussian class-conditionals), and it can perform better when the assumed class-conditional
+densities $p(\bx\mid\mathcal C_k)$ are poor approximations of reality. But it does not model $p(\bx)$, so it cannot
+generate synthetic inputs or detect outliers.
+\end{remark}
+
+\section{Logistic regression}
+
+\begin{definition}
+With features $\boldsymbol\phi_n=\boldsymbol\phi(\bx_n)$, targets $t_n\in\{0,1\}$ and
+\begin{align*}
+y_n &= p(\mathcal C_1\mid\boldsymbol\phi_n) \\
+&= \sigma(\bw\T\boldsymbol\phi_n),
+\end{align*}
+ the
+likelihood is $p(\bt\mid\bw)=\prod_ny_n^{t_n}(1-y_n)^{1-t_n}$, and the \emph{cross-entropy error} is its negative
+logarithm
+\[
+E(\bw)=-\sum_{n=1}^N\big\{t_n\ln y_n+(1-t_n)\ln(1-y_n)\big\}.
+\]
+\end{definition}
+
+\begin{proposition}[Gradient, Hessian, convexity]
+\label{prop:logreg}
+$\nabla E(\bw)=\sum_n(y_n-t_n)\boldsymbol\phi_n=\Phi\T(\mathbf y-\bt)$ and $\nabla^2E(\bw)=\Phi\T\mathbf R\Phi$ with
+$\mathbf R=\diag(y_n(1-y_n))$. Hence $E$ is convex: every local minimum is global, and if $\Phi$ has full column
+rank $E$ is strictly convex and has at most one minimiser.
+\end{proposition}
+\begin{proof}
+By $\sigma'=\sigma(1-\sigma)$, $\nabla y_n=y_n(1-y_n)\boldsymbol\phi_n$. Then
+
+\begin{align*}
+\nabla E &= -\sum_n\big\{\frac{t_n}{y_n}-\frac{1-t_n}{1-y_n}\big\}y_n(1-y_n)\boldsymbol\phi_n \\
+&= -\sum_n\{t_n(1-y_n)-(1-t_n)y_n\}\boldsymbol\phi_n \\
+&= \sum_n(y_n-t_n)\boldsymbol\phi_n.
+\end{align*}
+
+Differentiating again, $\nabla^2E=\sum_ny_n(1-y_n)\boldsymbol\phi_n\boldsymbol\phi_n\T$, and for any $\mathbf v$,
+
+\begin{align*}
+\mathbf v\T\nabla^2E\mathbf v &= \sum_ny_n(1-y_n)(\mathbf v\T\boldsymbol\phi_n)^2 \\
+&\ge 0,
+\end{align*}
+ with strict inequality for $\mathbf v\neq0$ when $\Phi$ has full column
+rank (since $0<y_n<1$). A convex differentiable function's stationary points are global minima.
+\end{proof}
+
+\begin{remark}
+The stationarity condition $\Phi\T(\sigma(\Phi\bw)-\bt)=0$ is non-linear in $\bw$, so there is no closed form;
+one uses gradient descent or Newton's method, which here is \emph{iteratively reweighted least squares}:
+$\bw\leftarrow\bw-(\Phi\T\mathbf R\Phi)^{-1}\Phi\T(\mathbf y-\bt)$. If the training data are linearly separable, $E$ has no minimiser:
+$E\to0$ as $\norm\bw\to\infty$ along a separating direction, so ML over-fits; a prior (regulariser) fixes this.
+\end{remark}
+
+\section{The Laplace approximation}
+
+Let $p(\bz)=f(\bz)/Z$ with $Z=\int f(\bz)\dd\bz$ possibly unknown, $\bz\in\R^M$.
+
+\begin{definition}[Laplace approximation]
+\label{def:laplace}
+Let $\bz_0$ be a local maximum of $f$ (so $\nabla\ln f(\bz_0)=0$) at which
+$\mathbf A=-\nabla\nabla\ln f(\bz)\big|_{\bz=\bz_0}\succ0$. The Laplace approximation of $p$ is
+\begin{align*}
+q(\bz) &= \frac{\lvert\mathbf A\rvert^{1/2}}{(2\pi)^{M/2}}\exp\!\Big(-\frac12(\bz-\bz_0)\T\mathbf A(\bz-\bz_0)\Big) \\
+&= \N(\bz\mid\bz_0,\mathbf A^{-1}),
+\end{align*}
+and $Z\approx f(\bz_0)(2\pi)^{M/2}\lvert\mathbf A\rvert^{-1/2}$.
+\end{definition}
+
+\begin{proposition}
+$q$ is the Gaussian obtained by normalising the second-order Taylor approximation of $\ln f$ at $\bz_0$:
+$\ln f(\bz)=\ln f(\bz_0)-\frac12(\bz-\bz_0)\T\mathbf A(\bz-\bz_0)+O(\norm{\bz-\bz_0}^3)$ for $f\in C^3$.
+\end{proposition}
+\begin{proof}
+The first-order term vanishes since $\nabla\ln f(\bz_0)=0$; exponentiate the quadratic and normalise
+with $\int\exp(-\frac12\mathbf u\T\mathbf A\mathbf u)\dd\mathbf u=(2\pi)^{M/2}\lvert\mathbf A\rvert^{-1/2}$, which requires $\mathbf A\succ0$, i.e.\ a local
+maximum. In one dimension, $q(z)=\sqrt{A/2\pi}\,e^{-A(z-z_0)^2/2}$ with $A=-(\ln f)''(z_0)>0$.
+\end{proof}
+
+\begin{remark}
+The normaliser $Z$ is not needed. For multimodal $p$ each mode gives a different approximation. As the
+number of observations grows, posteriors become increasingly Gaussian under regularity conditions
+(Bernstein--von Mises theorem), so the method is most useful with many data points. Limitations: it
+applies directly only to real variables (otherwise transform them first), and it uses only local
+information at $\bz_0$, so it can miss global properties of the distribution.
+\end{remark}
+
+\section{Bayesian logistic regression}
+
+\begin{proposition}[Laplace posterior]
+With prior $p(\bw)=\N(\bw\mid\mathbf m_0,S_0)$,
+\[
+\ln p(\bw\mid\bt)=-\frac12(\bw-\mathbf m_0)\T S_0^{-1}(\bw-\mathbf m_0)+\sum_n\big\{t_n\ln y_n+(1-t_n)\ln(1-y_n)\big\}+\text{const},
+\]
+and the Laplace approximation is $q(\bw)=\N(\bw\mid\bw_{\mathrm{MAP}},S_N)$ with
+\begin{align*}
+S_N^{-1} &= -\nabla\nabla\ln p(\bw\mid\bt)\big|_{\bw_{\mathrm{MAP}}} \\
+&= S_0^{-1}+\sum_ny_n(1-y_n)\boldsymbol\phi_n\boldsymbol\phi_n\T,
+\end{align*}
+where $\bw_{\mathrm{MAP}}$ is found by an iterative optimiser and $y_n$ is evaluated at $\bw_{\mathrm{MAP}}$.
+\end{proposition}
+\begin{proof}
+Bayes' theorem and \cref{prop:logreg}; $S_N^{-1}\succ0$ because $S_0^{-1}\succ0$, so \cref{def:laplace} applies.
+\end{proof}
+
+\subsection{Predictive distribution}
+
+\begin{proposition}
+\label{prop:apred}
+Let $a=\bw\T\boldsymbol\phi$ for a new feature vector $\boldsymbol\phi$. Under $q(\bw)$, $a\sim\N(\mu_a,\sigma_a^2)$ with
+$\mu_a=\bw_{\mathrm{MAP}}\T\boldsymbol\phi$ and $\sigma_a^2=\boldsymbol\phi\T S_N\boldsymbol\phi$, so
+\begin{align*}
+p(\mathcal C_1\mid\boldsymbol\phi,\bt) &\approx \int\sigma(\bw\T\boldsymbol\phi)q(\bw)\dd\bw \\
+&= \int\sigma(a)\,\N(a\mid\mu_a,\sigma_a^2)\dd a.
+\end{align*}
+\end{proposition}
+\begin{proof}
+$\sigma(\bw\T\boldsymbol\phi)$ depends on $\bw$ only through its projection $a$; formally
+$\sigma(\bw\T\boldsymbol\phi)=\int\delta(a-\bw\T\boldsymbol\phi)\sigma(a)\dd a$, which, after exchanging integrals, gives the integral against
+the density $p(a)=\int\delta(a-\bw\T\boldsymbol\phi)q(\bw)\dd\bw$ of $a$. By \cref{lem:affine}, $a$ is Gaussian with mean
+$\E[\bw]\T\boldsymbol\phi=\bw_{\mathrm{MAP}}\T\boldsymbol\phi$ and variance $\boldsymbol\phi\T\Cov(\bw)\boldsymbol\phi=\boldsymbol\phi\T S_N\boldsymbol\phi$.
+\end{proof}
+
+The distribution of $a$ has the same form as the predictive distribution of linear regression with zero
+noise. The remaining integral, a convolution of a sigmoid with a Gaussian, has no closed form; the
+\emph{probit} function $\Phi(a)=\int_{-\infty}^a\N(\theta\mid0,1)\dd\theta$ resembles the sigmoid after rescaling,
+$\sigma(a)\approx\Phi(\lambda a)$ with $\lambda^2=\pi/8$ (chosen so that the derivatives agree at $0$).
+
+\begin{lemma}[Probit--Gaussian convolution]
+\label{lem:probit}
+For $\lambda>0$, $\displaystyle\int\Phi(\lambda a)\,\N(a\mid\mu,\sigma^2)\dd a=\Phi\Big(\frac{\mu}{(\lambda^{-2}+\sigma^2)^{1/2}}\Big)$.
+\end{lemma}
+\begin{proof}
+Let $Z\sim\N(0,1)$ and $a\sim\N(\mu,\sigma^2)$ be independent. Then the left side is
+$\E[\Phi(\lambda a)]=P(Z\le\lambda a)=P(Z/\lambda-(a-\mu)\le\mu)$, and $Z/\lambda-(a-\mu)\sim\N(0,\lambda^{-2}+\sigma^2)$.
+\end{proof}
+
+\begin{proposition}[Approximate predictive distribution]
+Using $\sigma(a)\approx\Phi(\lambda a)$ on both sides of \cref{lem:probit},
+\begin{align*}
+p(\mathcal C_1\mid\boldsymbol\phi,\bt) &\approx\sigma\big(\kappa(\sigma_a^2)\,\mu_a\big), \\
+\kappa(\sigma^2) &=(1+\pi\sigma^2/8)^{-1/2}.
+\end{align*}
+\end{proposition}
+\begin{proof}
+
+\begin{align*}
+\int\sigma(a)\N(a\mid\mu_a,\sigma_a^2)\dd a &\approx \Phi\big(\mu_a/(\lambda^{-2}+\sigma_a^2)^{1/2}\big) \\
+&= \Phi\big(\lambda\kappa\mu_a\big) \\
+&\approx \sigma(\kappa\mu_a),
+\end{align*}
+ since
+$(\lambda^{-2}+\sigma_a^2)^{-1/2}=\lambda(1+\lambda^2\sigma_a^2)^{-1/2}$ and $\lambda^2=\pi/8$.
+\end{proof}
+
+\begin{remark}
+Since $\kappa>0$, the boundary $p(\mathcal C_1\mid\boldsymbol\phi,\bt)=\frac12$ is $\mu_a=0$, the same as with $\bw_{\mathrm{MAP}}$. So with the
+minimum-misclassification criterion and equal priors, marginalising over $\bw$ does not change decisions;
+it does moderate the predicted probabilities away from $0$ and $1$ where $\sigma_a^2$ is large, which matters for
+other losses.
+\end{remark}
