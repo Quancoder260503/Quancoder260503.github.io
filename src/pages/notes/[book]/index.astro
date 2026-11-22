@@ -1,0 +1,93 @@
+---
+// One set of notes: overview, sources, chapter list and the full PDF.
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import PdfViewer from '../../../components/PdfViewer.astro';
+import { withBase, formatDate, inlineLinks } from '../../../lib/url';
+import { getNotes, noteInfo, topicTitle } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const notes = await getNotes();
+  return notes.map((note) => ({ params: { book: note.id }, props: { note } }));
+}
+
+const { note } = Astro.props;
+const info = noteInfo(note);
+const { Content } = await render(note);
+const { title, topic, description, sources, status, updated } = note.data;
+---
+<Base title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
+  <div class="wrap">
+    <header class="page-head">
+      <a class="back" href={withBase(`/notes#${topic}`)}>{topicTitle(topic)}</a>
+      <h1>{title}</h1>
+      {description && <p>{description}</p>}
+      <p class="meta">
+        {info.chapters.length > 0 && <>{info.chapters.length} chapters, {info.pages} pages. </>}
+        Updated {formatDate(updated)}.
+        {status === 'in-progress' && <span class="badge">In progress: some sections are still being written</span>}
+      </p>
+    </header>
+
+    <div class="prose intro"><Content /></div>
+
+    {sources.length > 0 && (
+      <section class="sources" aria-labelledby="h-sources">
+        <h2 id="h-sources">Sources</h2>
+        <ul>{sources.map((s) => <li set:html={inlineLinks(s)} />)}</ul>
+      </section>
+    )}
+
+    {info.chapters.length > 0 ? (
+      <section aria-labelledby="h-chapters">
+        <div class="sec-head">
+          <h2 id="h-chapters">Chapters</h2>
+          {info.built && <a class="button quiet" href={withBase(info.pdf)} download>Download all ({info.pages} pages)</a>}
+        </div>
+        <ol class="chapters">
+          {info.chapters.map((c) => (
+            <li>
+              <a href={withBase(`/notes/${note.id}/${c.slug}`)}>
+                <span class="num">{c.number}</span>
+                <span class="title">{c.title}</span>
+                <span class="pages">{c.pages === 1 ? '1 page' : `${c.pages} pages`}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ) : info.built ? (
+      <PdfViewer src={info.pdf} title={title} />
+    ) : (
+      <div class="missing">
+        {info.fromLatex
+          ? <p>These notes haven't been compiled yet. Run <code>npm run notes</code>, or check that <code>notes-src/{note.id}/main.tex</code> exists.</p>
+          : <p>No file found at <code>public{info.pdf}</code>. Check the <code>pdf:</code> line in <code>src/content/notes/{note.id}.md</code>.</p>}
+      </div>
+    )}
+  </div>
+</Base>
+
+<style>
+  .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
+  .meta { font-size: var(--t-sm) !important; margin-top: 1rem !important; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  .badge { color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 35%, transparent); border-radius: 999px; padding: 0 0.55rem; font-size: 0.8rem; }
+  .intro:empty { display: none; }
+  .intro { margin-bottom: 2.5rem; }
+  .sources { margin-bottom: 3rem; max-width: var(--measure); }
+  .sources h2, .sec-head h2 { font-size: var(--t-xl); margin-bottom: 0.75rem; }
+  .sources ul { margin: 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 0.3rem; }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+
+  .chapters { list-style: none; margin: 0.5rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .chapters li { border-bottom: 1px solid var(--rule); }
+  .chapters a { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 1rem; align-items: baseline; padding: 0.85rem 0; text-decoration: none; color: var(--ink); }
+  .chapters a:hover .title { color: var(--teal); }
+  .num { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .title { font-weight: 600; font-size: var(--t-lg); }
+  .pages { color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
+
+  .missing { border: 1px dashed var(--rule); border-radius: 4px; padding: 2rem; color: var(--muted); background: var(--surface); }
+  .missing p { margin: 0; max-width: 60ch; }
+  .missing code { color: var(--ink); }
+</style>

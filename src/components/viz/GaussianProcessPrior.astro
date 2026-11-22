@@ -1,0 +1,95 @@
+---
+// Interactive example: samples from a Gaussian process prior with an RBF kernel.
+// Drag the slider to change the lengthscale. Use this file as a template for
+// your own visualisations: markup + a <script> that draws on a <canvas>.
+//
+// In a chapter .mdx file:
+//   import GaussianProcessPrior from '../../../components/viz/GaussianProcessPrior.astro';
+//   <GaussianProcessPrior samples={5} />
+interface Props { samples?: number; }
+const { samples = 5 } = Astro.props;
+---
+<figure class="viz gp-prior" data-samples={samples}>
+  <canvas aria-label="Random functions drawn from a Gaussian process prior"></canvas>
+  <figcaption>
+    <label>
+      Lengthscale <output>1.00</output>
+      <input type="range" min="0.1" max="3" step="0.05" value="1" />
+    </label>
+    <button type="button" class="button quiet">New samples</button>
+  </figcaption>
+</figure>
+
+<style>
+  .gp-prior { margin: 1.5rem 0; }
+  canvas { width: 100%; aspect-ratio: 16 / 7; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; }
+  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.6rem; font: var(--t-sm) var(--sans); color: var(--muted); }
+  label { display: flex; align-items: center; gap: 0.6rem; }
+  output { color: var(--ink); min-width: 3ch; font-variant-numeric: tabular-nums; }
+  input[type='range'] { accent-color: var(--violet); width: 12rem; }
+  .button { font-size: var(--t-sm); padding: 0.3rem 0.8rem; }
+</style>
+
+<script>
+  const COLORS = ['#46327e', '#365c8d', '#277f8e', '#1fa187', '#4ac16d', '#a0da39'];
+  const N = 120;
+  const xs = Array.from({ length: N }, (_, i) => -5 + (10 * i) / (N - 1));
+
+  // Cholesky factor of the RBF covariance matrix (plus a little jitter).
+  function cholesky(ell: number) {
+    const K = xs.map((a) => xs.map((b) => Math.exp(-((a - b) ** 2) / (2 * ell * ell))));
+    for (let i = 0; i < N; i++) K[i][i] += 1e-6;
+    const L = K.map(() => new Float64Array(N));
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j <= i; j++) {
+        let s = K[i][j];
+        for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+        L[i][j] = i === j ? Math.sqrt(Math.max(s, 1e-12)) : s / L[j][j];
+      }
+    }
+    return L;
+  }
+
+  const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+
+  document.querySelectorAll<HTMLElement>('.gp-prior').forEach((fig) => {
+    const canvas = fig.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const slider = fig.querySelector('input')!;
+    const out = fig.querySelector('output')!;
+    const count = Number(fig.dataset.samples) || 5;
+    // Keep the same random draws while the slider moves, so you see the shape change.
+    let z = Array.from({ length: count }, () => Array.from({ length: N }, gauss));
+
+    function draw() {
+      const ell = Number(slider.value);
+      out.textContent = ell.toFixed(2);
+      const L = cholesky(ell);
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = (canvas.width = canvas.clientWidth * dpr);
+      const h = (canvas.height = canvas.clientHeight * dpr);
+      ctx.clearRect(0, 0, w, h);
+      const X = (x: number) => ((x + 5) / 10) * w;
+      const Y = (y: number) => h / 2 - (y / 3) * (h / 2) * 0.9;
+      ctx.strokeStyle = '#d6dbe2'; ctx.lineWidth = dpr;
+      ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+      z.forEach((zi, s) => {
+        ctx.strokeStyle = COLORS[s % COLORS.length]; ctx.lineWidth = 2 * dpr;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          let f = 0;
+          for (let k = 0; k <= i; k++) f += L[i][k] * zi[k];
+          i ? ctx.lineTo(X(xs[i]), Y(f)) : ctx.moveTo(X(xs[i]), Y(f));
+        }
+        ctx.stroke();
+      });
+    }
+
+    slider.addEventListener('input', draw);
+    fig.querySelector('button')!.addEventListener('click', () => {
+      z = Array.from({ length: count }, () => Array.from({ length: N }, gauss));
+      draw();
+    });
+    new ResizeObserver(draw).observe(canvas);
+  });
+</script>

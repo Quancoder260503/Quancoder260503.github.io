@@ -9,8 +9,10 @@ You write Markdown files and drop in PDFs; Astro turns them into web pages.
 
 ```
 src/site.config.ts      ← your name, bio, links, education, note topics. Start here.
-notes-src/              ← your LaTeX notes: one folder per note + shared preamble.tex
-src/content/notes/      ← one small .md file per note (title, topic, date)
+notes-src/              ← your LaTeX notes: one folder per set of notes (main.tex inside)
+src/content/notes/      ← one small .md file per set of notes (title, topic, sources)
+src/content/chapters/   ← optional visualisations for individual chapters (.mdx)
+src/components/viz/     ← interactive visualisation components
 src/content/blog/       ← blog posts, written in Markdown (math with $...$ works)
 src/content/projects/   ← one .md file per project (add `demo:` for a live model)
 public/notes/           ← PDFs you made elsewhere (compiled ones go to public/notes/build/)
@@ -37,7 +39,7 @@ Open a terminal in this folder and run:
 
 ```bash
 npm install      # downloads the libraries (once, or after package.json changes)
-npm run notes    # compiles your LaTeX notes into PDFs (needs a TeX installation)
+npm run notes    # compiles LaTeX notes and splits them into chapters (needs TeX + `pip install pypdf`)
 npm run dev      # starts a preview at http://localhost:4321
 ```
 
@@ -74,39 +76,51 @@ git push
 
 ## Everyday tasks
 
-### Add a LaTeX note (recommended)
-Your `.tex` sources live in `notes-src/`, one folder per note, and GitHub compiles them for you.
+### How notes are organised
+**Topic** (set in `src/site.config.ts`) → **set of notes** (one LaTeX project) → **chapters**.
+Chapters are found automatically: every `\chapter` (book/report) or top-level `\section`
+(article) becomes its own page with its own PDF. Add, rename or reorder chapters in LaTeX and
+the website follows.
 
-1. Make a folder `notes-src/ddpm/` (lowercase, dashes, no spaces) and write `main.tex` in it.
-   Start it like this so it picks up the shared packages and macros:
-   ```latex
-   \documentclass[11pt]{article}
-   \input{../preamble}
-   \begin{document}
-   ...
-   \end{document}
-   ```
-   Figures, `.bib` files etc. go in the same folder.
-2. Create `src/content/notes/ddpm.md` with the **same name** as the folder:
+### Add a set of LaTeX notes
+1. Put the LaTeX project in `notes-src/<name>/` with `main.tex` at the top
+   (e.g. `notes-src/statml/main.tex`, chapters and figures alongside). Use lowercase and dashes in `<name>`.
+2. Create `src/content/notes/<name>.md`:
    ```md
    ---
-   title: Denoising diffusion probabilistic models
-   topic: advanced-dl          # dl-basics | stat-ml | rl | advanced-dl
-   subtopic: Diffusion
-   description: The DDPM objective as a weighted sum of denoising losses.
+   title: Statistical Machine Learning
+   topic: stat-ml              # dl-basics | stat-ml | rl | planning | advanced-dl
+   description: A formal treatment, from regression to variational inference.
+   sources:
+     - "Bishop, Pattern Recognition and Machine Learning (2006)"
+     - "[d2l.ai](https://d2l.ai) figures, CC BY-SA 4.0"
+   status: in-progress         # or complete
    updated: 2026-11-22
-   order: 4                    # position within the topic
+   order: 1
    ---
    ```
-   No `pdf:` line is needed. The site uses the compiled PDF.
-3. To see it locally, run `npm run notes` (needs TeX Live / MacTeX / MiKTeX), then `npm run dev`.
-   On GitHub you don't need TeX at all: just push.
+3. Preview locally: `npm run notes` (needs TeX Live/MacTeX and `pip install pypdf`), then `npm run dev`.
+   On GitHub you don't need either: just push.
 
-Shared macros (`\R`, `\E`, `\score`, theorem environments…) live in `notes-src/preamble.tex`.
-Change them once and every note picks it up.
+### Add visualisations to a chapter
+Each chapter page can show your own figures, plots or interactive demos above its PDF.
+While previewing, the bottom of every chapter page tells you the exact file name to create, e.g.
+`src/content/chapters/statml/gaussian-processes.mdx`:
+```mdx
+---
+summary: Distributions over functions, and how kernel choice shapes them.
+---
+import GaussianProcessPrior from '../../../components/viz/GaussianProcessPrior.astro';
 
-If a note fails to compile, `npm run notes` (or the Actions log on GitHub) prints the file and
-line, e.g. `main.tex:42: Undefined control sequence`.
+Text and maths ($k(x, x')$) work as in blog posts.
+
+<GaussianProcessPrior samples={5} />
+
+![Plot made with my Python code](/notes/viz/statml/blr_to_gp.png)
+```
+- **Static plots** (from Python, matplotlib…): save PNG/SVG/GIF/MP4 into `public/notes/viz/<name>/`.
+- **Interactive demos**: copy `src/components/viz/GaussianProcessPrior.astro` as a template
+  (HTML + a `<script>` drawing on a `<canvas>`), then import it in the chapter file.
 
 ### Add a PDF you made elsewhere
 Copy it to `public/notes/`, e.g. `public/notes/old-rl-notes.pdf`, create the matching `.md`

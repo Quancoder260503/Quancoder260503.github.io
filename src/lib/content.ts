@@ -1,6 +1,6 @@
 // Small helpers so pages can ask for "published posts, newest first" etc.
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { noteTopics } from '../site.config';
 
 export async function getPosts() {
@@ -22,9 +22,30 @@ export function topicTitle(id: string) {
   return noteTopics.find((t) => t.id === id)?.title ?? id;
 }
 
-// Where a note's PDF lives: the `pdf` field if given, otherwise the PDF
-// compiled from notes-src/<id>/main.tex. `exists` is false if it hasn't been built.
-export function notePdf(note: CollectionEntry<'notes'>) {
-  const path = note.data.pdf ?? `/notes/build/${note.id}.pdf`;
-  return { path, fromLatex: !note.data.pdf, exists: existsSync(`public${path}`) };
+export interface Chapter {
+  number: number;
+  title: string;
+  slug: string;
+  startPage: number;
+  endPage: number;
+  pages: number;
+  pdf: string; // path on the site
+}
+
+// Everything the site knows about one set of notes: the full PDF and its chapters
+// (from public/notes/build/<id>.json, written by scripts/split_notes.py).
+export function noteInfo(note: CollectionEntry<'notes'>) {
+  if (note.data.pdf) {
+    return { pdf: note.data.pdf, built: existsSync(`public${note.data.pdf}`), fromLatex: false, chapters: [] as Chapter[], pages: 0 };
+  }
+  const pdf = `/notes/build/${note.id}.pdf`;
+  const metaFile = `public/notes/build/${note.id}.json`;
+  let chapters: Chapter[] = [];
+  let pages = 0;
+  if (existsSync(metaFile)) {
+    const meta = JSON.parse(readFileSync(metaFile, 'utf-8'));
+    pages = meta.pages;
+    chapters = meta.chapters.map((c: Omit<Chapter, 'pdf'>) => ({ ...c, pdf: `/notes/build/${note.id}/${c.slug}.pdf` }));
+  }
+  return { pdf, built: existsSync(`public${pdf}`), fromLatex: true, chapters, pages };
 }

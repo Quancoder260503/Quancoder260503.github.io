@@ -2,18 +2,18 @@
 import Base from '../../layouts/Base.astro';
 import { noteTopics } from '../../site.config';
 import { withBase, formatDate } from '../../lib/url';
-import { getNotes } from '../../lib/content';
+import { getNotes, noteInfo } from '../../lib/content';
 
-const notes = await getNotes();
+const notes = (await getNotes()).map((n) => ({ note: n, info: noteInfo(n) }));
 const groups = noteTopics
-  .map((topic) => ({ ...topic, notes: notes.filter((n) => n.data.topic === topic.id) }))
-  .filter((g) => g.notes.length > 0);
+  .map((topic) => ({ ...topic, items: notes.filter(({ note }) => note.data.topic === topic.id) }))
+  .filter((g) => g.items.length > 0);
 ---
-<Base title="Notes" description="Lecture and self-study notes on deep learning, statistical machine learning, reinforcement learning and generative models.">
+<Base title="Notes" description="Notes on deep learning, statistical machine learning, reinforcement learning, planning and generative models, organised by chapter.">
   <div class="wrap">
     <header class="page-head">
       <h1>Notes</h1>
-      <p>What I write down while learning. Each note opens as a PDF you can read here or download.</p>
+      <p>What I write down while learning, organised by topic and chapter. Each chapter opens on its own page.</p>
     </header>
 
     <nav class="jump" aria-label="Topics">
@@ -26,17 +26,27 @@ const groups = noteTopics
           <h2 id={`h-${g.id}`}>{g.title}</h2>
           <p>{g.blurb}</p>
         </div>
-        <ul class="entries">
-          {g.notes.map((n) => (
-            <li><a class="entry" href={withBase(`/notes/${n.id}`)}>
-              <span class="entry-title">{n.data.title}</span>
-              <span class="entry-meta">Updated {formatDate(n.data.updated)}</span>
-              {(n.data.subtopic || n.data.description) && (
-                <p class="entry-desc">{[n.data.subtopic, n.data.description].filter(Boolean).join('. ')}</p>
-              )}
-            </a></li>
-          ))}
-        </ul>
+
+        {g.items.map(({ note, info }) => (
+          <article class="book">
+            <div class="book-head">
+              <h3><a href={withBase(`/notes/${note.id}`)}>{note.data.title}</a></h3>
+              <p class="meta">
+                {info.chapters.length > 0 && <>{info.chapters.length} chapters, </>}
+                updated {formatDate(note.data.updated)}
+                {note.data.status === 'in-progress' && <span class="badge">In progress</span>}
+              </p>
+            </div>
+            {note.data.description && <p class="desc">{note.data.description}</p>}
+            {info.chapters.length > 0 && (
+              <ol class="chapters">
+                {info.chapters.map((c) => (
+                  <li><a href={withBase(`/notes/${note.id}/${c.slug}`)}><span class="num">{c.number}</span>{c.title}</a></li>
+                ))}
+              </ol>
+            )}
+          </article>
+        ))}
       </section>
     ))}
   </div>
@@ -46,8 +56,23 @@ const groups = noteTopics
   .jump { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-bottom: 1rem; }
   .jump a { font-weight: 500; }
   .topic { margin-top: 3.5rem; scroll-margin-top: 2rem; }
-  .topic-head { display: grid; gap: 0.35rem 2rem; margin-bottom: 1rem; }
+  .topic-head { display: grid; gap: 0.35rem 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
   @media (min-width: 48rem) { .topic-head { grid-template-columns: 1fr 1fr; align-items: baseline; } }
   .topic-head h2 { font-size: var(--t-xl); }
   .topic-head p { margin: 0; color: var(--muted); }
+
+  .book { padding: 1.5rem 0 1.75rem; border-bottom: 1px solid var(--rule); }
+  .book-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; flex-wrap: wrap; }
+  .book h3 { font-size: var(--t-lg); font-weight: 600; }
+  .book h3 a { color: var(--ink); text-decoration: none; }
+  .book h3 a:hover { color: var(--teal); }
+  .meta { margin: 0; color: var(--muted); font-size: var(--t-sm); display: flex; align-items: center; gap: 0.6rem; }
+  .desc { margin: 0.4rem 0 0; color: var(--muted); max-width: var(--measure); }
+  .badge { color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 35%, transparent); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
+
+  .chapters { list-style: none; margin: 1rem 0 0; padding: 0; columns: 2 20rem; column-gap: 2.5rem; }
+  .chapters li { break-inside: avoid; }
+  .chapters a { display: flex; gap: 0.75rem; padding: 0.3rem 0; text-decoration: none; color: var(--ink); }
+  .chapters a:hover { color: var(--teal); }
+  .num { color: var(--muted); min-width: 1.6rem; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
 </style>

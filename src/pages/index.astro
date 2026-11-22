@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import LangevinHero from '../components/LangevinHero.astro';
 import { site } from '../site.config';
 import { withBase, formatDate } from '../lib/url';
-import { getPosts, getProjects, getNotes, topicTitle } from '../lib/content';
+import { getPosts, getProjects, getNotes, topicTitle, noteInfo } from '../lib/content';
 
 const projects = (await getProjects()).filter((p) => p.data.featured).slice(0, 3);
 const notes = (await getNotes()).sort((a, b) => b.data.updated.valueOf() - a.data.updated.valueOf()).slice(0, 4);
@@ -45,7 +45,7 @@ const posts = (await getPosts()).slice(0, 3);
           <li><a class="entry" href={withBase(`/notes/${n.id}`)}>
             <span class="entry-title">{n.data.title}</span>
             <span class="entry-meta">{formatDate(n.data.updated)}</span>
-            <p class="entry-desc">{topicTitle(n.data.topic)}{n.data.subtopic && `, ${n.data.subtopic}`}</p>
+            <p class="entry-desc">{topicTitle(n.data.topic)}{noteInfo(n).chapters.length > 0 && `, ${noteInfo(n).chapters.length} chapters`}</p>
           </a></li>
         ))}
       </ul>

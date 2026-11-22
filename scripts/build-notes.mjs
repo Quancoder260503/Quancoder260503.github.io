@@ -1,6 +1,6 @@
 // Compiles every LaTeX note in notes-src/<name>/main.tex into
 //   public/notes/build/<name>.pdf
-// so the Notes page can show it.
+// Then scripts/split_notes.py cuts it into one PDF per chapter.
 //
 //   npm run notes            build notes that changed since the last build
 //   npm run notes -- --all   rebuild everything
@@ -15,6 +15,10 @@ const root = resolve(import.meta.dirname, '..');
 const srcDir = join(root, 'notes-src');
 const outDir = join(root, 'public', 'notes', 'build');
 const forceAll = process.argv.includes('--all');
+
+// Loaded into every note without touching your .tex files: makes sure the PDF has
+// bookmarks (via hyperref), which is how the website finds your chapters.
+const PRETEX = String.raw`\AddToHook{begindocument/before}{\IfPackageLoadedTF{hyperref}{}{\RequirePackage[hidelinks]{hyperref}}}`;
 
 // Newest modification time of any file inside a folder (recursively).
 function newest(path) {
@@ -39,7 +43,7 @@ for (const name of notes) {
 
   console.log(`… compiling ${name}`);
   try {
-    execFileSync('latexmk', ['-pdf', '-interaction=nonstopmode', '-halt-on-error', '-file-line-error', '-outdir=out', 'main.tex'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync('latexmk', ['-pdf', `-usepretex=${PRETEX}`, '-interaction=nonstopmode', '-halt-on-error', '-file-line-error', '-outdir=out', 'main.tex'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
     copyFileSync(join(dir, 'out', 'main.pdf'), target);
     console.log(`✓ ${name} → public/notes/build/${name}.pdf`);
   } catch (err) {

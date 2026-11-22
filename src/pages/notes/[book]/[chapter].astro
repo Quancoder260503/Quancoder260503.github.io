@@ -1,0 +1,85 @@
+---
+// One chapter: your visualisations (optional MDX file) above the chapter's PDF.
+import { getCollection, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import PdfViewer from '../../../components/PdfViewer.astro';
+import { withBase } from '../../../lib/url';
+import { getNotes, noteInfo, topicTitle } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const notes = await getNotes();
+  const extras = await getCollection('chapters');
+  const paths = [];
+  for (const note of notes) {
+    const { chapters } = noteInfo(note);
+    chapters.forEach((chapter, i) => {
+      const extra = extras.find((e) => e.id === `${note.id}/${chapter.slug}`);
+      paths.push({
+        params: { book: note.id, chapter: chapter.slug },
+        props: { note, chapter, extra, prev: chapters[i - 1], next: chapters[i + 1], total: chapters.length },
+      });
+    });
+  }
+  // Warn about extras files that don't match any chapter (e.g. after renaming a chapter).
+  for (const e of extras) {
+    if (!paths.some((p) => `${p.params.book}/${p.params.chapter}` === e.id)) {
+      console.warn(`[notes] src/content/chapters/${e.id} doesn't match any chapter; check the file name.`);
+    }
+  }
+  return paths;
+}
+
+const { note, chapter, extra, prev, next, total } = Astro.props;
+const Extra = extra ? (await render(extra)).Content : null;
+const info = noteInfo(note);
+const base = `/notes/${note.id}`;
+---
+<Base title={`${chapter.title} | ${note.data.title}`} description={extra?.data.summary ?? `${note.data.title}, chapter ${chapter.number}: ${chapter.title}`}>
+  <article class="wrap">
+    <header class="page-head">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href={withBase(`/notes#${note.data.topic}`)}>{topicTitle(note.data.topic)}</a>
+        <span aria-hidden="true">/</span>
+        <a href={withBase(base)}>{note.data.title}</a>
+      </nav>
+      <p class="chapter-no">Chapter {chapter.number} of {total}</p>
+      <h1>{chapter.title}</h1>
+      {extra?.data.summary && <p>{extra.data.summary}</p>}
+    </header>
+
+    {Extra && (
+      <section class="extras prose" aria-label="Visualisations and code">
+        <Extra />
+      </section>
+    )}
+
+    <section aria-label="Chapter notes">
+      <PdfViewer src={chapter.pdf} title={chapter.title} />
+      {info.built && <p class="full"><a href={withBase(info.pdf)}>Download the full notes ({info.pages} pages)</a></p>}
+    </section>
+
+    <nav class="pager" aria-label="Chapters">
+      {prev ? <a href={withBase(`${base}/${prev.slug}`)}><small>Previous chapter</small>{prev.title}</a> : <span />}
+      {next && <a class="next" href={withBase(`${base}/${next.slug}`)}><small>Next chapter</small>{next.title}</a>}
+    </nav>
+
+    {import.meta.env.DEV && (
+      <p class="hint">Only visible while previewing: to add visualisations to this page, create <code>src/content/chapters/{note.id}/{chapter.slug}.mdx</code></p>
+    )}
+  </article>
+</Base>
+
+<style>
+  .crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: var(--t-sm); margin-bottom: 1rem; color: var(--muted); }
+  .chapter-no { font-size: var(--t-sm) !important; margin: 0 0 0.4rem !important; color: var(--muted); }
+  .extras { margin-bottom: 3rem; max-width: none; }
+  .extras > :global(*) { max-width: var(--measure); }
+  .extras > :global(figure), .extras > :global(.viz) { max-width: 100%; }
+  .full { font-size: var(--t-sm); margin: 0.75rem 0 0; }
+  .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .pager a { display: grid; gap: 0.15rem; text-decoration: none; font-weight: 600; max-width: 45%; }
+  .pager small { color: var(--muted); font-weight: 400; }
+  .pager .next { text-align: right; }
+  .hint { margin-top: 3rem; font-size: var(--t-sm); color: var(--muted); }
+  .hint code { font-size: 0.85em; }
+</style>

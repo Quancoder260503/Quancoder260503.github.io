@@ -38,15 +38,19 @@ const projects = defineCollection({
   }),
 });
 
+// A set of notes: one LaTeX project in notes-src/<same-name>/ (or a single PDF).
+// Its chapters are found automatically from the compiled PDF's bookmarks.
 const notes = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/notes' }),
+  loader: glob({ pattern: '*.{md,mdx}', base: './src/content/notes' }),
   schema: z.object({
     title: z.string(),
-    topic: z.enum(['dl-basics', 'stat-ml', 'rl', 'advanced-dl']),
-    subtopic: z.string().optional(),
+    topic: z.enum(['dl-basics', 'stat-ml', 'rl', 'planning', 'advanced-dl']),
     description: z.string().optional(),
-    // Leave out for LaTeX notes in notes-src/<same-name>/ — the compiled PDF is used.
-    // Set it for a PDF you made elsewhere, e.g. /notes/flow-matching.pdf (inside public/).
+    // Books, courses, papers the notes are based on. Links allowed: [text](address)
+    sources: z.array(z.string()).default([]),
+    // 'in-progress' shows a label so readers know some sections are still to come.
+    status: z.enum(['complete', 'in-progress']).default('complete'),
+    // Leave out for LaTeX notes. Set it for a PDF you made elsewhere, e.g. /notes/old.pdf
     pdf: z.string().optional(),
     updated: z.coerce.date(),
     order: z.number().default(100), // smaller numbers appear first within a topic
@@ -54,4 +58,14 @@ const notes = defineCollection({
   }),
 });
 
-export const collections = { blog, projects, notes };
+// Optional extras for one chapter: visualisations, code, a summary.
+// File: src/content/chapters/<notes-name>/<chapter-slug>.mdx
+// The chapter slug is shown at the bottom of each chapter page.
+const chapters = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/chapters' }),
+  schema: z.object({
+    summary: z.string().optional(),
+  }),
+});
+
+export const collections = { blog, projects, notes, chapters };

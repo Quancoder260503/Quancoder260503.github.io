@@ -76,6 +76,7 @@ export const noteTopics = [
   { id: 'dl-basics', title: 'Deep learning basics', blurb: 'Backpropagation, optimisation, regularisation and the standard architectures.' },
   { id: 'stat-ml', title: 'Statistical machine learning', blurb: 'Estimation, generalisation, kernels and probabilistic models.' },
   { id: 'rl', title: 'Reinforcement learning', blurb: 'MDPs, dynamic programming, policy gradients and value-based methods.' },
+  { id: 'planning', title: 'Robotics and planning', blurb: 'Motion planning, MDPs and POMDPs, Monte Carlo tree search.' },
   { id: 'advanced-dl', title: 'Advanced deep learning', blurb: 'Langevin dynamics, score-based diffusion and flow matching.' },
 ] as const;
 
