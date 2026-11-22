@@ -6,8 +6,8 @@ A solution to an MDP problem is an optimal policy $\pi ^ *$. The policy is the s
 The optimal value function is defined (Bellman equation) as \[ 
  V ^ *(s) = \max_a\bigg(R(s,a) + \gamma \sum_{s'} T(s, a, s')  \cdot V^ *(s') \bigg) 
 \]
-We can show that there is a \textbf{unique function $V^ *$} satisfying these functions. The optimal policy is \[ 
- \pi ^ *(s) = \arg \max _a \bigg(R(S, a) + \gamma \sum_{s'} T(s, a, s') \cdot V ^ *(s') \bigg) 
+For $\gamma < 1$ there is a \textbf{unique function $V^ *$} satisfying this equation (the Bellman operator is a $\gamma$-contraction in the sup norm). The optimal policy is \[ 
+ \pi ^ *(s) = \arg \max _a \bigg(R(s, a) + \gamma \sum_{s'} T(s, a, s') \cdot V ^ *(s') \bigg) 
 \]
 
 Using a policy, \begin{itemize}
@@ -27,11 +27,11 @@ To find the offline solution, we use value iteration algorithm, which keeps on i
     \item Keep repeating the loop until convergence (i.e. for all $s$, $|V ^{t + 1}(s) - V ^ t(s)| < \epsilon$ for very small $\epsilon$ (can be $1e-7$)). 
 \end{itemize}
 
-However, note that there is no guarantee that we would reach the optimal solution in finite time. However, it is guaranteed that we can get close to the optimal within finite time. In fact, polynomial in $|S|, |A|, \frac{1}{1 - \gamma}$. If we want to ensure that we are $\epsilon$ close to optimal,  then the number of iterations would be \[
- \lceil \dfrac{(\log (2 R_{\text{max}}) /  (\epsilon (1 - \gamma)) }{\log 1 / \gamma }\rceil 
+Value iteration need not reach $V^*$ exactly in finite time, but it gets arbitrarily close: since each iteration is a $\gamma$-contraction, the error shrinks geometrically, and the number of iterations is polynomial in $|S|, |A|$ and $\frac{1}{1 - \gamma}$ (for a fixed accuracy). With rewards in $[0, R_{\max}]$ and $V^0 = 0$, to be $\epsilon$-close to optimal it suffices to run \[
+ \Big\lceil \frac{\log \big(2 R_{\text{max}} / (\epsilon (1 - \gamma))\big)}{\log (1 / \gamma) }\Big\rceil 
 \]
 
-One more problem about this approach is that we have to continually iterating over the state space, if the state space is large then this is computationally expensive. Improvements methods are (asynchronous update strategy) , which comprises of the following : \begin{itemize}
+Another problem is that we have to iterate over the whole state space, which is expensive when it is large. \textbf{Asynchronous} value iteration relaxes this: \begin{itemize}
     \item Do update assignments to the states in any order that we want, even random 
     \item  We can keep updating $s_1$ for $k$ times before updating $s_2$ for $n$ times 
     \item Can also be random 
@@ -40,29 +40,29 @@ One more problem about this approach is that we have to continually iterating ov
 
 The Policy Iteration algorithm is outlined as follow \begin{itemize}
     \item Starts with an initial policy $\pi$ (any random policy will do) 
-    \item We performing loops until convergence, evaluate the value of the policy \[
+    \item Loop until the policy no longer changes: evaluate the value of the policy \[
       V ^ 0_{\pi}(s) = R(s, \pi(s)) \\ 
       V_{\pi } ^ {t + 1} (s) = R(s, \pi(s)) + \gamma \sum_{s'} T(s, \pi(s) , s') \cdot V_{\pi} ^ {t}(s')  
     \] and improve the policy using one step look ahead \[
     \pi'(s) = \arg\max_a \bigg(R(s,a) + \gamma \sum_{s'}T(s, a,s') V_{\pi}(s')\bigg)
     \]
     we assign $\pi = \pi'$
-    \item This algorithm is guaranteed to converge
+    \item For a finite MDP this algorithm converges to an optimal policy in a finite number of iterations (each improvement step is monotone and there are finitely many deterministic policies)
 \end{itemize}
 
-Previously, we assume that we can  store the values of all states, and update the value of each state sufficiently often. This is infeasible for large state space, especially continuous state space.  Polynomial time algorithm for large state space is still not fast enough. Not all states are relevant, focus  on finding the optimal policy for the present state only. In general, relax  the optimality requirement to approximately optimal. 
+Previously, we assume that we can  store the values of all states, and update the value of each state sufficiently often. This is infeasible for large state space, especially continuous state space.  Even polynomial-time algorithms are too slow for large state spaces. Not all states are relevant, so we focus on finding a good action for the present state only. In general, relax  the optimality requirement to approximately optimal. 
 
 \section{Online Solution}
 \subsection{Policy Representation}
-The AND-OR Tree, where the root is the initial state (ignore  about states that are unreachable from the initial state). We use parametric function to define the value function. 
+Two representations avoid tabulating the whole state space: an AND-OR tree rooted at the current state (ignoring states unreachable from it), or a parametric function approximating the value function. 
 
 The problems with the offline policy discussed so far are \begin{itemize}
     \item Large state spaces and action spaces 
     \item Even a single backup  operation can be very expensive. 
 \end{itemize}
-Online solution solves this problem by interleave policy computation with using the policy, focus  on finding the present  state only. In general, relax the optimality requirement to approximately optimal. 
+Online methods address this by interleaving policy computation with execution, focusing on the present state only. In general, relax the optimality requirement to approximately optimal. 
 \subsection{Real Time Dynamic Programming} 
-The assumption is that there's at least one goal/terminal state. We repeat until planning time ran out. \begin{itemize}
+The assumption is that there's at least one goal/terminal state. We repeat until the planning time runs out: \begin{itemize}
     \item Simulate greedy policy from starting state until a goal state is reached 
     \item Perform Bellman backup on visited states.
 \end{itemize}
@@ -74,9 +74,9 @@ The outline of the algorithm is given below \begin{itemize}
         \item $s' = \text{sampleFrom}(T(s, a_{\text{greedy}}, s'))$ and set $s = s'$. 
     \end{itemize}
 \end{itemize}
-Converge to optimality when the number of iterations goes to infinity. The \textbf{advantage} is that we can stop the method at anytime and it will output a decent solution (in this case, policy), can compute a good policy fast. The \textbf{drawback} is that the algorithm may takes a long time to converge to the optimal solution. 
+With an admissible (optimistic) initial value function and a goal reachable from every state, RTDP converges to optimal values on the states relevant from $s_0$ as the number of trials goes to infinity (Barto, Bradtke and Singh, 1995). The \textbf{advantage} is that we can stop the method at anytime and it will output a decent solution (in this case, policy), can compute a good policy fast. The \textbf{drawback} is that the algorithm may take a long time to converge to the optimal solution. 
 
-An improvement from the previous algorithm is \textbf{Labeled RTDP}, in which we check if the value of a state can no longer improve. If the value of a state $s$ and all of its descendant (that have been visited) change less than a small value $\epsilon$, label  $s$ as solved.
+An improvement is \textbf{Labeled RTDP} (Bonet and Geffner, 2003), which detects states whose values can no longer improve: if the Bellman residual of $s$ and of all its descendants reachable under the greedy policy is below a small $\epsilon$, label $s$ as solved and stop simulating from it.
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.5\textwidth]{LRTDP_1.png}  
 \end{figure}
@@ -88,23 +88,23 @@ An improvement from the previous algorithm is \textbf{Labeled RTDP}, in which we
 \end{figure}
 
 \section{Monte Carlo Tree Search (MCTS)}
-The idea for this method is to combine tree searching algorithm and Monte Carlo sampling techniques. \textbf{Monte Carlo} is a sampling based method to approximate the value of a complicated functions (i.e., the ones that are too difficult/time consuming to compute exactly). In MDP, we can use Monte Carlo to approximate the expected total future reward if the agent follows an optimal policy. \[ 
+The idea for this method is to combine tree searching algorithm and Monte Carlo sampling techniques. \textbf{Monte Carlo} is a sampling-based method to approximate complicated quantities (i.e., the ones that are too difficult/time consuming to compute exactly). In MDP, we can use Monte Carlo to approximate the expected total future reward if the agent follows an optimal policy. \[ 
  V_{\pi ^ *}(s) = R(s, \pi(s)) + \gamma \sum_{s'} T(s, \pi(s), s') \cdot V _{\pi ^ *}(s') 
 \]
 We build the search tree based on the outcomes of the simulated play out. Iterate over $4$ main components \begin{itemize}
-    \item Selection : Choose the best path 
-    \item Expansion : When a terminal node is reached, add a child node 
+    \item Selection: from the root, repeatedly choose a child with a tree policy (e.g.\ UCT, below) until reaching a node that is not fully expanded
+    \item Expansion: add a new child node to it
     \item Simulation : Simulate from the newly added node $n$, to estimate its value. 
     \item Backpropagation : Update the value of the nodes visited in this iteration. 
 \end{itemize}
-Many variants for each components. The tree is a type of \textbf{AND-OR} tree, which interleaves action (OR) and observation (AND) levels. The value function $Q(s,a)$ is the average total discounted reward over the simulations that start from $s$ and perform $a$ as its first action. Does not need the exact transition and reward model, only need the simulator and computes a good policy by interacting with the simulator. 
+There are many variants of each component. The tree is a type of \textbf{AND-OR} tree, which interleaves action (OR) and outcome/observation (AND) levels. The value function $Q(s,a)$ is the average total discounted reward over the simulations that start from $s$ and perform $a$ as its first action. MCTS does not need an explicit transition and reward model, only a simulator, and computes a good policy by interacting with the simulator. 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.35\textwidth]{ANDORTREE.png}  
 \end{figure}
-For the \textbf{node selection} phase, we can use \textbf{Multi-armed bandit} to select which action to use. In general, use a method called \textbf{Upper Confidence Bound} (UCB). Choose a action $a$ to perform at $s$ as : \[
+For the \textbf{node selection} phase, we can use \textbf{Multi-armed bandit} to select which action to use. The standard choice applies the \textbf{Upper Confidence Bound} (UCB1) rule at each node, which gives the \textbf{UCT} algorithm (Kocsis and Szepesvári, 2006). Choose the action $a$ to perform at $s$ as: \[
 \pi_{\text{UCT}}(s) = \arg \max_{a \in A} \bigg( Q(s, a) + c \sqrt{\frac{\ln(n(s))}{n(s, a)}} \bigg) 
 \]
-The first term is the state value function (average total discounted function given start state and first action), which is the \textbf{exploitation} and the second term is the \textbf{exploration} term,  $C$ is a constant indicating the tradeoff between exploration and exploitation, need to be tuned via trial and error, $n(s)$ is the number of times that node $s$ is visited, $n(s, a)$ is the number of times the out-edge of $s$ with label $a$ has been visited. 
+The first term is the current action-value estimate (average total discounted reward given the start state and first action), the \textbf{exploitation} term; the second is the \textbf{exploration} term. $c$ is a constant indicating the tradeoff between exploration and exploitation, need to be tuned via trial and error, $n(s)$ is the number of times that node $s$ is visited, $n(s, a)$ is the number of times the out-edge of $s$ with label $a$ has been visited. 
 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.35\textwidth]{MonteCarloTree.png}  
@@ -117,7 +117,7 @@ For the simulation phase, we often call the simulation as rollout in reinforceme
 \end{itemize}
 
 For backpropagation phase, we update the $Q$ values as follows \begin{itemize}
-    \item $Q(s,a) = ((Q(s,a) \times N(s,a) + q) / (N(s,a) + 1) $ where $q$ is the reward of the added nodes 
+    \item $Q(s,a) = (Q(s,a) \times N(s,a) + q) / (N(s,a) + 1)$, where $q$ is the discounted return obtained in this simulation from $(s, a)$ onwards
     \item $N(s) = N(s) + 1$ 
     \item $N(s, a)  = N(s,a) + 1 $
 \end{itemize}

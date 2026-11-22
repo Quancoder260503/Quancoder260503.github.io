@@ -114,8 +114,8 @@ $\sigma_1$ large enough to mitigate the problems above and $\sigma_L$ small enou
 $q_{\sigma_L}\approx p_{\mathrm{data}}$, where $q_\sigma(x)=\int p_{\mathrm{data}}(t)\N(x\mid t,\sigma^2\I)\dd t$.
 A \emph{noise-conditional score network} is a single network $s_\theta(x,\sigma)\in\R^D$ trained so that
 $s_\theta(x,\sigma_i)\approx\nabla_x\log q_{\sigma_i}(x)$ for all $i$. Any architecture whose output has
-the input's shape can be used; \cite{song2019} use a U-Net-type architecture with (conditional) instance
-normalisation.
+the input's shape can be used; \cite{song2019} use a RefineNet-style U-Net with dilated convolutions and conditional instance
+normalisation (CondInstanceNorm++).
 \end{definition}
 
 \begin{definition}[NCSN objective]

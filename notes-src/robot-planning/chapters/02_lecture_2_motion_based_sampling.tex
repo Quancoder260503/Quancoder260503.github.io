@@ -1,43 +1,43 @@
 \chapter{Lecture 2 : Motion Based Sampling}
 \section{Sampling based motion planning}
-Build a compact representation that captures only the important features of the $C$-space, the compact representation can be graph/tree,  and important features can capture the connectivity of the free space explicitly by constructing the free space / forbidden region. The method is use sampling to build the graph tree. We have two approaches for this method. 
+The idea is to build a compact representation (a graph or a tree) that captures only the important features of the $C$-space, namely the connectivity of the free space, \emph{without} constructing the free space or the forbidden region explicitly. Sampling is used to build the graph or tree; only a collision checker is needed. There are two families of methods. 
 
 \subsection{Graph-based approach}
-The algorithm for graph-based sampling approach are  Probabilistic Road map (RPM) and many of its extension.  We build the graph (called road map) ahead of time, then perform graph search for multiple different  queries, this is useful when we want to find paths between many different initial and goal points on the same scenario (same environment and robot).
+The main graph-based sampling algorithm is the Probabilistic Roadmap (PRM) (Kavraki et al., 1996), with its many extensions.  We build the graph (called road map) ahead of time, then perform graph search for multiple different  queries, this is useful when we want to find paths between many different initial and goal points on the same scenario (same environment and robot).
 
-The algorithm is described informally as follow. Performing a loop, for each iteration, we sample a configuration $q$ uniformly at random from the $C$-space, if $q$ is not in-collision, then we add $q$ as the vertex to the road map. Then for all vertices $q' $ within $D$ distance from $q$ in the road map. If the line segment (in  $C$-space) between $q$ and $q'$ is not in collision,   add an edge $qq'$ to the road map. 
+The algorithm is described informally as follows. In each iteration we sample a configuration $q$ uniformly at random from the $C$-space; if $q$ is not in collision, we add $q$ as a vertex of the road map. Then, for every vertex $q'$ of the road map within distance $D$ of $q$: if the line segment (in  $C$-space) between $q$ and $q'$ is not in collision,   add an edge $qq'$ to the road map. 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.5\textwidth]{Img3.png}  
 \end{figure}
 
 After constructing the road map, given an initial and goal configurations,  \begin{itemize}
     \item Find the vertex $q_i$ nearest to the initial configuration, where the straight line segment between the initial configuration and $q_i$ is collision free.
-    \item  Find the vertex $q_j$ nearest to the goal configuration, where the straight line segment between the goal configuration and $q_i$ is collision free.
+    \item  Find the vertex $q_g$ nearest to the goal configuration, where the straight line segment between the goal configuration and $q_g$ is collision free.
     \item Find a path  from $q_i$ to $q_g$ using any graph search algorithm.  
 \end{itemize}
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{Img4.png} 
 \end{figure}
 
-In general, we use sampling to construct the road map, which compactly represent the free space part of the $C$-space,  then we search in the road map. The key components are \begin{itemize}
+In general, we use sampling to construct the road map, which compactly represents the free part of the $C$-space; then we search in the road map. The key components are \begin{itemize}
     \item Sampling Strategy (adding vertices) 
     \item Connection Strategy (adding edges) 
     \item Check if a configuration  is valid/not (collision-free/not) 
     \item  Check if a line segment in $C$-space is valid or not (collision free/not) 
 \end{itemize}
-Notes that collision  check of a line segment  is the most time consuming process (already quite consuming for polygon case, more complex on the case of non-polygon). Sampling strategy significantly impact the scalability. 
+Note that collision checking of line segments is usually the most time-consuming part (already costly for polygons, more so for non-polygonal shapes). The sampling strategy significantly impacts scalability. 
 
 \section{Sampling Strategies}
-The uniform random sampling used in early work in Probabilistic Road Map is the easiest sampling scheme to implement. As a random sampling method, it has the advantage that, in theory, a malicious  opponent cannot defeat the planner by constructing carefully crafted inputs. It has the disadvantage, that in difficult planning examples, the running time of RPM might varies across different runs. Nevertheless, random sampling works well in many practical cases involving robots with a larger number of degrees of freedom. 
+The uniform random sampling used in early work in Probabilistic Road Map is the easiest sampling scheme to implement. As a random sampling method, it has the advantage that, in theory, a malicious  opponent cannot defeat the planner by constructing carefully crafted inputs. It has the disadvantage that, in difficult planning examples, the running time of PRM can vary a lot across runs. Nevertheless, random sampling works well in many practical cases involving robots with a larger number of degrees of freedom. 
 
-However, there exist cases where uniform random sampling has poor performance. Often this is the result of the so called \textbf{Narrow Passage Problem}. If a narrow passage exists in $\mathcal{Q}_{\text{free}}$ and it absolutely necessary to go through that passage to solve a query, a sampling based planner must select  a sample from a potentially very small set in order to answer the planning query. 
+However, there exist cases where uniform random sampling has poor performance. Often this is the result of the so called \textbf{Narrow Passage Problem}. If a narrow passage exists in $\mathcal{Q}_{\text{free}}$ and it is necessary to go through that passage to solve a query, a sampling based planner must select  a sample from a potentially very small set in order to answer the planning query. 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.5\textwidth]{NPP_1.png}  
 \end{figure}
 
 
 \subsection{Sample near obstacles}
-Sample a configuration $q_1$ uniformly at random, sample another configuration $q_2$ from the set of all configurations within $D$ distance from $q_1$, uniformly at random. If $q_1$ is in-collision  and $q_2$ is collision free, then add $q_2$ as a vertex in the state graph. If $q_1$ is collision-free and $q_2$ is in collision, then add $q_1$ as a vertex in the state graph. If $q_1$ and $q_2$ are in-collision, check if the middle configuration $q_m = (q_1 +q_2) \times 0.5 $ is collision free, if so add $q_m$ as a vertex in the state graph. 
+Sample a configuration $q_1$ uniformly at random, sample another configuration $q_2$ from the set of all configurations within $D$ distance from $q_1$, uniformly at random. If $q_1$ is in-collision  and $q_2$ is collision free, then add $q_2$ as a vertex in the state graph. If $q_1$ is collision-free and $q_2$ is in collision, then add $q_1$ as a vertex in the state graph. If both $q_1$ and $q_2$ are in collision, check whether the midpoint $q_m = (q_1 +q_2)/2$ is collision free, and if so add $q_m$ as a vertex (this is the \emph{bridge test}, which targets narrow passages). The first two rules are Gaussian/obstacle-based sampling (Boor et al., 1999). 
 \begin{figure}[h!]
       \centering    \includegraphics[width=0.5\textwidth]{NPP_2.png}  
 \end{figure}
@@ -47,7 +47,7 @@ Sample a configuration $q_1$ uniformly at random, sample another configuration $
 
 
 \subsection{Using workspace information} 
-Narrow passages in  $C$-space are often  caused by narrow passage in the workspace. Relax  problem into planning for a point robot in $2D/3D$ workspace.  \begin{itemize}
+Narrow passages in $C$-space are often caused by narrow passages in the workspace. Relax the problem into planning for a point robot in $2D/3D$ workspace.  \begin{itemize}
     \item Describe the workspace in a uniform grid
     \item Choose a point $r$ on the robot 
     \item  Find a path $\pi  $ assuming the robot point is $r$ where  $\pi$ is the sequence of grid cells.  
@@ -65,9 +65,9 @@ To sample a configuration \begin{itemize}
 \end{figure}
 
 \subsection{Combining Strategies}
-The more simple combining strategy is to assign equal weight to each candidate sampling strategy, choose a strategy to use use randomly based on weight, use the chosen strategy to sample a configuration, repeat the aforementioned steps, without changing the weight. 
+The simplest combining strategy is to assign equal weight to each candidate sampling strategy, choose a strategy at random according to the weights, use the chosen strategy to sample a configuration, repeat the aforementioned steps, without changing the weight. 
 
-A more complex strategy is to frame this problem as \textbf{Multi-arm bandit problem}
+A more adaptive strategy is to frame this as a \textbf{multi-armed bandit problem}.
 We represent each arm as a sampling strategy, choose which arm would be the most helpful in solving the problem.  The tradeoff is between the exploration and exploitation \begin{itemize}
     \item Use the sampling strategy  that has shown to be useful,  but it may not be the best strategy given the current case (exploitation) 
     \item Use other sampling strategy that may not have shown good performance yet, but may actually be the best strategy for the given scenario (exploration)
@@ -75,76 +75,75 @@ We represent each arm as a sampling strategy, choose which arm would be the most
 There are many ways to solve the multi-arm bandit problem, the simplest solution is \textbf{epsilon-greedy}\begin{itemize}
     \item Assign a weight  to each sampling strategy 
     \item  Start  with equal weight for all strategies 
-    \item Strategy  with the highest weight is selected with probability $1 - \epsilon$. The rest are selected with probability $\epsilon /N$ where $N$ is the number of possible strategies.
+    \item Strategy  with the highest weight is selected with probability $1 - \epsilon$. Otherwise (with probability $\epsilon$) a strategy is selected uniformly at random, so each strategy gets at least $\epsilon /N$, where $N$ is the number of strategies.
     \item Suppose strategy $s_1$ is selected,  we will use $s_1$ to sample and add vertex, edges to the road map. 
 \end{itemize}
-If the addition connects disconnected components of the road map  or increases the number of connected components of the road map, increment the weight of $s_1$ by $1$. \[
+If the addition connects disconnected components of the road map or increases the number of connected components (i.e.\ it changes the connectivity), increment the weight of $s_1$ by $1$. An Exp3-style rule instead selects strategy $s$ with probability \[
 p_s = (1 - \eta) \frac{w_s(t)}{\sum_{ \forall \text{sampler } s }w_s(t)} + \frac{\eta}{K}
 \]
-where the term $w_s(t)$ represents the sampling history, \[ 
- w_i(t  +1) = w_i(t) \exp \frac{\eta \cdot r }{p_i \cdot K }
+where $K$ is the number of strategies and the weight $w_s(t)$ summarizes the sampling history; only the selected strategy $i$ is updated, \[ 
+ w_i(t  +1) = w_i(t) \exp \frac{\eta \cdot r }{p_i \cdot K },
 \]
-and the term  $\frac{\eta}{K}$ is to ensure $p_s$ is non-zero. 
-If $r = 1$, then the number of connected components in the road map increases/decrease. 
+and the term $\frac{\eta}{K}$ ensures that every $p_s$ is non-zero. The reward is $r = 1$ if the new sample changed the number of connected components of the road map (increase or decrease), and $r = 0$ otherwise; dividing by $p_i$ makes the update an importance-weighted (unbiased) estimate. 
 
 \subsection{Multi Arm Bandit and EXP-3}
 First, we review the definition of \textbf{Hedge Algorithm}, which can be described as follow : 
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{HedgeAlgorithm.png}  
 \end{figure}
-We provide some analysis on the performance of \textbf{Hedge algorithm} by prove the following theorem \[ 
+For losses $l_t(i) \in [0, 1]$ and $0 < \epsilon \le 1$, the Hedge algorithm (weights $w_{t+1}(i) = w_t(i)e^{-\epsilon l_t(i)}$, $w_1 \equiv 1$, and $i_t \sim p_t = w_t / \sum_j w_t(j)$) satisfies \[ 
  \mathbb{E}[\sum_{t = 1} ^ T l_t(i_t)] \le (\min_i \sum_{t = 1} ^ T l_t(i)) + \epsilon \sum_{t = 1} ^ T \mathbb{E}[l_t(i_t) ^ 2] + \frac{\log N}{\epsilon}
 \]
-where the first term on RHS denotes the minimum loss incurred if a fixed arm were repeatedly pulled throughout the time horizon, the second term describes the second moment of the losses, the third term describes the number of experts $N$, if increases, it becomes more difficult to achieve the performance close to that of the best expert. Let us proof this theorem formally, first we define \[ 
+where the first term on RHS denotes the minimum loss incurred if a fixed arm were repeatedly pulled throughout the time horizon, the second term describes the second moment of the losses, and the third term depends on the number of experts $N$: as $N$ increases, it becomes more difficult to achieve the performance close to that of the best expert. \emph{Proof.} Define \[ 
  \Phi_t = \sum_{i = 1} ^ N w_t(i) 
 \]
-In particular, $\Phi_1 = N$ since $w_t = 1$ at initialization. Thus, for each $t \in \{1, \cdots, T-  1\}$, \[
+In particular, $\Phi_1 = N$ since $w_1 \equiv 1$. Write $l_{t,sq}(i) = l_t(i)^2$ and use $e^{-x} \le 1 - x + x^2$ for $x \ge -1$ and $1 + y \le e^y$. For each $t \in \{1, \cdots, T\}$, \[
    \Phi_{t + 1} = \sum_{i= 1} ^ N w_t(i) \exp(-\epsilon l_t(i)) = (\sum_{j = 1} ^ N w_t(j) ) \sum_{i = 1} ^ N \frac{w_t(i)}{\sum_{j = 1} ^ N  w_t(j)} \cdot \exp(-\epsilon l_t(i)) 
 \]
 \[
-\le \Phi_t \sum_{i = 1} ^ N p_t(i)[1 - \epsilon l_t(i) + \epsilon ^ 2 l_{t, sq}(i) ] = \Phi_t (1 - p_t ^T l_t + \epsilon ^ 2  p_t ^ T l_{t, sq})  \le \Phi_t \cdot\exp (-\epsilon p_t ^ T l_t + \epsilon ^ 2 p_t ^ T l_{t, sq} )
+\le \Phi_t \sum_{i = 1} ^ N p_t(i)[1 - \epsilon l_t(i) + \epsilon ^ 2 l_{t, sq}(i) ] = \Phi_t (1 - \epsilon p_t ^T l_t + \epsilon ^ 2  p_t ^ T l_{t, sq})  \le \Phi_t \cdot\exp (-\epsilon p_t ^ T l_t + \epsilon ^ 2 p_t ^ T l_{t, sq} ).
 \]
-Now since $w_T(i) \le \Phi_T$, hence \[ 
- w_T(i) \le \Phi_t \cdot\exp (-\epsilon p_t ^ T l_t + \epsilon ^ 2 p_t ^ T l_{t, sq} )
+Iterating from $\Phi_1 = N$, and since $w_{T+1}(i) = \exp(-\epsilon \sum_{t=1}^T l_t(i)) \le \Phi_{T+1}$ for every $i$, \[ 
+ \exp\Big(-\epsilon \sum_{t=1}^T l_t(i)\Big) \le N \exp \Big(\sum_{t=1}^T\big(-\epsilon p_t ^ T l_t + \epsilon ^ 2 p_t ^ T l_{t, sq}\big) \Big).
 \]
 Taking the logarithm of both side yields \[
  -\epsilon \sum_{t = 1 } ^ T l_t(i) \le \log N - \epsilon \sum_{t = 1} ^ T p_t ^ T l_t + \epsilon ^ 2 \sum_{t = 1} ^  T p_t ^ T l_{t, sq}
 \]
-re-arranging all the terms above yields the theorem. 
+Dividing by $\epsilon$, rearranging, and using $p_t^T l_t = \mathbb{E}[l_t(i_t) \mid \text{history}]$ and $p_t^T l_{t,sq} = \mathbb{E}[l_t(i_t)^2 \mid \text{history}]$, then taking expectations and the minimum over $i$, yields the theorem. 
 
 
 
-In this subsection, we are going to learn more about multi-arm bandit and exp3 algorithm. First we consider the settings for the problem of \textbf{Adversarial Bandits}. Let $K$ denote the finite number of actions (sampling strategies in the above context), let $T $ denote the finite time horizon and denote $[K] : = \{1, 2, \cdots , K\}$ and $[T] = \{1, 2, \cdots, T\}$. Let $A_t$ and $R_t$ denote the action taken and reward receive at time $t$, for each $t \in [T]$. Before the learner take any action, an adversary secretly chooses an arbitrary sequence of rewards $(r_t)_{t = 1} ^ T$ where $r_t = (r_{t, 1}, r_{t, 2}, \cdots, r_{t, K}) \in [0, 1] ^ K$, in particular $r_{t, k}$ represents the reward given by the $k$-th arm at time $t$. At each $t \in [T]$, the learner produces a distribution $P_t$ over the action space on $[K]$, conditioned on the history $\mathcal{H}_{t - 1} = \{A_1, R_1, \cdots, A_{t- 1}, R_{t - 1}\} $. The learner action's at time $t$, $A_t$ follows a distribution $P_t$ and observes reward $r_{t, A_t}$. 
+In this subsection, we are going to learn more about multi-arm bandit and exp3 algorithm. First we consider the settings for the problem of \textbf{Adversarial Bandits}. Let $K$ denote the finite number of actions (sampling strategies in the above context), let $T $ denote the finite time horizon and denote $[K] : = \{1, 2, \cdots , K\}$ and $[T] = \{1, 2, \cdots, T\}$. Let $A_t$ and $R_t$ denote the action taken and the reward received at time $t$, for each $t \in [T]$. Before the learner takes any action, an adversary secretly chooses an arbitrary sequence of rewards $(r_t)_{t = 1} ^ T$ where $r_t = (r_{t, 1}, r_{t, 2}, \cdots, r_{t, K}) \in [0, 1] ^ K$, in particular $r_{t, k}$ represents the reward given by the $k$-th arm at time $t$. At each $t \in [T]$, the learner produces a distribution $P_t$ over the action space on $[K]$, conditioned on the history $\mathcal{H}_{t - 1} = \{A_1, R_1, \cdots, A_{t- 1}, R_{t - 1}\} $. The learner's action $A_t$ is drawn from $P_t$, and the learner observes only the reward $R_t = r_{t, A_t}$ of the chosen arm. 
 \begin{figure}[h!]
       \centering    \includegraphics[width=1.0\textwidth]{AdversarialBandits.png}  
 \end{figure}
 
 
-We use the \textbf{expected regret} $R_n(\pi , x)$ as a metric of performance for adversarial bandit algorithms \[
- R_n(\pi, x) = \max_{i \in [k]}\sum_{t = 1} ^ T r_{t, i} - \mathbb{E}[\sum_{t = 1} ^ T r_{t, A_t}]
+We use the \textbf{expected regret} $R_T(\pi , r)$ of a policy $\pi$ against the reward sequence $r$ as the performance metric for adversarial bandit algorithms: \[
+ R_T(\pi, r) = \max_{i \in [K]}\sum_{t = 1} ^ T r_{t, i} - \mathbb{E}[\sum_{t = 1} ^ T r_{t, A_t}]
 \]
-in other words, the metrics measure how better the total reward if we use a fixed arm would be against the expected total reward when we used the learner's distribution to sample action taken at each time step. 
+In other words, it measures how much more total reward the best fixed arm (in hindsight) would have collected than the learner does in expectation. 
 
-Now come the main idea of \textbf{Exp3} algorithm, which is to construct an unbiased estimator for the loss functions of the \textbf{Hedge} algorithm. Below, we introduce two candidate unbiased estimators for $\{\hat{X}_{i, t} \mid t \in [T], i \in [K]\}$. Let $A_t$ be the learner policy following the distribution defined by $P_t = (P_{t, 1}, \cdots, P_{t, K}) $ as follows : \[
+The main idea of the \textbf{Exp3} algorithm is to run Hedge on unbiased estimates of the rewards of \emph{all} arms, built from the single observed reward. Below are two candidate unbiased estimators $\{\hat{R}_{t, i} \mid t \in [T], i \in [K]\}$. Let $A_t$ be the learner policy following the distribution defined by $P_t = (P_{t, 1}, \cdots, P_{t, K}) $ as follows : \[
  P_{t, i} = P(A_t = i \mid H_{t - 1}) 
 \]
 One choice of an unbiased estimator is given by \[ 
  \hat{R}_{t, i} = \frac{\mathbb{I}_{A_t = i} \cdot r_{t, i}}{P_{t, i}} = \frac{\mathbb{I}_{A_t = i} \cdot r_{t, A_t}}{P_{t, A_t}} = \frac{\mathbb{I}_{A_t = i}\cdot R_t}{P_{t, A_t }}
 \]
-The estimator $\hat{R}_{t, i}$ does not depend on any unobserved award chosen by the adversary. Moreover, $\hat{X}_{t, i}$ is unbiased since \[ 
+The estimator $\hat{R}_{t, i}$ does not depend on any unobserved reward chosen by the adversary. Moreover, $\hat{R}_{t, i}$ is unbiased since \[ 
  \mathbb{E}[\hat{R}_{t, i} \mid H_{t - 1}] = \mathbb{E}[\frac{\mathbb{I}_{A_t = i}\cdot R_t}{P_{t, i}}] = \frac{P_{t, i} \cdot r_{t, i}}{P_{t, i}} = r_{t, i}
 \]
-Although $\hat{R}_{t, i}$, its conditional variance may be very large \[
-\mathbb{V}[\hat{X}_{t, i} \mid H_{t - 1}] = \mathbb{E}[\hat{X}_{t, i} ^ 2 \mid H_{t - 1}] - r_{t, i} ^ 2 = r_{t, i} ^ 2 (\frac{1}{P_{t, i}} - 1) 
+Although $\hat{R}_{t, i}$ is unbiased, its conditional variance may be very large when $P_{t,i}$ is small: \[
+\mathbb{V}[\hat{R}_{t, i} \mid H_{t - 1}] = \mathbb{E}[\hat{R}_{t, i} ^ 2 \mid H_{t - 1}] - r_{t, i} ^ 2 = r_{t, i} ^ 2 (\frac{1}{P_{t, i}} - 1) 
 \]
-Another unbiased estimator, which used in Exp3 is given by \[ 
+Another unbiased estimator, used in this version of Exp3, is the loss-based estimator \[ 
  \hat{R}_{t, i} = 1 - \frac{\mathbb{I}_{A_t = i}}{P_{t, i}}\cdot (1 - R_t) = 1 - \frac{\mathbb{I}_{A_t = i }}{P_{t, i}} (1 - r_{t, i}) 
 \]
-This estimator can be verified to be well defined and unbiased, with a variance that becomes extremely large when $p_{t, i} $ is small \[
+It is also unbiased; its variance is large when $P_{t, i}$ is small and the reward is far from 1, but it is never larger than the first estimator's for rewards near 1, which is what makes the Exp3 regret analysis work: \[
  \mathbb{E}[\hat{R}_{t, i} | H_{t - 1}] = 1 - \mathbb{E}[\frac{\mathbb{I}_{A_t = i}}{P_{t, i}}( 1 - R_t) \mid H_{t - 1}] = 1 - \frac{P_{t, i}}{P_{t, i}} (1 - r_{t, i}) = r_{t, i}
 \]
 \[
-\mathbb{V}[\hat{R}_{t, i}] = (1 - r_{t, i}) ^ 2 \cdot \frac{1 - P_{t, i}}{P_{t, i}}
+\mathbb{V}[\hat{R}_{t, i} \mid H_{t-1}] = (1 - r_{t, i}) ^ 2 \cdot \frac{1 - P_{t, i}}{P_{t, i}}
 \]
 We now formally describe the \textsc{Exp3} (Exponential-weight Algorithm for Exploration and Exploitation) algorithm.
 
@@ -188,7 +187,7 @@ Here, $\hat{S}_{t,i}$ denotes the cumulative estimated reward of arm $i$ up to t
 \section{Connection Strategy}
 \begin{itemize}
     \item All pairs strategy is  computationally expensive and often involves long edges, which  have higher chance of colliding with the forbidden regions.  
-    \item Try inserting edges only when the distance between two vertices are relatively small. If the distance is too small, then it requires more samples to solve the problem, if the distance is too large, then it is similar to the case of all pairs, hence we need to balance the distance. Sometime, we also limit the number of edges we try to add to each vertex. Or limit the degree of each vertex. 
+    \item Try inserting edges only when the distance between two vertices is relatively small. If the threshold is too small, more samples are needed to solve the problem; if it is too large, it is similar to all pairs, so the threshold must be balanced. Sometimes we also limit the number of edges we try to add to each vertex. Or limit the degree of each vertex. 
     \item Usually need some trial and error
     \item Another method is \textbf{Lazy Approach} where we add edges to all pairs of vertices located within a certain distance of each other (no collision-check). Do collision-check only when needed, i.e. when we search for a path  and the particular edge may be traversed. 
 \end{itemize}
@@ -199,7 +198,7 @@ Consider the easier case of axis aligned rectangles, each side of the rectangle 
     \item The top edge of $A$ is below the bottom edge of $B$
     \item The bottom edge of $A$ is above the top edge of $B$
 \end{itemize}
-If $A, B$ do not satisfy at least one of these four criteria then they collide. Now, we consider the case of other polygons. First, we need to find out a efficient way to check if two segments intersect. We consider the orientation of a sequences of 3 points $a, b, c$ : \[ 
+If none of these four conditions holds, then $A$ and $B$ collide. Now, we consider the case of other polygons. First, we need an efficient way to check whether two segments intersect. Consider the orientation of an ordered triple of points $a, b, c$, given by the sign of (twice) the signed area \[ 
 \operatorname{Area}(a,b,c)
 =
 \begin{vmatrix}
@@ -213,15 +212,15 @@ The orientation of $a, b, c$ is \begin{itemize}
     \item Clockwise if $\text{Area}(a, b, c) < 0$
     \item Co-linear if $\text{Area}(a, b, c) = 0$
 \end{itemize}
-Suppose we have two line segments $p_1q_1$ and $p_2q_2$. The two segments intersect if all of the following occurs : \begin{itemize}
-    \item $\text{Area}(p_1, q_1, p_2) \neq \text{Area}(p_1, q_1, q_2)$, which says that $p_2$ and $p_2$ lie on the different side of $p_1q_1$
-    \item $\text{Area}(p_2, q_2, p_1) \neq \text{Area}(p_2, q_2, q_1)$, which says that $p_1$ and $p_1$ lie on the different side of $p_2q_2$
+Suppose we have two line segments $p_1q_1$ and $p_2q_2$. In the general (non-collinear) case, the two segments intersect if both of the following hold: \begin{itemize}
+    \item $\operatorname{sign}\text{Area}(p_1, q_1, p_2) \neq \operatorname{sign}\text{Area}(p_1, q_1, q_2)$, i.e.\ $p_2$ and $q_2$ lie on different sides of the line $p_1q_1$;
+    \item $\operatorname{sign}\text{Area}(p_2, q_2, p_1) \neq \operatorname{sign}\text{Area}(p_2, q_2, q_1)$, i.e.\ $p_1$ and $q_1$ lie on different sides of the line $p_2q_2$.
 \end{itemize}
-The special case, all co-linear segments will intersect when the $x$ components of the first segment intersects with that of the second segment and the $y$ components of the first segment intersects with that of the second segment 
+In the special case where all four points are collinear, the segments intersect when the $x$-projections of the first segment intersects with that of the second segment and the $y$ components of the first segment intersects with that of the second segment 
 
 \subsection{Hierarchical Bounding Volume}
 Suppose we have an object $O$, whose boundary is represented by geometric primitives, e.g.\begin{itemize}
-    \item The primitives of ta polygon are short line segments 
+    \item The primitives of a polygon are line segments 
     \item The primitive of a polyhedron (represented as triangular mesh) are triangles 
 \end{itemize}
 \begin{figure}[h!]
@@ -231,8 +230,8 @@ Suppose we have an object $O$, whose boundary is represented by geometric primit
 The idea is that we construct a tree of bounding volumes for each object that we want to check. \begin{itemize}
     \item Each node represents a bounding volume (sphere/box) 
     \item The root covers the entire object. Each leaf node covers a geometric primitive of the object 
-    \item The higher node (the closer to the root), the corresponding bounding volume covers a larger surface area of the object 
-    \item We construct bottom up to build the tree
+    \item The higher the node (the closer to the root), the larger the part of the object its bounding volume covers 
+    \item The tree is built bottom up
 \end{itemize}
 Use the tree of bounding volumes to quickly check collision between the objects. 
 \begin{figure}[h!]
@@ -242,19 +241,19 @@ Use the tree of bounding volumes to quickly check collision between the objects.
 To construct a tree of bounding volumes for each object, we want to check \begin{itemize}
     \item Construct the smallest bounding sphere of each geometric primitive 
     \item Set each bounding sphere to become a leaf node of the tree.
-    \item Set $i = h$
+    \item Set $i = h$, the level of the leaves
     \item For each pair of adjacent bounding sphere $b_1$ and $b_2$ at level $i$, construct a bounding sphere $b_{12}$ that encapsulates both bounding spheres. Set $b_{12}$ as a node of the tree with $b_1$ and $b_2$ as its children. The new node becomes the nodes at level $i - 1$
-    \item Set $i = i - 1$ and repeat step $3$, until there is only one node (the root node) 
+    \item Set $i = i - 1$ and repeat the previous step until there is only one node (the root node) 
 \end{itemize}
 Use the tree of bounding volumes to quickly check the collision between the objects by \begin{itemize}
     \item Start by checking the collision between the root of the hierarchical bounding volume trees of the two objects 
-    \item If the root nodes does not intersect, return false 
-    \item Otherwise, move one level down the tree of the larger bounding volume. (Basically a search problem to detect collision as fast as possible, can use \textbf{Best First Search} with heuristic of expanding the node with the largest overlapping area first. The heuristic can be computed from the ratio between the distance between the center of two spheres and the sum of the radius of the two spheres) 
+    \item If the root nodes do not intersect, return false (no collision) 
+    \item Otherwise, move one level down the tree of the larger bounding volume. (Basically a search problem to detect collision as fast as possible, can use \textbf{Best First Search} with heuristic of expanding the node with the largest overlapping area first. The heuristic can be computed from the ratio between the distance between the centres of two spheres and the sum of their radii.) 
     \item Check collision between two nodes
     \item Repeat from step $2$ until either no collision is established or arriving at the leaf nodes of both trees 
     \item At the leaf nodes, check collision between primitives.   
 \end{itemize}
-So the computations required for hierarchical bounding box is to compute distance pairs of the spheres, check collision between a small number of geometric primitives (e.g. line segment and line segment). 
+So the computation required with a bounding-volume hierarchy is mostly distances between pairs of sphere centres, check collision between a small number of geometric primitives (e.g. line segment and line segment). 
 
 Moreover, we can use hierarchical bounding volume to compute distance, suppose that we want to compute the distance between a point $p$ and an object $O$. \begin{itemize}
     \item Construct the tree of hierarchical bounding volume for $O$
@@ -262,7 +261,7 @@ Moreover, we can use hierarchical bounding volume to compute distance, suppose t
     \item Only traverse down a sub-tree when needed 
 \end{itemize}
 
-Suppose $T$ is a hierarchical bounding sphere tree representing an object $O$. The minimum distance between a point $p$ and $O$ can be computed by traversing $T$ while pruning sub-tree whose bounding spheres cannot contain a closer primitive.
+Suppose $T$ is a hierarchical bounding sphere tree representing an object $O$. The minimum distance between a point $p$ and $O$ can be computed by traversing $T$ while pruning sub-trees whose bounding spheres cannot contain a closer primitive.
 
 The algorithm proceeds as follows:
 

@@ -1,0 +1,374 @@
+# Changes made while checking these notes
+
+Edits for accuracy and clarity, checked against the sources listed on the notes page.
+Each line: chapter file, then what changed and why. Use `git log -p` to see the exact text.
+
+## 01_lecture_1_configuration_space_deterministic.tex
+- Grammar; "decisions" (actions are what actuators do).
+- Grammar; named the standard.
+- Grammar.
+- Clarified what reduces the requirements.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Notation $S^1$; with joint limits the C-space is a subset (box) of $\mathbb{R}^n$.
+- Completed the sentence.
+- Typos ($I+$, $q_g$ for $q_i$); grammar.
+- Typo $q_j$; the shortest-path claim needs $I$ and $G$ as nodes; $N$ counts vertices, not obstacles.
+- Grammar.
+- Grammar.
+- Typo $q_j$; grammar.
+- Stated the actual drawbacks (exponential growth with DOF, resolution completeness).
+- Grammar.
+- Grammar.
+- Grammar.
+- Notation; grammar.
+- Typo.
+- Typesetting.
+- Grammar.
+- Typo.
+- Maths: $SO(n)$ (was $SO(3)$) in the general case; grammar.
+- Grammar.
+- Grammar.
+- Typos; noted that inverse kinematics is generally not a function.
+
+## 02_lecture_2_motion_based_sampling.tex
+- Corrected the key point: sampling-based planners avoid constructing the free space explicitly.
+- Acronym is PRM; attribution.
+- Grammar (the sentence was incomplete).
+- Typos ($q_j$, $q_i$ for $q_g$).
+- Grammar.
+- Grammar.
+- Acronym; grammar.
+- Grammar.
+- Named the strategies.
+- Grammar.
+- Grammar.
+- Grammar.
+- Precision.
+- Separated the two schemes.
+- Clarified the reward and the update.
+- Stated the setting and assumptions of the theorem.
+- Grammar.
+- Grammar.
+- Defined $l_{t,sq}$ and stated the inequalities used.
+- Maths: a missing $\epsilon$, and the last step must iterate over all $t$ (it used $\Phi_t$ for a single $t$).
+- Completed the last step.
+- Grammar.
+- Grammar; bandit feedback.
+- Notation consistent with the setup ($T$, $K$, $r$).
+- Grammar.
+- Grammar; consistent notation $\hat R$.
+- Typo; notation.
+- Missing words; notation.
+- Grammar.
+- Clarified the variance comparison.
+- Notation (conditional variance).
+- Grammar.
+- Logic: they collide when none of the separating conditions holds.
+- Grammar; it is twice the signed area.
+- Maths: it is the \emph{signs} (orientations) that must differ, not the values; typos ($p_2$ and $p_2$).
+- Grammar.
+- Typo.
+- Grammar.
+- Defined $h$.
+- Wrong step reference.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+
+## 03_lecture_3_sampling_based_motion.tex
+- Grammar.
+- Grammar.
+- Clarified ("empty" = obstacle-free).
+- Gave the reason; grammar.
+- Grammar; reason.
+- Clarified.
+- Precision (it is a normalized weight).
+- Typo.
+- Grammar.
+- Notation consistent with the EST definition.
+- Typos ($q_j$ for $q_g$); grammar.
+- Added the conditions under which the exponential rate holds.
+- Grammar.
+- Softened "open problem".
+- Grammar.
+- Typo (PRM); grammar.
+- Typo.
+- Typo.
+- Grammar.
+- Restored the missing sentence boundary; grammar.
+- Precise definition and reason.
+- Duplicated clause; typo.
+- Typos ($\mu(A)$; PRM).
+- Typo; it is a bound, not an equality.
+- Fixed the garbled spacing argument and gave the reason the segment is free; typos.
+- Stated the connection assumption.
+- Notation (union of events).
+- Grammar.
+- Precision.
+- "expansiveness", not "expensiveness"; attribution.
+- Grammar.
+- Spacing.
+- Typo.
+- Typos; softened the exact dependence.
+- Grammar.
+- Typo.
+- Grammar.
+- Notation.
+- "some", not "any" (matches the definition below).
+- Notation: the segment is a subset.
+- Typesetting.
+- Precision (the lookout is defined relative to a component).
+- Typo.
+- The section ended mid-way; marked the rest as planned.
+
+## 04_lecture_4_frameworks_for_sequential.tex
+- Grammar.
+- Grammar.
+- Grammar.
+- Corrected: (non-)determinism refers to the action effects (transitions), not the policy.
+- Grammar.
+- Duplicated clause; grammar.
+- Grammar.
+- Grammar.
+- Notation: the rewards depend on $(s_t,a_t)$; removed an unclear remark.
+- Explained convergence correctly; grammar.
+- Maths: the action is $\pi(s)$ (for a deterministic policy).
+- Grammar; notation.
+- Notation.
+- Grammar.
+- Precision: the state space is known, the state is not.
+- Brackets; the next belief depends on $(a,o)$.
+- Notation; grammar.
+- Maths: corrected the second identity; the conclusion was reversed/unsupported.
+- Wording.
+- Wrote the update in terms of the model $T, Z$.
+- Grammar.
+- Completed the garbled item.
+
+## 05_lecture_5_markov_decision_process.tex
+- Gave the reason.
+- Typo.
+- Misplaced bracket in the bound; stated its assumptions.
+- Grammar.
+- Grammar; stopping rule.
+- Gave the precise guarantee.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Stated the conditions for convergence.
+- Grammar.
+- Precision; attribution.
+- Grammar.
+- Expansion happens at a leaf/not-fully-expanded node, not at a terminal node.
+- Grammar.
+- Grammar.
+- Named UCT; attribution.
+- It is an action-value estimate; notation $c$.
+- Unbalanced bracket; $q$ is the simulated return, not a node reward.
+
+## 06_lecture_6_partially_observable_markov.tex
+- Grammar.
+- Grammar; the next belief also depends on the observation.
+- "immediate"; grammar.
+- Completed the garbled sentence with the formula for $P(o\mid b,a)$.
+- Typo.
+- Named the Kalman filter; unbalanced bracket.
+- Typo.
+- Maths: the weight is the likelihood only; the prior is represented by the particles themselves.
+- Same correction.
+- Grammar.
+- Notation: the sum is over $s' \in S$; named the root action and sub-tree.
+- Grammar; noted the PWLC structure.
+- Unbalanced bracket; summation index.
+- Grammar.
+
+## 07_lecture_7_pomdp_solving_continue.tex
+- Grammar; attribution.
+- Precision.
+- Grammar; attributed the bound-based sampling to HSVI/SARSOP (it is not part of PBVI).
+- Grammar.
+- Grammar.
+- Unbalanced brackets; attribution.
+- Expansion happens at a not-fully-expanded node.
+- Typos ($s$ for $b$).
+- Grammar; explained the transformation.
+- Notation: prior $\bar\pi$.
+- Typo; this is a stochastic (softmax) policy.
+- Explained why the soft backup helps; grammar.
+- Grammar.
+
+## 08_summarization_notes_about_pomdp_noted.tex
+- Shortened the title (unbalanced bracket) and named both sources.
+- Grammar.
+- Grammar.
+- Grammar.
+- "immediate".
+- Grammar.
+- Typo.
+- Typo.
+- Grammar.
+- Typo.
+- Typo.
+- Maths: the action at step $t$ is $\pi_t(s)$.
+- Solving these linear equations is policy evaluation, not value iteration.
+- Grammar.
+- Grammar.
+- Precision.
+- Typo.
+- Grammar.
+- Typo.
+- Typo.
+- Corrected: the agent does perceive information, just not the full state.
+- Typos.
+- Typo.
+- Grammar.
+- Typos.
+- Grammar.
+- Typo.
+- Typos.
+- Typo.
+- Grammar.
+- Restored truncated words.
+- Missing word.
+- Grammar.
+- Punctuation.
+- Typo.
+- Typo.
+- Grammar.
+- Notation (sets, not sizes).
+- Clarified the garbled sentence.
+- Maths: $P(o\mid a,b)V_{t-1}(b'_o) = \max_\alpha \sum_s\sum_{s'} P(o\mid s',a)P(s'\mid s,a)b(s)\alpha(s')$; $V_{t-1}(b'_o)$ cannot be pulled inside the sum over $s$.
+- Maths: the vector uses the maximizing $\alpha_o \in V_{t-1}$ for each observation.
+- Completed the argument for piecewise linearity.
+- Gave the easy direction correctly.
+- Maths: the observation probabilities $O(s',a,o^*)$ were missing; both trees have root action $a$.
+- Gave the reason.
+- Notation; grammar.
+- Corrected the complexity results and attributed them.
+- Grammar.
+- Typo.
+- Typo.
+- Word choice.
+- Typo.
+- Notation: $b \in B$ (the sampled set).
+- Notation.
+- Missing $\gamma$; typo.
+- Grammar.
+- Precision.
+- Typo.
+- Maths: the chosen vectors must be backed up through $T$ and $Z$ (and discounted) before being added; they were added directly.
+- Typos.
+- Typo.
+- Typos.
+- Maths: the excess uncertainty is measured at the child belief, weighted by $P(o\mid b,a)$, with threshold $\epsilon\gamma^{-t}$.
+- Typo.
+- Grammar.
+- Punctuation.
+- Notation: the tree is $\mathcal{T}$.
+- Grammar.
+- Typos; notation.
+- Grammar.
+- Typo.
+- Missing $\gamma$.
+- Grammar.
+- Grammar.
+- Grammar.
+- Missing exploration constant.
+- Step name; grammar.
+- Typo ($b'$ for $h'$).
+- Spacing.
+- Punctuation.
+
+## 09_lecture_9_10_11_reinforcement.tex
+- Grammar.
+- Grammar.
+- Completed the garbled item.
+- Unbalanced bracket; $T$ is a probability.
+- Grammar.
+- Grammar.
+- Name (UCB); grammar.
+- Simplified (the method keeps value estimates, not weights).
+- Corrected the convergence claim (the estimates converge; the policy keeps exploring).
+- Typo.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Grammar.
+- Typo: DP, not MDP.
+- Typos.
+- Typo.
+- Typo: the second target is TD's.
+- Grammar.
+- Typo ("assumed"); grammar.
+- Wording.
+- Grammar.
+- Typo.
+- Notation: the sampled reward $R_{t+1}$.
+- Typo.
+- Grammar.
+- Capitalisation.
+- Precision.
+- Typesetting.
+- Typo (the return is the MC target, not TD(0)'s).
+- Grammar.
+- Typo.
+- Index: the latest estimate available is $V_{t+1}$ (Sutton and Barto).
+- Index: $V_{t+n-1}$ (the estimate available at time $t+n$).
+- Index consistent with the definition.
+- Grammar.
+- Grammar.
+- Index: the update is made at time $t+n$ (consistent with the next sentence).
+- Grammar.
+- Grammar.
+- Corrected the claim about sub-optimality; grammar.
+- Maths: a stray $\nabla$ before the error term.
+- Grammar.
+- Notation: the next paragraph calls the target $U_t$.
+- Grammar.
+- Grammar.
+- Notation.
+- Grammar.
+- Typos ($S_T$, time index).
+- Grammar.
+- Grammar.
+- "With" (the difficulty arises with a parameterized policy); grammar.
+- Typo.
+- Grammar.
+- Grammar.
+- Full name of the method.
+- Grammar.
+- Missing word "continuous"; grammar.
+- Punctuation.
+- Notation: DDPG's policy is deterministic, $\mu$.
+- Grammar.
+- Typo.
+- Typo.
+- Grammar.
+- Grammar.
+- Typo ("Qfac").
+- Notation.
+- Notation: the policy parameters are $\theta$; typo.
+- Grammar.
+- Grammar.
+- Wording (we maximize).
+- Typos: $\tau\sim\pi$, $s_0 = s$, brackets.
+- Typos: $\tau\sim\pi$, $s_0 = s$, brackets.
+- Typo ($Q_t$).
+- Notation.
+- Typo.
+- Grammar.
+- Clarified.
+- Grammar; attribution.
+- Grammar.
+- Wording.
+- Wording.
+- Grammar.
+- Typo ($\theta_t$).
+- Grammar; notation.
