@@ -77,6 +77,13 @@ git push
 
 ## Everyday tasks
 
+
+### Add a background image to the top of the pages
+
+1. Put the image in `public/images/headers/`, e.g. `public/images/headers/default.jpg`. A wide landscape image works best (about 2400 × 900 pixels; under 500 KB keeps pages fast).
+2. In `src/site.config.ts`, find `headerImages` and set `default: '/images/headers/default.jpg'`. That puts it on every page.
+3. To use a different image for one section, fill in that section's line (`home`, `notes`, `projects`, `blog`, `about`, `other`).
+4. If the titles are hard to read over the image, raise `veil` (closer to 1 = paler image); for a quiet image you can lower it.
 ### How notes are organised
 **Topic** (set in `src/site.config.ts`) → **set of notes** (one LaTeX project) → **parts** → **chapters**.
 Your LaTeX stays the master copy; the site converts it to web pages (maths, theorems, figures,

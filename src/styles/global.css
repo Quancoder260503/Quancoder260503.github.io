@@ -64,6 +64,22 @@ h1, h2, h3 { font-family: var(--sans); line-height: 1.15; letter-spacing: -0.015
 
 /* Page heading used on every inner page */
 .page-head { padding: clamp(2.5rem, 7vw, 5rem) 0 2rem; }
+
+/* Background image band at the top of every page (set in site.config.ts → headerImages).
+   It sits behind the page title, full width, and fades into the page colour at the bottom.
+   The veil lays the page colour over the image so dark titles stay readable on any photo. */
+main { position: relative; isolation: isolate; }
+.head-band {
+  position: absolute; inset: 0 0 auto 0; z-index: -1;
+  height: clamp(18rem, 38vw, 26rem);
+  background-image:
+    linear-gradient(to bottom, transparent 55%, var(--paper) 100%),
+    linear-gradient(color-mix(in srgb, var(--paper) calc(var(--head-veil, 0.78) * 100%), transparent),
+                    color-mix(in srgb, var(--paper) calc(var(--head-veil, 0.78) * 100%), transparent)),
+    var(--head-image);
+  background-size: cover; background-position: center;
+  pointer-events: none;
+}
 .page-head h1 { font-size: clamp(var(--t-2xl), 6vw, var(--t-3xl)); font-weight: 700; }
 .page-head p { color: var(--muted); font-size: var(--t-lg); max-width: 46ch; margin: 0.75rem 0 0; }
 

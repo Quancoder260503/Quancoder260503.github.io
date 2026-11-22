@@ -70,6 +70,23 @@ export const site = {
   },
 };
 
+// Background image for the band at the top of every page.
+// Put your image files in public/images/headers/ and write their paths below.
+// `default` is used on every page; the others override it for one section.
+// Leave a value empty ('') for no image there; set `default` to '' to turn the band off everywhere.
+// `veil` (0 to 1) is how strongly the page colour is laid over the image so the titles stay readable:
+// raise it for busy or dark photos, lower it for quiet ones.
+export const headerImages = {
+  default: '',      // e.g. '/images/headers/default.jpg'
+  home: '',         // home page
+  notes: '',        // Notes, every set of notes and every chapter
+  projects: '',
+  blog: '',
+  about: '',
+  other: '',        // Other stuff
+  veil: 0.78,
+};
+
 // The topics on the Notes page, in the order they appear.
 // A note's `topic` field must match one of these `id`s.
 export const noteTopics = [
