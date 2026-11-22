@@ -2,12 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import { noteTopics } from '../../site.config';
 import { withBase, formatDate } from '../../lib/url';
-import { getNotes, noteInfo, groupByPart } from '../../lib/content';
+import { getNotes, noteInfo, groupByPart, partCount } from '../../lib/content';
 
 const notes = (await getNotes()).map((n) => ({ note: n, info: noteInfo(n) }));
 const groups = noteTopics
   .map((topic) => ({ ...topic, items: notes.filter(({ note }) => note.data.topic === topic.id) }))
   .filter((g) => g.items.length > 0);
+// Split the parts into two independent columns (first half left), so opening one doesn't stretch the other.
+const halves = <T,>(xs: T[]) => { const k = Math.ceil(xs.length / 2); return [xs.slice(0, k), xs.slice(k)].filter((c) => c.length); };
 ---
 <Base title="Notes" description="Notes on deep learning, statistical machine learning, reinforcement learning, planning and generative models, organised by chapter.">
   <div class="wrap">
@@ -40,9 +42,8 @@ const groups = noteTopics
             {note.data.description && <p class="desc">{note.data.description}</p>}
             {info.chapters.length > 0 && (
               <div class="parts">
-                {groupByPart(info.chapters).map((g) => (
-                  <div class="part">
-                    {g.part && <h4>{g.part}</h4>}
+                {halves(groupByPart(info.chapters)).map((col) => <div class="col">{col.map((g) => {
+                  const list = (
                     <ol class="chapters">
                       {g.chapters.map((c) => (
                         <li>
@@ -52,8 +53,14 @@ const groups = noteTopics
                         </li>
                       ))}
                     </ol>
-                  </div>
-                ))}
+                  );
+                  return g.part ? (
+                    <details class="part">
+                      <summary><span class="part-name">{g.part}</span><span class="count">{partCount(g.chapters)}</span></summary>
+                      {list}
+                    </details>
+                  ) : <div class="part loose">{list}</div>;
+                })}</div>)}
               </div>
             )}
           </article>
@@ -81,9 +88,21 @@ const groups = noteTopics
   .desc { margin: 0.4rem 0 0; color: var(--muted); max-width: var(--measure); }
   .badge { color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 35%, transparent); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
 
-  .parts { margin-top: 1rem; columns: 2 20rem; column-gap: 2.5rem; }
-  .part { break-inside: avoid; padding-bottom: 0.9rem; }
-  .part h4 { font-size: var(--t-sm); font-weight: 600; color: var(--teal); margin: 0 0 0.2rem; }
+  .parts { margin-top: 1rem; display: grid; gap: 0 2.5rem; align-items: start; }
+  .col { display: grid; }
+  @media (min-width: 48rem) { .parts { grid-template-columns: 1fr 1fr; } }
+  .part { border-top: 1px solid var(--rule); }
+  .part.loose { padding: 0.3rem 0; }
+  .part summary { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.55rem 0; cursor: pointer; list-style: none; }
+  .part summary::-webkit-details-marker { display: none; }
+  .part summary::before { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border-right: 1.5px solid var(--teal); border-bottom: 1.5px solid var(--teal); transform: translateY(-0.12rem) rotate(-45deg); transition: transform 0.15s ease; }
+  .part[open] summary::before { transform: translateY(-0.2rem) rotate(45deg); }
+  .part summary:hover .part-name { color: var(--teal); }
+  .part summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .part-name { font-weight: 600; }
+  .count { margin-left: auto; color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
+  .part[open] .chapters { padding: 0 0 0.6rem 1.2rem; }
+  @media (prefers-reduced-motion: reduce) { .part summary::before { transition: none; } }
   .chapters { list-style: none; margin: 0; padding: 0; }
   .chapters .row { display: flex; gap: 0.75rem; padding: 0.3rem 0; text-decoration: none; color: var(--ink); }
   .chapters a:hover { color: var(--teal); }

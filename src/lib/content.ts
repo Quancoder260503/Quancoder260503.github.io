@@ -63,3 +63,16 @@ export function groupByPart<T extends { part?: string }>(chapters: T[]): { part:
   }
   return groups;
 }
+
+/** "4 chapters", or "3 of 5 written" when some chapters are still empty. */
+export function partCount(chapters: { empty?: boolean }[]): string {
+  const n = chapters.length;
+  const written = chapters.filter((c) => !c.empty).length;
+  if (written === n) return `${n} ${n === 1 ? 'chapter' : 'chapters'}`;
+  return `${written} of ${n} written`;
+}
+
+/** URL-safe id for a part heading, e.g. "Score matching" -> "part-score-matching". */
+export function partId(part: string): string {
+  return 'part-' + part.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
+}

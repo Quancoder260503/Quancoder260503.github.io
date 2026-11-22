@@ -3,7 +3,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import { withBase } from '../../../lib/url';
-import { getNotes, noteInfo, readChapter, topicTitle } from '../../../lib/content';
+import { getNotes, noteInfo, readChapter, topicTitle, partId } from '../../../lib/content';
 
 // Every component in src/components/viz/ can be placed in your LaTeX with \viz{Name}.
 const vizModules = import.meta.glob('../../../components/viz/*.astro', { eager: true }) as Record<string, { default: any }>;
@@ -47,7 +47,7 @@ const fix = (html: string) => html.replaceAll('%BASE%', siteBase);
           <a href={withBase(base)}>{note.data.title}</a>
         </nav>
         <p class="kicker">
-          {chapter.number && <>{chapter.appendix ? 'Appendix' : 'Chapter'} {chapter.number}{chapter.part && <> in {chapter.part}</>}. </>}
+          {chapter.number && <>{chapter.appendix ? 'Appendix' : 'Chapter'} {chapter.number}{chapter.part && <> in <a href={withBase(`${base}#${partId(chapter.part)}`)}>{chapter.part}</a></>}. </>}
           {chapter.minutes} min read
         </p>
         <h1 set:html={chapter.titleHtml} />

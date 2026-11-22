@@ -3,7 +3,7 @@
 import { render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import { withBase, formatDate, inlineLinks } from '../../../lib/url';
-import { getNotes, noteInfo, topicTitle, groupByPart } from '../../../lib/content';
+import { getNotes, noteInfo, topicTitle, groupByPart, partCount, partId } from '../../../lib/content';
 
 export async function getStaticPaths() {
   const notes = await getNotes();
@@ -43,9 +43,9 @@ const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) 
     {info.chapters.length > 0 ? (
       <section aria-labelledby="h-chapters">
         <h2 id="h-chapters" class="sec-title">Chapters</h2>
-        {groups.map((g) => (
-          <div class="part">
-            {g.part && <h3 class="part-title">{g.part}</h3>}
+        <p class="hint">Open a part to see its chapters.</p>
+        {groups.map((g) => {
+          const list = (
             <ol class="chapters">
               {g.chapters.map((c) => (
                 <li>
@@ -65,8 +65,18 @@ const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) 
                 </li>
               ))}
             </ol>
-          </div>
-        ))}
+          );
+          const mins = g.chapters.filter((c) => !c.empty).reduce((a, c) => a + c.minutes, 0);
+          return g.part ? (
+            <details class="part" id={partId(g.part)}>
+              <summary>
+                <span class="part-title">{g.part}</span>
+                <span class="part-meta">{partCount(g.chapters)}{mins > 0 && <>, {mins} min</>}</span>
+              </summary>
+              {list}
+            </details>
+          ) : <div class="part loose">{list}</div>;
+        })}
       </section>
     ) : (
       <div class="missing">
@@ -75,6 +85,16 @@ const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) 
     )}
   </div>
 </Base>
+
+<script>
+  // Open the part named in the address (e.g. #part-score-matching), so links to a part land on it open.
+  const openFromHash = () => {
+    const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView(); }
+  };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+</script>
 
 <style>
   .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
@@ -86,10 +106,23 @@ const hours = Math.max(1, Math.round(written.reduce((a, c) => a + c.minutes, 0) 
   .sources h2, .sec-title { font-size: var(--t-xl); margin-bottom: 0.75rem; }
   .sources ul { margin: 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 0.3rem; }
 
-  .part + .part { margin-top: 2.25rem; }
-  .part-title { font-size: var(--t-base); font-weight: 600; color: var(--teal); margin: 1.25rem 0 0.25rem; }
-  .chapters { list-style: none; margin: 0.5rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .hint { color: var(--muted); font-size: var(--t-sm); margin: 0 0 0.75rem; }
+  .part { border-top: 1px solid var(--rule); scroll-margin-top: 2rem; }
+  .part:last-child { border-bottom: 1px solid var(--rule); }
+  .part summary { display: flex; align-items: baseline; gap: 0.9rem; padding: 1rem 0; cursor: pointer; list-style: none; }
+  .part summary::-webkit-details-marker { display: none; }
+  .part summary::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-right: 2px solid var(--teal); border-bottom: 2px solid var(--teal); transform: translateY(-0.15rem) rotate(-45deg); transition: transform 0.15s ease; }
+  .part[open] summary::before { transform: translateY(-0.25rem) rotate(45deg); }
+  .part summary:hover .part-title { color: var(--teal); }
+  .part summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .part-title { font-size: var(--t-lg); font-weight: 600; }
+  .part-meta { margin-left: auto; color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
+  .part .chapters { margin: 0 0 1rem 1.45rem; }
+  .part.loose .chapters { margin: 0; border-top: 0; }
+  @media (prefers-reduced-motion: reduce) { .part summary::before { transition: none; } }
+  .chapters { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
   .chapters li { border-bottom: 1px solid var(--rule); }
+  .chapters li:last-child { border-bottom: 0; }
   .chapters .row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 1rem; align-items: baseline; padding: 0.85rem 0; text-decoration: none; color: var(--ink); }
   .chapters a:hover .title { color: var(--teal); }
   .chapters .empty .title { color: var(--muted); font-weight: 500; }
