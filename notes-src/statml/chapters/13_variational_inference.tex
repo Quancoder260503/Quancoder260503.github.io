@@ -83,11 +83,11 @@ By \cref{thm:cavi}, $\log q_j^*$ collects the terms of $-\frac12(\bz-\boldsymbol
 \[
 \log q_j^*(z_j)=-\frac12\Lambda_{jj}z_j^2+z_j\Big(\Lambda_{jj}\mu_j-\sum_{i\neq j}\Lambda_{ji}(\E[z_i]-\mu_i)\Big)+\text{const},
 \]
-a Gaussian with precision $\Lambda_{jj}$; at the fixed point $\E[z_i]=\mu_i$, so the mean is $\mu_j$. By \cref{thm:condgauss}, $\Lambda_{jj}^{-1}$ is the
+a Gaussian with precision $\Lambda_{jj}$; at the fixed point $\E[z_i]=\mu_i$, so the mean is $\mu_j$. By \cref{thm:condgauss}, writing $C=\Lambda^{-1}$ for the target covariance (not the likelihood covariance $\Sigma$), $\Lambda_{jj}^{-1}$ is the
 conditional variance
 \begin{align*}
-\Var[z_j\mid\bz_{\setminus j}] &= (\Lambda^{-1})_{jj}-\Sigma_{j,\setminus j}\Sigma_{\setminus j,\setminus j}^{-1}\Sigma_{\setminus j,j} \\
-&\le (\Lambda^{-1})_{jj}.
+\Var[z_j\mid\bz_{\setminus j}] &= C_{jj}-C_{j,\setminus j}C_{\setminus j,\setminus j}^{-1}C_{\setminus j,j} \\
+&\le C_{jj} = (\Lambda^{-1})_{jj}.
 \end{align*}
 
 \end{proof}

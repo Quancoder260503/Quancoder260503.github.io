@@ -444,7 +444,7 @@ $\sum_nE_\infty\big(y(\bx_n)t_n-1\big)+\lambda\norm\bw^2$, where $E_\infty(z)=0$
 \subsection{Overlapping class distributions}
 
 Exact separation can generalise poorly when classes overlap. Introduce \emph{slack variables} $\xi_n\ge0$:
-$\xi_n=0$ for points on or inside the correct margin boundary and $\xi_n=\lvert t_n-y(\bx_n)\rvert$ otherwise, and relax
+$\xi_n=0$ for points on the correct margin boundary or beyond it (on the correct side) and $\xi_n=\lvert t_n-y(\bx_n)\rvert$ otherwise, and relax
 the constraints to $t_ny(\bx_n)\ge1-\xi_n$. Points with $\xi_n=0$ are correctly classified on or beyond the margin;
 $0<\xi_n\le1$ inside the margin but correctly classified; $\xi_n>1$ misclassified.
 
