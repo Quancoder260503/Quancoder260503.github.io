@@ -3,6 +3,15 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { existsSync, readdirSync } from 'node:fs';
+
+// True when src/content/chapters/ holds at least one .md/.mdx file (searched in subfolders too).
+const hasChapterExtras = (() => {
+  const walk = (dir: string): boolean =>
+    existsSync(dir) && readdirSync(dir, { withFileTypes: true }).some((e) =>
+      e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.mdx?$/.test(e.name));
+  return walk('./src/content/chapters');
+})();
 
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
@@ -63,8 +72,11 @@ const notes = defineCollection({
 // Optional extras shown at the top of one chapter (e.g. experiments, a summary).
 // File: src/content/chapters/<notes-name>/<chapter-slug>.mdx
 // While previewing, the bottom of each chapter page shows the file name to use.
+// While there are none yet, an empty loader avoids Astro's "no files found" warning on every build.
 const chapters = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/chapters' }),
+  loader: hasChapterExtras
+    ? glob({ pattern: '**/*.{md,mdx}', base: './src/content/chapters' })
+    : { name: 'no-chapter-extras', load: async () => {} },
   schema: z.object({
     summary: z.string().optional(),
   }),

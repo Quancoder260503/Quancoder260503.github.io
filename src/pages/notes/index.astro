@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import NotesNotice from '../../components/NotesNotice.astro';
 import { noteTopics } from '../../site.config';
 import { withBase, formatDate } from '../../lib/url';
 import { getNotes, noteInfo } from '../../lib/content';
@@ -16,6 +17,7 @@ const groups = noteTopics
       <p>A collection of notes I have compiled and expanded through self-study and during my honours research at the Australian National University. They cover deep learning, statistical machine learning, reinforcement learning and generative modelling.</p>
     </header>
 
+    <NotesNotice />
 
     {groups.map((g) => (
       <section class="topic" id={g.id} aria-label={g.title}>

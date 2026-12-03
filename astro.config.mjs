@@ -24,7 +24,21 @@ const isHidden = (path) => hidden.some((h) => path === h || path.startsWith(h + 
 const SITE = 'https://quancoder260503.github.io';
 const BASE = '/';
 
+// Images in Markdown (project pages, posts) load only when scrolled near, so long pages open quickly.
+const lazyImages = () => (tree) => {
+  const walk = (node) => {
+    if (node.type === 'element' && node.tagName === 'img') {
+      node.properties = { loading: 'lazy', decoding: 'async', ...node.properties };
+    }
+    (node.children || []).forEach(walk);
+  };
+  walk(tree);
+};
+
 export default defineConfig({
+  // Fetch a page in the background as soon as a visitor hovers over (or taps) a link to it,
+  // so the click feels instant.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   site: SITE,
   base: BASE,
   integrations: [
@@ -45,7 +59,7 @@ export default defineConfig({
   markdown: {
     // Lets you write LaTeX in posts:  $inline$  and  $$display$$
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
+    rehypePlugins: [rehypeKatex, lazyImages],
     shikiConfig: { theme: 'github-light' },
   },
 });

@@ -4,7 +4,10 @@ const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
   <div class="wrap row">
-    <p>© {year} {site.name}</p>
+    <div>
+      <p>© {year} {site.name}</p>
+      <p class="credit">Site icon by <a href="https://www.flaticon.com/authors/nikita-golubev" rel="noopener">Nikita Golubev</a> from <a href="https://www.flaticon.com/" rel="noopener">Flaticon</a></p>
+    </div>
     <ul>
       <li><a href={`mailto:${site.email}`}>Email</a></li>
       {site.links.map((l) => <li><a href={l.href} rel="me">{l.label}</a></li>)}
@@ -16,6 +19,7 @@ const year = new Date().getFullYear();
   .site-footer { border-top: 1px solid var(--rule); margin-top: 5rem; color: var(--muted); font-size: var(--t-sm); }
   .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-block: 1.5rem; }
   p { margin: 0; }
+  .credit { font-size: 0.85em; margin-top: 0.2rem; }
   ul { display: flex; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
   a { color: var(--muted); }
   a:hover { color: var(--teal); }

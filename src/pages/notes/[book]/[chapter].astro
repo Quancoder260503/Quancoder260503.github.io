@@ -11,7 +11,9 @@ const viz = Object.fromEntries(Object.entries(vizModules).map(([p, m]) => [p.spl
 
 export async function getStaticPaths() {
   const notes = await getNotes();
-  const extras = await getCollection('chapters');
+  // Only read the extras collection when it has files, so an empty one doesn't warn on every build.
+  const hasExtras = Object.keys(import.meta.glob('../../../content/chapters/**/*.{md,mdx}')).length > 0;
+  const extras = hasExtras ? await getCollection('chapters') : [];
   const paths = [];
   for (const note of notes) {
     const chapters = noteInfo(note).chapters.filter((c) => !c.empty);
@@ -97,7 +99,7 @@ const fix = (html: string) => html.replaceAll('%BASE%', siteBase);
   .crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: var(--t-sm); margin-bottom: 1.25rem; color: var(--muted); }
   .kicker { color: var(--muted); font-size: var(--t-sm); margin: 0 0 0.5rem; }
   .chapter-head h1 { font-size: clamp(var(--t-2xl), 5vw, var(--t-3xl)); font-weight: 700; max-width: 22ch; }
-  .summary { color: var(--muted); font-size: var(--t-lg); max-width: 46ch; margin: 0.75rem 0 0; }
+  .summary { color: var(--muted); font-size: var(--t-lg); max-width: 62ch; margin: 0.75rem 0 0; }
   .chapter-head { margin-bottom: 2.5rem; }
   .extras { margin-bottom: 3rem; }
 
@@ -108,7 +110,7 @@ const fix = (html: string) => html.replaceAll('%BASE%', siteBase);
   .toc a { display: flex; gap: 0.5rem; padding-left: 0.85rem; color: var(--muted); text-decoration: none; line-height: 1.35; }
   .toc a:hover { color: var(--teal); }
   .toc .l3 a { padding-left: 1.75rem; }
-  .toc .n { font-variant-numeric: tabular-nums; flex: none; }
+  .toc .n { flex: none; }
 
   .viz-missing { color: var(--violet); }
   .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }

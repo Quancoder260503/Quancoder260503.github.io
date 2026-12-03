@@ -77,6 +77,22 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.querySelectorAll<HTMLVideoElement>('.preview video').forEach((v) => { v.pause(); v.controls = true; });
   }
+
+  // Sample clips in the write-up (<video data-autoplay>): load and play only while on screen,
+  // so a page with many clips stays light. With reduced motion, show controls instead.
+  const clips = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+    clips.forEach((v) => { v.controls = true; });
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        const v = target as HTMLVideoElement;
+        if (isIntersecting) v.play().catch(() => { v.controls = true; });
+        else v.pause();
+      });
+    }, { rootMargin: '200px' });
+    clips.forEach((v) => io.observe(v));
+  }
 </script>
 
 <style>

@@ -1,0 +1,25 @@
+---
+// The note on accuracy shown once, on the Notes page, for all the notes.
+import { site } from '../site.config';
+const linkedin = site.links?.find((l) => l.label === 'LinkedIn')?.href;
+---
+<aside class="notes-notice" aria-label="A note on accuracy">
+  <p>
+    These notes are based on research papers and my own understanding. I have tried hard to make
+    them accurate, but they may still contain mistakes, so constructive criticism is very welcome.
+    If you spot an error or have a suggestion, please{' '}
+    <a href={`mailto:${site.email}?subject=${encodeURIComponent('Feedback on your notes')}`}>email me</a>{linkedin && <> or message me on <a href={linkedin}>LinkedIn</a></>}.
+  </p>
+</aside>
+
+<style>
+  .notes-notice {
+    max-width: var(--measure);
+    margin: 0 0 2rem;
+    padding: 0.85rem 1.1rem;
+    border-left: 3px solid var(--teal);
+    background: color-mix(in srgb, var(--teal) 6%, transparent);
+    border-radius: 0 6px 6px 0;
+  }
+  .notes-notice p { margin: 0; color: var(--ink); font-size: var(--t-sm); line-height: 1.6; }
+</style>
