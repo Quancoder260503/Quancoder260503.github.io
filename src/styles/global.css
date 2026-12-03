@@ -64,22 +64,27 @@ h1, h2, h3 { font-family: var(--sans); line-height: 1.15; letter-spacing: -0.015
 
 /* Page heading used on every inner page */
 .page-head { padding: clamp(2.5rem, 7vw, 5rem) 0 2rem; }
-
-/* Background image band at the top of every page (set in site.config.ts → headerImages).
-   It sits behind the page title, full width, and fades into the page colour at the bottom.
-   The veil lays the page colour over the image so dark titles stay readable on any photo. */
 main { position: relative; isolation: isolate; }
 .head-band {
   position: absolute; inset: 0 0 auto 0; z-index: -1;
-  height: clamp(18rem, 38vw, 26rem);
+  height: var(--band-h);
   background-image:
-    linear-gradient(to bottom, transparent 55%, var(--paper) 100%),
-    linear-gradient(color-mix(in srgb, var(--paper) calc(var(--head-veil, 0.78) * 100%), transparent),
-                    color-mix(in srgb, var(--paper) calc(var(--head-veil, 0.78) * 100%), transparent)),
+    linear-gradient(to bottom, transparent 85%, var(--paper) 100%),
+    linear-gradient(color-mix(in srgb, var(--paper) calc(var(--head-veil, 0.1) * 100%), transparent),
+                    color-mix(in srgb, var(--paper) calc(var(--head-veil, 0.1) * 100%), transparent)),
     var(--head-image);
-  background-size: cover; background-position: center;
+  background-size: cover; background-position: var(--head-position, center);
   pointer-events: none;
 }
+/* The picture is shown as a strip across the top, and the page (heading included) starts below it,
+   so no text is ever laid over the image. A 3:1 image shows almost in full on a laptop. */
+main.has-band { --band-h: clamp(11rem, 33.34vw, 30rem); padding-top: var(--band-h); }
+/* The home page keeps its soft colour wash behind the intro instead. */
+main.has-band.band-behind { padding-top: 0; --band-h: clamp(18rem, 38vw, 26rem); }
+main.has-band.band-behind .head-band { background-image:
+    linear-gradient(to bottom, transparent 55%, var(--paper) 100%),
+    linear-gradient(color-mix(in srgb, var(--paper) 60%, transparent), color-mix(in srgb, var(--paper) 60%, transparent)),
+    var(--head-image); }
 .page-head h1 { font-size: clamp(var(--t-2xl), 6vw, var(--t-3xl)); font-weight: 700; }
 .page-head p { color: var(--muted); font-size: var(--t-lg); max-width: 46ch; margin: 0.75rem 0 0; }
 
@@ -125,6 +130,8 @@ main { position: relative; isolation: isolate; }
 .prose blockquote { margin-left: 0; padding-left: 1.25rem; border-left: 3px solid var(--yellow); color: var(--muted); }
 .prose img { border-radius: 4px; }
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+/* Wide tables scroll sideways inside the text column instead of widening the page on phones. */
+.prose table { display: block; max-width: 100%; overflow-x: auto; }
 .prose table { border-collapse: collapse; font-family: var(--sans); font-size: var(--t-base); }
 .prose th, .prose td { border-bottom: 1px solid var(--rule); padding: 0.4rem 0.9rem 0.4rem 0; text-align: left; }
 
@@ -156,6 +163,8 @@ main { position: relative; isolation: isolate; }
 .note-body .example, .note-body .remark, .note-body .assumption, .note-body .proof {
   margin: 1.5em 0 0; padding: 0.1em 0 0.1em 1.1em; border-left: 3px solid var(--rule);
 }
+.note-body .proof .qed { float: right; margin-left: 1rem; color: var(--muted); }
+.note-body .proof::after { content: ''; display: block; clear: both; }
 .note-body .theorem, .note-body .lemma, .note-body .proposition, .note-body .corollary { border-left-color: var(--violet); }
 .note-body .definition, .note-body .assumption { border-left-color: var(--teal); }
 .note-body table { border-collapse: collapse; font-family: var(--sans); font-size: var(--t-base); margin: 1.5em 0; }

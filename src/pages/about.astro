@@ -1,12 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import PdfViewer from '../components/PdfViewer.astro';
-import { site } from '../site.config';
+import { site, sections } from '../site.config';
 import { inlineLinks } from '../lib/url';
+
+// A link to a switched-off section (e.g. the Blog) is shown as plain text until that section goes live.
+const unlinkHidden = (p: string) =>
+  p.replace(/\[([^\]]+)\]\(\/(blog|other)[^)]*\)/g, (m, text, sec) => (sections[sec as keyof typeof sections] ? m : text));
 
 const { about } = site;
 ---
-<Base title="About" description={`About ${site.name}, with CV and academic transcript.`}>
+<Base title="About" description={`About ${site.name}${site.cv ? ', with CV and academic transcript' : ''}.`}>
   <div class="wrap">
     <header class="page-head">
       <h1>About</h1>
@@ -14,7 +18,7 @@ const { about } = site;
 
     <div class="layout">
       <div class="prose">
-        {about.paragraphs.map((p) => <p set:html={inlineLinks(p)} />)}
+        {about.paragraphs.map((p) => <p set:html={inlineLinks(unlinkHidden(p))} />)}
       </div>
 
       <aside>
@@ -44,17 +48,17 @@ const { about } = site;
       </ol>
     </section>
 
-    <section class="block" aria-labelledby="h-docs">
-      <h2 id="h-docs">CV and transcript</h2>
-      <details open>
+    {(site.cv || site.transcript) && <section class="block" aria-labelledby="h-docs">
+      <h2 id="h-docs">{site.cv && site.transcript ? 'CV and transcript' : site.cv ? 'CV' : 'Transcript'}</h2>
+      {site.cv && <details open>
         <summary>Curriculum vitae</summary>
         <PdfViewer src={site.cv} title="Curriculum vitae" />
-      </details>
-      <details>
+      </details>}
+      {site.transcript && <details open={!site.cv}>
         <summary>Academic transcript</summary>
         <PdfViewer src={site.transcript} title="Academic transcript" />
-      </details>
-    </section>
+      </details>}
+    </section>}
   </div>
 </Base>
 

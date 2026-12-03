@@ -1,5 +1,5 @@
 ---
-import { site } from '../site.config';
+import { site, sections } from '../site.config';
 import { withBase } from '../lib/url';
 
 // To add a page to the menu, add a line here.
@@ -7,8 +7,8 @@ const nav = [
   { href: '/about', label: 'About' },
   { href: '/projects', label: 'Projects' },
   { href: '/notes', label: 'Notes' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/other', label: 'Other stuff' },
+  { href: '/blog', label: 'Blog', section: 'blog' },
+  { href: '/other', label: 'Other stuff', section: 'other' },
 ];
 
 const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
@@ -19,7 +19,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
     <a class="name" href={withBase('/')}>{site.name}</a>
     <nav aria-label="Main">
       <ul>
-        {nav.map((item) => (
+        {nav.filter((item) => !item.section || sections[item.section as keyof typeof sections]).map((item) => (
           <li>
             <a href={withBase(item.href)} aria-current={isCurrent(item.href) ? 'page' : undefined}>
               {item.label}

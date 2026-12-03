@@ -9,15 +9,26 @@ import Footer from '../components/Footer.astro';
 import { site, headerImages } from '../site.config';
 import { withBase } from '../lib/url';
 
-interface Props { title?: string; description?: string; }
-const { title, description = site.tagline } = Astro.props;
+interface Props {
+  title?: string;
+  description?: string;
+  /** A notes topic id: the page uses that topic's header image (see site.config.ts). */
+  topic?: string;
+  /** A header image for this page only, e.g. from a project's `header:` field. Wins over everything else. */
+  image?: string | { file: string; veil?: number; position?: string };
+}
+const { title, description = site.tagline, topic, image } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 
-// Which header image this page gets: the section's own, else the default (see site.config.ts).
+// Which header image this page gets: its notes topic's, else its section's, else the default.
 const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
 const section = path === '/' ? 'home' : (path.split('/')[1] || 'home');
-const own = (headerImages as Record<string, string | number>)[section];
-const headImage = typeof own === 'string' && own ? own : headerImages.default;
+const pick = [image, topic && headerImages.noteTopics[topic], headerImages.sections[section], headerImages.default]
+  .find((i) => i && (typeof i === 'string' || i.file));
+const headImage = typeof pick === 'string' ? pick : pick?.file;
+const headVeil = (typeof pick === 'object' && pick.veil != null) ? pick.veil : headerImages.veil;
+// Which part of the image stays in view when a wide screen crops it: 'center' (default), 'top' or 'bottom'.
+const headPosition = (typeof pick === 'object' && pick.position) || 'center';
 ---
 <!doctype html>
 <html lang="en">
@@ -34,10 +45,10 @@ const headImage = typeof own === 'string' && own ? own : headerImages.default;
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <Header />
-    <main id="main">
+    <main id="main" class:list={[{ "has-band": !!headImage, "band-behind": section === "home" }]}>
       {headImage && (
         <div class="head-band" aria-hidden="true"
-          style={`--head-image: url('${withBase(headImage)}'); --head-veil: ${headerImages.veil};`} />
+          style={`--head-image: url('${withBase(headImage)}'); --head-veil: ${headVeil}; --head-position: center ${headPosition};`} />
       )}
       <slot />
     </main>

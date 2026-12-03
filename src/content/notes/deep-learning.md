@@ -1,7 +1,7 @@
 ---
 title: Machine Learning and Deep Learning
 topic: dl-basics
-description: From multilayer perceptrons and backpropagation to CNNs and object detection, sequence models and attention, transformers, variational autoencoders and contrastive predictive coding.
+description: From multilayer perceptrons and backpropagation to Convolutional Neural Networks and object detection, sequence models and attention, transformers, variational autoencoders and contrastive predictive coding.
 # Please check this list: it's my reading of where the material and figures come from.
 sources:
   - "Zhang, Lipton, Li and Smola, [Dive into Deep Learning](https://d2l.ai) (figures CC BY-SA 4.0)"

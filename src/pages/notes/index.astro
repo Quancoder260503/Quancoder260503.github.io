@@ -2,37 +2,27 @@
 import Base from '../../layouts/Base.astro';
 import { noteTopics } from '../../site.config';
 import { withBase, formatDate } from '../../lib/url';
-import { getNotes, noteInfo, groupByPart, partCount } from '../../lib/content';
+import { getNotes, noteInfo } from '../../lib/content';
 
 const notes = (await getNotes()).map((n) => ({ note: n, info: noteInfo(n) }));
 const groups = noteTopics
   .map((topic) => ({ ...topic, items: notes.filter(({ note }) => note.data.topic === topic.id) }))
   .filter((g) => g.items.length > 0);
-// Split the parts into two independent columns (first half left), so opening one doesn't stretch the other.
-const halves = <T,>(xs: T[]) => { const k = Math.ceil(xs.length / 2); return [xs.slice(0, k), xs.slice(k)].filter((c) => c.length); };
 ---
 <Base title="Notes" description="Notes on deep learning, statistical machine learning, reinforcement learning, planning and generative models, organised by chapter.">
   <div class="wrap">
     <header class="page-head">
       <h1>Notes</h1>
-      <p>What I write down while learning, organised by topic and chapter. Each chapter opens on its own page.</p>
+      <p>A collection of notes I have compiled and expanded through self-study and during my honours research at the Australian National University. They cover deep learning, statistical machine learning, reinforcement learning and generative modelling.</p>
     </header>
 
-    <nav class="jump" aria-label="Topics">
-      {groups.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}
-    </nav>
 
     {groups.map((g) => (
-      <section class="topic" id={g.id} aria-labelledby={`h-${g.id}`}>
-        <div class="topic-head">
-          <h2 id={`h-${g.id}`}>{g.title}</h2>
-          <p>{g.blurb}</p>
-        </div>
-
+      <section class="topic" id={g.id} aria-label={g.title}>
         {g.items.map(({ note, info }) => (
           <article class="book">
             <div class="book-head">
-              <h3><a href={withBase(`/notes/${note.id}`)}>{note.data.title}</a></h3>
+              <h2><a href={withBase(`/notes/${note.id}`)}>{note.data.title}</a></h2>
               <p class="meta">
                 {info.chapters.length > 0 && <>{info.chapters.filter((c) => !c.empty).length} chapters, </>}
                 updated {formatDate(note.data.updated)}
@@ -40,29 +30,6 @@ const halves = <T,>(xs: T[]) => { const k = Math.ceil(xs.length / 2); return [xs
               </p>
             </div>
             {note.data.description && <p class="desc">{note.data.description}</p>}
-            {info.chapters.length > 0 && (
-              <div class="parts">
-                {halves(groupByPart(info.chapters)).map((col) => <div class="col">{col.map((g) => {
-                  const list = (
-                    <ol class="chapters">
-                      {g.chapters.map((c) => (
-                        <li>
-                          {c.empty
-                            ? <span class="row empty" title="Not written yet"><span class="num">{c.number}</span>{c.title}</span>
-                            : <a class="row" href={withBase(`/notes/${note.id}/${c.slug}`)}><span class="num">{c.number}</span>{c.title}</a>}
-                        </li>
-                      ))}
-                    </ol>
-                  );
-                  return g.part ? (
-                    <details class="part">
-                      <summary><span class="part-name">{g.part}</span><span class="count">{partCount(g.chapters)}</span></summary>
-                      {list}
-                    </details>
-                  ) : <div class="part loose">{list}</div>;
-                })}</div>)}
-              </div>
-            )}
           </article>
         ))}
       </section>
@@ -71,41 +38,14 @@ const halves = <T,>(xs: T[]) => { const k = Math.ceil(xs.length / 2); return [xs
 </Base>
 
 <style>
-  .jump { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-bottom: 1rem; }
-  .jump a { font-weight: 500; }
   .topic { margin-top: 3.5rem; scroll-margin-top: 2rem; }
-  .topic-head { display: grid; gap: 0.35rem 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
-  @media (min-width: 48rem) { .topic-head { grid-template-columns: 1fr 1fr; align-items: baseline; } }
-  .topic-head h2 { font-size: var(--t-xl); }
-  .topic-head p { margin: 0; color: var(--muted); }
 
   .book { padding: 1.5rem 0 1.75rem; border-bottom: 1px solid var(--rule); }
   .book-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; flex-wrap: wrap; }
-  .book h3 { font-size: var(--t-lg); font-weight: 600; }
-  .book h3 a { color: var(--ink); text-decoration: none; }
-  .book h3 a:hover { color: var(--teal); }
+  .book h2 { font-size: var(--t-lg); font-weight: 600; }
+  .book h2 a { color: var(--ink); text-decoration: none; }
+  .book h2 a:hover { color: var(--teal); }
   .meta { margin: 0; color: var(--muted); font-size: var(--t-sm); display: flex; align-items: center; gap: 0.6rem; }
   .desc { margin: 0.4rem 0 0; color: var(--muted); max-width: var(--measure); }
   .badge { color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 35%, transparent); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
-
-  .parts { margin-top: 1rem; display: grid; gap: 0 2.5rem; align-items: start; }
-  .col { display: grid; }
-  @media (min-width: 48rem) { .parts { grid-template-columns: 1fr 1fr; } }
-  .part { border-top: 1px solid var(--rule); }
-  .part.loose { padding: 0.3rem 0; }
-  .part summary { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.55rem 0; cursor: pointer; list-style: none; }
-  .part summary::-webkit-details-marker { display: none; }
-  .part summary::before { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border-right: 1.5px solid var(--teal); border-bottom: 1.5px solid var(--teal); transform: translateY(-0.12rem) rotate(-45deg); transition: transform 0.15s ease; }
-  .part[open] summary::before { transform: translateY(-0.2rem) rotate(45deg); }
-  .part summary:hover .part-name { color: var(--teal); }
-  .part summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-  .part-name { font-weight: 600; }
-  .count { margin-left: auto; color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
-  .part[open] .chapters { padding: 0 0 0.6rem 1.2rem; }
-  @media (prefers-reduced-motion: reduce) { .part summary::before { transition: none; } }
-  .chapters { list-style: none; margin: 0; padding: 0; }
-  .chapters .row { display: flex; gap: 0.75rem; padding: 0.3rem 0; text-decoration: none; color: var(--ink); }
-  .chapters a:hover { color: var(--teal); }
-  .chapters .empty { color: var(--muted); }
-  .num { color: var(--muted); min-width: 1.6rem; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
 </style>

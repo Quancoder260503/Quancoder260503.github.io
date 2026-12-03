@@ -17,7 +17,7 @@ const { title, topic, description, sources, status, updated } = note.data;
 const written = info.chapters.filter((c) => !c.empty);
 const groups = groupByPart(info.chapters);
 ---
-<Base title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
+<Base topic={topic} title={title} description={description ?? `${topicTitle(topic)} notes: ${title}`}>
   <div class="wrap">
     <header class="page-head">
       <a class="back" href={withBase(`/notes#${topic}`)}>{topicTitle(topic)}</a>

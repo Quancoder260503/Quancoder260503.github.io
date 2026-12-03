@@ -1,7 +1,7 @@
 ---
 title: Deep Reinforcement Learning
 topic: rl
-description: From multi-armed bandits, MDPs and dynamic programming through Monte Carlo methods and function approximation to policy gradients, TRPO, PPO and GAE, and reinforcement learning for fine-tuning diffusion models and LLMs (DPOK, GRPO).
+description: From multi-armed bandits, Markov Decision Processes and dynamic programming through Monte Carlo methods and function approximation to policy gradients, Trust Region Policy Optimization, Proximal Policy Optimization and Generalized Advantage Estimation, and reinforcement learning for fine-tuning diffusion models and Large Language Models.
 # Please check this list: it's my reading of where the material and figures come from.
 sources:
   - "Sutton and Barto, [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), 2nd ed., MIT Press 2018 (CC BY-NC-ND 2.0; algorithm boxes reproduced from it)"

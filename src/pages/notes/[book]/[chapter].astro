@@ -37,7 +37,7 @@ const base = `/notes/${note.id}`;
 const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '');
 const fix = (html: string) => html.replaceAll('%BASE%', siteBase);
 ---
-<Base title={`${chapter.title} | ${note.data.title}`} description={extra?.data.summary ?? `${note.data.title}: ${chapter.title}`}>
+<Base topic={note.data.topic} title={`${chapter.title} | ${note.data.title}`} description={extra?.data.summary ?? `${note.data.title}: ${chapter.title}`}>
   <div class="wrap layout">
     <article class="chapter">
       <header class="chapter-head">

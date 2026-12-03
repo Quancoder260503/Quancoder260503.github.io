@@ -34,6 +34,10 @@ const projects = defineCollection({
     documents: z.array(z.object({ title: z.string(), file: z.string() })).default([]),
     // A short highlighted message, e.g. "The full thesis will be available after examination."
     notice: z.string().optional(),
+    // Background image for the band at the top of this project's page, overriding the Projects one.
+    // Either a path inside public/, or { file, veil, position } to also set how strongly it is faded (0 to 1)
+    // and which part stays in view when a wide screen crops it ('top', 'center' or 'bottom').
+    header: z.union([z.string(), z.object({ file: z.string(), veil: z.number().min(0).max(1).optional(), position: z.enum(['top', 'center', 'bottom']).optional() })]).optional(),
     draft: z.boolean().default(false),
   }),
 });

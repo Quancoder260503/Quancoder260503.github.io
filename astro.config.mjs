@@ -4,6 +4,13 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { sections } from './src/site.config.ts';
+
+// Sections switched off in src/site.config.ts are left out of the built site and the sitemap.
+const hidden = Object.entries(sections).filter(([, on]) => !on).map(([name]) => name);
+const isHidden = (path) => hidden.some((h) => path === h || path.startsWith(h + '/'));
 
 // ─────────────────────────────────────────────────────────────
 // GitHub Pages settings — the only two lines you must edit.
@@ -14,13 +21,27 @@ import rehypeKatex from 'rehype-katex';
 // If your repository has any other name, e.g. "website":
 //   SITE = 'https://<username>.github.io'   BASE = '/website'
 // ─────────────────────────────────────────────────────────────
-const SITE = 'https://your-username.github.io';
+const SITE = 'https://quancoder260503.github.io';
 const BASE = '/';
 
 export default defineConfig({
   site: SITE,
   base: BASE,
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({ filter: (page) => !isHidden(new URL(page).pathname.replace(BASE, '').replace(/^\//, '')) }),
+    {
+      name: 'hide-sections',
+      hooks: {
+        'astro:build:done': ({ dir }) => {
+          for (const h of hidden) {
+            rmSync(new URL(`${h}/`, dir), { recursive: true, force: true });
+            rmSync(new URL(`${h}.html`, dir), { force: true });
+          }
+        },
+      },
+    },
+  ],
   markdown: {
     // Lets you write LaTeX in posts:  $inline$  and  $$display$$
     remarkPlugins: [remarkMath],

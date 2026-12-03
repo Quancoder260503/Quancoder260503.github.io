@@ -4,12 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { noteTopics } from '../site.config';
 
 export async function getPosts() {
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  const posts = await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft); // drafts show in `npm run dev` only
   return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
 export async function getProjects() {
-  const projects = await getCollection('projects', ({ data }) => !data.draft);
+  const projects = await getCollection('projects', ({ data }) => import.meta.env.DEV || !data.draft); // drafts show in `npm run dev` only
   return projects.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 

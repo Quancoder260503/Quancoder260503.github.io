@@ -3,6 +3,13 @@
 // from this file, so you rarely need to touch the page code.
 // ─────────────────────────────────────────────────────────────
 
+// Sections of the site that are switched on. A section set to false is left out of the menu and is not
+// published (it still works in `npm run dev`, so you can write it before it goes live).
+export const sections = {
+  blog: false,
+  other: false, // the "Other stuff" page
+};
+
 export const site = {
   name: "Ming's Personal Website",
   // One sentence shown under your name on the home page.
@@ -18,9 +25,10 @@ export const site = {
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/minh-quan-le-ab45a8352/' },
   ],
 
-  // PDFs placed in  public/files/
-  cv: '/files/cv.pdf',
-  transcript: '/files/transcript.pdf',
+  // PDFs placed in  public/files/ . Leave a value empty ('') to hide it from the About page.
+  // Set them back to '/files/cv.pdf' and '/files/transcript.pdf' once the real files are in that folder.
+  cv: '',
+  transcript: '',
 
   about: {
     paragraphs: [
@@ -72,19 +80,39 @@ export const site = {
 
 // Background image for the band at the top of every page.
 // Put your image files in public/images/headers/ and write their paths below.
-// `default` is used on every page; the others override it for one section.
-// Leave a value empty ('') for no image there; set `default` to '' to turn the band off everywhere.
-// `veil` (0 to 1) is how strongly the page colour is laid over the image so the titles stay readable:
-// raise it for busy or dark photos, lower it for quiet ones.
-export const headerImages = {
-  default: '',      // e.g. '/images/headers/default.jpg'
-  home: '',         // home page
-  notes: '',        // Notes, every set of notes and every chapter
-  projects: '',
-  blog: '',
-  about: '',
-  other: '',        // Other stuff
-  veil: 0.78,
+// `default` is used on every page; the others override it for one section or one notes topic.
+// Leave a value empty ('') to fall back to the default; set `default` to '' to turn the band off everywhere.
+// `veil` (0 to 1) is how strongly the page colour is laid over the image. The heading sits below the
+// picture, so it can stay low; raise it only to soften a photo. Give one image its own veil by writing
+// { file: '/images/headers/x.webp', veil: 0.1 } instead of just the path. Add position: 'top' (or 'bottom')
+// to keep that part of the image in view on wide screens, where the band crops it; the default is the centre.
+type HeadImage = string | { file: string; veil?: number; position?: 'top' | 'center' | 'bottom' };
+export const headerImages: {
+  default: HeadImage; veil: number;
+  sections: Record<string, HeadImage>;
+  noteTopics: Record<string, HeadImage>;
+} = {
+  default: '/images/headers/default.webp',
+  veil: 0.1,
+  sections: {
+    home: '',
+    notes: { file: '/images/headers/notes.webp', veil: 0.1 }, // the Notes page itself; each topic's sets can have their own below
+    projects: { file: '/images/headers/singapore.webp', veil: 0.1 },
+    blog: { file: '/images/headers/melbourne-shrine.webp', veil: 0.1 },
+    about: { file: '/images/headers/melbourne-bay.webp', veil: 0.1 },
+    other: '',      // Other stuff
+  },
+  // Used on every page of the sets in that topic (the set's overview and all its chapters).
+  // The keys are the topic ids from `noteTopics` below.
+  noteTopics: {
+    'dl-basics': { file: '/images/headers/sea-cliff-bridge.webp', veil: 0.1 },
+    'stat-ml': { file: '/images/headers/fuji.webp', veil: 0.1 },
+    rl: { file: '/images/headers/rockies.webp', veil: 0.1 }, // Photo: Alex Gorey, Unsplash
+    // Local-only for now: moraine.webp is a watermarked web copy, so .gitignore keeps it off GitHub.
+    // Before publishing Robot Planning, swap in a free version (e.g. from Unsplash) and remove it from .gitignore.
+    planning: { file: '/images/headers/moraine.webp', veil: 0.1 },
+    'advanced-dl': { file: '/images/headers/canberra.webp', veil: 0.1 },
+  },
 };
 
 // The topics on the Notes page, in the order they appear.

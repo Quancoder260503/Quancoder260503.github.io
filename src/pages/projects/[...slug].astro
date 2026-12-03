@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import DemoEmbed from '../../components/DemoEmbed.astro';
 import PdfViewer from '../../components/PdfViewer.astro';
+import DocImage from '../../components/DocImage.astro';
 import { withBase } from '../../lib/url';
 import { getProjects } from '../../lib/content';
 
@@ -13,11 +14,11 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, summary, tags, repo, demo, date, documents, notice, preview } = project.data;
+const { title, summary, tags, repo, demo, date, documents, notice, preview, header } = project.data;
 const isVideo = (f: string) => /\.(mp4|webm)$/i.test(f);
 const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
 ---
-<Base title={title} description={summary}>
+<Base title={title} description={summary} image={header}>
   <article class="wrap">
     <header class="page-head">
       <a class="back" href={withBase('/projects')}>All projects</a>
@@ -25,7 +26,7 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
       <p>{summary}</p>
       <div class="meta">
         <span>{date.getFullYear()}</span>
-        {repo && <a href={repo}>Source code</a>}
+        {repo && <a class="repo-link" href={repo}>{repo.includes('github.com') ? 'Code on GitHub' : 'Source code'}</a>}
       </div>
       {tags.length > 0 && <ul class="tags">{tags.map((t) => <li><span>{t}</span></li>)}</ul>}
     </header>
@@ -56,13 +57,13 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
         <h2 id="h-docs">{documents.length === 1 ? documents[0].title : 'Documents'}</h2>
         {documents.length === 1 ? (
           isImage(documents[0].file)
-            ? <img src={withBase(documents[0].file)} alt={documents[0].title} />
+            ? <DocImage file={documents[0].file} title={documents[0].title} />
             : <PdfViewer src={documents[0].file} title={documents[0].title} />
         ) : documents.map((d, i) => (
           <details open={i === 0}>
             <summary>{d.title}</summary>
             {isImage(d.file)
-              ? <img src={withBase(d.file)} alt={d.title} />
+              ? <DocImage file={d.file} title={d.title} />
               : <PdfViewer src={d.file} title={d.title} />}
           </details>
         ))}
@@ -80,7 +81,9 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
 
 <style>
   .back { font-size: var(--t-sm); display: inline-block; margin-bottom: 1rem; }
-  .meta { display: flex; gap: 1.25rem; color: var(--muted); margin: 1rem 0; font-size: var(--t-sm); }
+  .meta { display: flex; align-items: center; gap: 1.25rem; color: var(--muted); margin: 1rem 0; font-size: var(--t-sm); }
+  .repo-link { padding: 0.3rem 0.8rem; border: 1px solid currentColor; border-radius: 999px; text-decoration: none; font-weight: 500; }
+  .repo-link:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
   .demo-block { margin-bottom: 3rem; }
   .preview { margin: 0 0 3rem; }
   .preview img, .preview video { width: auto; max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
@@ -88,7 +91,6 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
   .notice { max-width: var(--measure); margin: 0 0 2.5rem; padding: 0.9rem 1.1rem; border-left: 3px solid var(--yellow); background: var(--surface); border-radius: 0 4px 4px 0; }
   .docs { margin-top: 3.5rem; }
   .docs > h2 { font-size: var(--t-xl); margin-bottom: 1.25rem; }
-  .docs img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
   details { border-top: 1px solid var(--rule); }
   details:last-of-type { border-bottom: 1px solid var(--rule); }
   summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: var(--t-lg); }

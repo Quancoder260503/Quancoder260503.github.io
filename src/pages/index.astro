@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import LangevinHero from '../components/LangevinHero.astro';
-import { site } from '../site.config';
+import { site, sections } from '../site.config';
 import { withBase, formatDate } from '../lib/url';
 import { getPosts, getProjects, getNotes, topicTitle, noteInfo } from '../lib/content';
 
@@ -16,7 +16,7 @@ const posts = (await getPosts()).slice(0, 3);
       <p class="tagline">{site.tagline}</p>
       <div class="cta">
         <a class="button" href={withBase('/notes')}>Read my notes</a>
-        <a class="button quiet" href={withBase('/about')}>About and CV</a>
+        <a class="button quiet" href={withBase('/about')}>{site.cv ? 'About and CV' : 'About me'}</a>
       </div>
     </div>
     <LangevinHero />
@@ -51,7 +51,7 @@ const posts = (await getPosts()).slice(0, 3);
       </ul>
     </section>
 
-    <section aria-labelledby="h-blog">
+    {sections.blog && posts.length > 0 && <section aria-labelledby="h-blog">
       <div class="sec-head"><h2 id="h-blog">Writing</h2><a href={withBase('/blog')}>All posts</a></div>
       <ul class="entries">
         {posts.map((p) => (
@@ -62,7 +62,7 @@ const posts = (await getPosts()).slice(0, 3);
           </a></li>
         ))}
       </ul>
-    </section>
+    </section>}
   </div>
 </Base>
 

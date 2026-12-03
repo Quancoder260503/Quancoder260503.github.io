@@ -138,6 +138,8 @@ function renderMath(tex, display, warnings) {
     return d ? `\\left${d[0]}\\begin{smallmatrix}${body}\\end{smallmatrix}\\right${d[1]}` : _m;
   });
   tex = tex.replace(/\\(tilde|hat|bar|dot|ddot|vec|check|breve|acute|grave|widetilde|widehat|overline|underline|mathring)\s*\\(mathbf|mathrm|mathcal|mathbb|mathsf|mathit|boldsymbol|bm)\s*(\{[^{}]*\}|\\[A-Za-z]+|[A-Za-z0-9])/g, '\\$1{\\$2$3}');
+  // \qedhere puts the proof's end mark inside the maths in LaTeX; KaTeX doesn't know it, and pandoc already adds the mark.
+  tex = tex.replace(/\\qedhere\b/g, '');
   const html = katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false, output: 'html' });
   if (html.includes('katex-error')) warnings.push(`maths KaTeX can't render: ${tex.slice(0, 80)}`);
   return html;
@@ -190,6 +192,15 @@ function convert(name) {
       node.children = [{ type: 'raw', value: renderMath(tex, display, warnings) }];
       node.data = { ...node.data, texLength: tex.replace(/\s+/g, '').length }; // for the reading time
       return 'skip';
+    }
+    if (node.tagName === 'div' && hasClass(node, 'proof')) {
+      // Wrap pandoc's end-of-proof mark so the stylesheet can push it to the right margin.
+      const last = [...node.children].reverse().find((c) => c.type === 'element');
+      const tail = last?.tagName === 'p' ? last.children[last.children.length - 1] : null;
+      if (tail?.type === 'text' && /\s*◻\s*$/.test(tail.value)) {
+        tail.value = tail.value.replace(/\s*◻\s*$/, '');
+        last.children.push({ type: 'element', tagName: 'span', properties: { className: ['qed'], ariaLabel: 'End of proof' }, children: [{ type: 'text', value: '◻' }] });
+      }
     }
     if (node.tagName === 'img') {
       const src = String(node.properties.src || '');
