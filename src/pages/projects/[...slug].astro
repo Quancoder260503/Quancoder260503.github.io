@@ -78,17 +78,30 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
     document.querySelectorAll<HTMLVideoElement>('.preview video').forEach((v) => { v.pause(); v.controls = true; });
   }
 
-  // Sample clips in the write-up (<video data-autoplay>): load and play only while on screen,
-  // so a page with many clips stays light. With reduced motion, show controls instead.
+  // Sample clips in the write-up (<video data-autoplay>): each one starts loading only when it
+  // comes near the screen, so a page with many clips stays light. When it does, it is switched to
+  // the browser's own silent autoplay (the most reliable way to play in Safari) and reloaded.
+  // If the browser still won't play it (e.g. iPhone Low Power Mode), it gets a play button.
   const clips = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]');
+  const showControls = (v: HTMLVideoElement) => { if (v.paused) v.controls = true; };
+  const tryPlay = (v: HTMLVideoElement) => v.play().catch(() => showControls(v));
+  const start = (v: HTMLVideoElement) => {
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.autoplay = true; v.preload = 'auto';
+    v.addEventListener('canplay', () => { tryPlay(v); setTimeout(() => showControls(v), 2000); }, { once: true });
+    v.load();
+  };
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-    clips.forEach((v) => { v.controls = true; });
+    clips.forEach((v) => { v.controls = true; v.preload = 'metadata'; });
   } else {
+    const started = new WeakSet<HTMLVideoElement>();
     const io = new IntersectionObserver((entries) => {
       entries.forEach(({ target, isIntersecting }) => {
         const v = target as HTMLVideoElement;
-        if (isIntersecting) v.play().catch(() => { v.controls = true; });
-        else v.pause();
+        if (!isIntersecting) { if (started.has(v) && !v.controls) v.pause(); return; }
+        if (!started.has(v)) { started.add(v); start(v); }
+        else if (!v.controls) tryPlay(v);
       });
     }, { rootMargin: '200px' });
     clips.forEach((v) => io.observe(v));

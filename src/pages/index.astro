@@ -10,6 +10,20 @@ const posts = (await getPosts()).slice(0, 3);
 ---
 <Base>
   <section class="wrap hero">
+    <figure class="welcome">
+      {/* Noise flowing into "Welcome": samples from a small flow matching model I trained (Heun, 100 steps). */}
+      <video
+        id="welcome-video"
+        src={withBase('/images/home/welcome-flow.mp4')}
+        poster={withBase('/images/home/welcome-flow-start.webp')}
+        muted playsinline preload="auto"
+        aria-label="A cloud of random points flowing along a learned vector field until they spell Welcome"
+      ></video>
+      <figcaption>
+        <span>Drawn from noise by a small flow matching model I trained.</span>
+        <button type="button" id="welcome-again" class="again">Play again</button>
+      </figcaption>
+    </figure>
     <div class="intro">
       <h1>{site.name}</h1>
       <p class="tagline">{site.tagline}</p>
@@ -64,7 +78,43 @@ const posts = (await getPosts()).slice(0, 3);
   </div>
 </Base>
 
+<script>
+  const video = document.getElementById('welcome-video') as HTMLVideoElement | null;
+  const again = document.getElementById('welcome-again');
+  if (video && again) {
+    const finalFrame = video.poster.replace('-start.webp', '-final.webp');
+    // Plays once and stops on the finished word; "Play again" replays it.
+    const play = () => {
+      video.currentTime = 0;
+      video.muted = true;
+      video.play().catch(() => { video.poster = finalFrame; video.controls = true; });
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.poster = finalFrame;   // no motion: show the finished word straight away
+      video.preload = 'metadata';
+    } else {
+      play();
+    }
+    again.addEventListener('click', play);
+  }
+</script>
+
 <style>
+  .welcome { margin: 0; max-width: 46rem; }
+  /* multiply blends the clip's paper background into the page, so it doesn't show as a box over the photo */
+  .welcome video {
+    display: block; width: 100%; height: auto; aspect-ratio: 1000 / 440; mix-blend-mode: multiply; background: transparent;
+    /* soft edges, so the clip fades into the page instead of ending in a visible rectangle */
+    --fade-x: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+    --fade-y: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+    -webkit-mask-image: var(--fade-x), var(--fade-y);
+    -webkit-mask-composite: source-in;
+    mask-image: var(--fade-x), var(--fade-y);
+    mask-composite: intersect;
+  }
+  .welcome figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 0.4rem; color: var(--muted); font-size: var(--t-sm); }
+  .again { white-space: nowrap; font: inherit; color: var(--violet); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  .again:hover { color: var(--teal); }
   .hero { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; padding-block: clamp(2.5rem, 7vw, 5.5rem); }
   h1 { font-size: clamp(var(--t-3xl), 8vw, 4.75rem); font-weight: 750; letter-spacing: -0.035em; line-height: 0.98; }
   .tagline { font-family: var(--serif); font-size: var(--t-lg); line-height: 1.55; max-width: 56ch; margin: 1.5rem 0 2rem; }

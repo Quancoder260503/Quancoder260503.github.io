@@ -66,6 +66,7 @@ h1, h2, h3 { font-family: var(--sans); line-height: 1.15; letter-spacing: -0.015
 .page-head { padding: clamp(2.5rem, 7vw, 5rem) 0 2rem; }
 main { position: relative; isolation: isolate; }
 .head-band {
+  --head-image: var(--head-image-lg);
   position: absolute; inset: 0 0 auto 0; z-index: -1;
   height: var(--band-h);
   background-image:
@@ -76,6 +77,8 @@ main { position: relative; isolation: isolate; }
   background-size: cover; background-position: var(--head-position, center);
   pointer-events: none;
 }
+/* Narrow screens use the phone-size copy of the photo when there is one. */
+@media (max-width: 50rem) { .head-band { --head-image: var(--head-image-sm, var(--head-image-lg)); } }
 /* The picture is shown as a strip across the top, and the page (heading included) starts below it,
    so no text is ever laid over the image. A 3:1 image shows almost in full on a laptop. */
 main.has-band { --band-h: clamp(11rem, 33.34vw, 30rem); padding-top: var(--band-h); }
@@ -154,7 +157,7 @@ main.has-band.band-behind .head-band { background-image:
 .note-body h3 { font-size: var(--t-lg); margin: 2em 0 0; }
 .note-body h4, .note-body h5 { font-size: var(--t-body); margin: 1.6em 0 0; }
 .note-body > :first-child, .note-body > section:first-child > :first-child { margin-top: 0; }
-.note-body .header-section-number { color: var(--muted); font-weight: 500; margin-right: 0.6em; font-variant-numeric: tabular-nums; }
+.note-body .header-section-number { color: var(--muted); font-weight: 500; margin-right: 0.6em; }
 .note-body figure { margin: 2rem 0; text-align: center; }
 .note-body img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .note-body figcaption { font: var(--t-sm) / 1.5 var(--sans); color: var(--muted); margin: 0.6rem auto 0; max-width: 48rem; }

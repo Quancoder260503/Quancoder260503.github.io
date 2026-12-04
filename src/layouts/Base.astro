@@ -8,6 +8,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site, headerImages } from '../site.config';
 import { withBase } from '../lib/url';
+import { existsSync } from 'node:fs';
+import groteskLatin from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 interface Props {
   title?: string;
@@ -31,6 +33,9 @@ const headImage = noBand ? undefined : (typeof pick === 'string' ? pick : pick?.
 const headVeil = (typeof pick === 'object' && pick.veil != null) ? pick.veil : headerImages.veil;
 // Which part of the image stays in view when a wide screen crops it: 'center' (default), 'top' or 'bottom'.
 const headPosition = (typeof pick === 'object' && pick.position) || 'center';
+// Phone-size copy of the photo (made by scripts/header-variants.mjs), used on narrow screens if it exists.
+const headSmall = headImage && headImage.replace(/\.[^.]+$/, '-sm.webp');
+const hasSmall = !!headSmall && existsSync(`public${headSmall}`);
 ---
 <!doctype html>
 <html lang="en">
@@ -42,12 +47,17 @@ const headPosition = (typeof pick === 'object' && pick.position) || 'center';
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <!-- Site icon by Nikita Golubev from Flaticon (credited in the footer and README). -->
+    <link rel="icon" href={withBase('/favicon.ico')} sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href={withBase('/favicon-32.png')} />
     <link rel="icon" type="image/png" sizes="64x64" href={withBase('/favicon-64.png')} />
     <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
     <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
-    {/* Start downloading the header photo straight away, before the stylesheet asks for it. */}
-    {headImage && <link rel="preload" as="image" href={withBase(headImage)} fetchpriority="high" />}
+    {/* Start downloading the main font and the header photo straight away, instead of waiting for
+        the stylesheet to ask for them. (The serif is left out: not every page uses it.) */}
+    <link rel="preload" as="font" type="font/woff2" href={groteskLatin} crossorigin />
+    {headImage && !hasSmall && <link rel="preload" as="image" href={withBase(headImage)} fetchpriority="high" />}
+    {hasSmall && <link rel="preload" as="image" href={withBase(headSmall)} media="(max-width: 50rem)" fetchpriority="high" />}
+    {hasSmall && <link rel="preload" as="image" href={withBase(headImage)} media="(min-width: 50.001rem)" fetchpriority="high" />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -55,7 +65,7 @@ const headPosition = (typeof pick === 'object' && pick.position) || 'center';
     <main id="main" class:list={[{ "has-band": !!headImage, "band-behind": section === "home" }]}>
       {headImage && (
         <div class="head-band" aria-hidden="true"
-          style={`--head-image: url('${withBase(headImage)}'); --head-veil: ${headVeil}; --head-position: center ${headPosition};`} />
+          style={`--head-image-lg: url('${withBase(headImage)}');${hasSmall ? ` --head-image-sm: url('${withBase(headSmall)}');` : ''} --head-veil: ${headVeil}; --head-position: center ${headPosition};`} />
       )}
       <slot />
     </main>

@@ -1,23 +1,30 @@
 ---
 // The page shown for any address that doesn't exist.
-// The "404" is drawn by a tiny reverse-diffusion sampler: points start as Gaussian noise
-// and are denoised step by step onto the shape of the digits. "Sample again" draws new noise.
+// The "404" is drawn by a small score-based diffusion model I trained on points from the shape of 404,
+// sampled with the probability-flow ODE (100 steps). The clip is public/images/404/score-404.mp4.
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/url';
 ---
 <Base title="Page not found" noBand>
   <div class="wrap lost">
     <figure class="sampler">
-      <canvas id="lost-canvas" role="img" aria-label="Points denoised from random noise into the number 404"></canvas>
+      <video
+        id="lost-video"
+        src={withBase('/images/404/score-404.mp4')}
+        poster={withBase('/images/404/score-404-start.webp')}
+        muted playsinline preload="auto"
+        aria-label="A cloud of random points flowing along a learned score field until they form the number 404"
+      ></video>
       <figcaption>
-        <span id="lost-step">Denoised from Gaussian noise in 40 steps.</span>
+        <span>Sampled from noise by a small score model I trained: probability-flow ODE, 100 steps.</span>
         <button type="button" id="lost-again" class="again">Sample again</button>
       </figcaption>
     </figure>
 
     <h1>Out of distribution</h1>
     <p class="lede">
-      No page lives at <code id="lost-path">this address</code>. It may have moved when the site was
+      No page lives at <code id="lost-path">this address</code>. The topic may have not been addressed or studied, i would make sure to include it
+      in the near future It may have moved when the site was
       reorganised, or the link may have a typo.
     </p>
 
@@ -30,103 +37,34 @@ import { withBase } from '../lib/url';
 </Base>
 
 <script>
-  const canvas = document.getElementById('lost-canvas') as HTMLCanvasElement;
-  const ctx = canvas.getContext('2d')!;
-  const stepLabel = document.getElementById('lost-step')!;
+  const video = document.getElementById('lost-video') as HTMLVideoElement;
   const again = document.getElementById('lost-again') as HTMLButtonElement;
-  const pathEl = document.getElementById('lost-path')!;
-  pathEl.textContent = decodeURIComponent(location.pathname);
+  document.getElementById('lost-path')!.textContent = decodeURIComponent(location.pathname);
 
+  const finalFrame = video.poster.replace('-start.webp', '-final.webp');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const STEPS = 40;
-  // Viridis from violet to green: the site's accent colours. Yellow is left out, it fades on the paper.
-  const VIRIDIS = ['#46327e', '#3b528b', '#2c728e', '#21908d', '#27ad81', '#5cc863'];
 
-  type Pt = { x0: number; y0: number; ex: number; ey: number; c: string };
-  let pts: Pt[] = [];
-  let W = 0, H = 0, raf = 0;
+  // Plays once and stops on the finished 404. "Sample again" replays it.
+  const play = () => {
+    video.currentTime = 0;
+    video.muted = true;
+    video.play().catch(() => { video.poster = finalFrame; video.controls = true; });
+  };
 
-  // Standard normal sample (Box–Muller).
-  const randn = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-
-  // Cosine noise schedule: signal level alpha-bar(t) for t in [0, 1].
-  const alphaBar = (t: number) => Math.cos(((t + 0.008) / 1.008) * Math.PI / 2) ** 2;
-
-  function targets() {
-    // Render "404" off-screen and keep random pixels that fall inside the glyphs.
-    const off = document.createElement('canvas');
-    off.width = Math.round(W); off.height = Math.round(H);
-    const o = off.getContext('2d')!;
-    const font = getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif';
-    o.font = `800 ${Math.round(H * 0.9)}px ${font}`;
-    o.textAlign = 'center'; o.textBaseline = 'middle';
-    o.fillText('404', W / 2, H * 0.53);
-    const data = o.getImageData(0, 0, off.width, off.height).data;
-    const n = Math.round(Math.min(2200, (W * H) / 70));
-    const out: Pt[] = [];
-    for (let tries = 0; out.length < n && tries < n * 60; tries++) {
-      const x = Math.random() * off.width, y = Math.random() * off.height;
-      if (data[(Math.floor(y) * off.width + Math.floor(x)) * 4 + 3] > 128) {
-        out.push({ x0: x, y0: y, ex: randn(), ey: randn(), c: VIRIDIS[Math.min(VIRIDIS.length - 1, Math.floor((x / W) * VIRIDIS.length))] });
-      }
-    }
-    return out;
+  if (reduceMotion) {
+    // No motion: show the finished 404 straight away; the button still plays the clip on request.
+    video.poster = finalFrame;
+    video.preload = 'metadata';
+  } else {
+    play();
   }
-
-  function size() {
-    const r = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = r.width; H = r.height;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  // Draw every point at noise level t: x_t = sqrt(ab) * x0 + sqrt(1 - ab) * noise, centred on the canvas.
-  function draw(t: number) {
-    const ab = alphaBar(t), a = Math.sqrt(ab), s = Math.sqrt(1 - ab);
-    const spread = Math.min(W, H * 2.4) * 0.18;
-    ctx.clearRect(0, 0, W, H);
-    const r = Math.max(1.1, Math.min(2, W / 420));
-    for (const p of pts) {
-      const x = W / 2 + a * (p.x0 - W / 2) + s * p.ex * spread;
-      const y = H / 2 + a * (p.y0 - H / 2) + s * p.ey * spread * 0.6;
-      ctx.fillStyle = p.c;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  function sample() {
-    cancelAnimationFrame(raf);
-    pts = targets();
-    if (reduceMotion) { draw(0); stepLabel.textContent = `Denoised from Gaussian noise in ${STEPS} steps.`; return; }
-    const start = performance.now(), duration = 2600;
-    const frame = (now: number) => {
-      const u = Math.min(1, (now - start) / duration);
-      // Ease out, then snap to the nearest of the STEPS solver steps so the motion moves in visible steps.
-      const eased = 1 - (1 - u) ** 2;
-      const k = Math.min(STEPS, Math.floor(eased * STEPS + 1e-9));
-      draw(1 - k / STEPS);
-      stepLabel.textContent = k < STEPS ? `Denoising: step ${k} of ${STEPS}` : `Denoised from Gaussian noise in ${STEPS} steps.`;
-      if (u < 1) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-  }
-
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => { size(); pts = targets(); draw(0); }, 150);
-  });
-  again.addEventListener('click', sample);
-
-  size();
-  document.fonts.ready.then(sample);
+  again.addEventListener('click', play);
 </script>
 
 <style>
   .lost { padding-block: clamp(2.5rem, 7vw, 5rem) 1rem; }
   .sampler { margin: 0 0 2.5rem; max-width: 48rem; }
-  .sampler canvas { width: 100%; height: clamp(9rem, 26vw, 17rem); }
+  .sampler video { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; background: var(--paper); }
   .sampler figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: var(--t-sm); }
   .again { white-space: nowrap; font: inherit; color: var(--violet); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
   .again:hover { color: var(--teal); }
