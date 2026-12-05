@@ -522,7 +522,7 @@ settle it.
 The reward is only half the story, so here are samples from the saved checkpoints. In each grid, every row is a
 checkpoint and every column uses the same random seed.
 
-#### A green colored rabbit (success case)
+#### A green colored rabbit 
 
 ![Samples for "A green colored rabbit." at iterations 0, 100 and 200](/projects/diffusion-grpo/samples-green-rabbit.webp)
 
@@ -536,7 +536,7 @@ realistic. The prompt is probably also the easiest of the five. One side effect 
 green grass background is swapped for brown dirt and straw. I hypothesise that a green rabbit on green grass is harder to
 see, so the reward prefers a background that contrasts with it.
 
-#### One cat and one dog sitting on the grass (Failure due to aggressive settings)
+#### One cat and one dog sitting on the grass 
 
 ![Samples for "One cat and one dog sitting on the grass." at saved checkpoints](/projects/diffusion-grpo/samples-cat-and-dog.webp)
 
@@ -564,7 +564,7 @@ hypothesise that dogs in space are far more common as drawings than as photos, s
 easiest way for the model to satisfy the prompt. This run used almost the same settings as the rabbit, so the style drift
 is more about the prompt than about the hyperparameters.
 
-#### A sign that says "Ronaldo is the greatest" (Reward Hacking)
+#### A sign that says "Ronaldo is the greatest" 
 
 ![Samples for "A sign that says 'Ronaldo is the greatest'." at saved checkpoints](/projects/diffusion-grpo/samples-ronaldo-sign.webp)
 
