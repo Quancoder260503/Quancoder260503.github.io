@@ -5,6 +5,9 @@ date: 2026-11-27
 tags: [Diffusion models, Reinforcement learning, GRPO, Stable Diffusion v1.5, LoRA]
 featured: true
 repo: https://github.com/Quancoder260503/Fine-Tuning-Diffusion-Model-via-Online-Reinforcement-Learning-
+demo: https://minhquan26052003-diffusiongrpo.hf.space
+demoNote: Pick one of three prompts and generate. The same seeds go through the original Stable Diffusion v1.5 and the model fine-tuned with GRPO for that prompt, so the two sets of images can be compared directly. You can also type your own prompt.
+demoPoster: /projects/diffusion-grpo/demo-poster.webp
 header: { file: /images/headers/green-rabbits.webp, veil: 0.1 }
 preview:
   file: /projects/diffusion-grpo/samples-green-rabbit.webp
@@ -15,7 +18,8 @@ documents:
 ---
 
 The base model is [Stable Diffusion v1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5), released under the [CreativeML OpenRAIL-M licence](https://huggingface.co/spaces/CompVis/stable-diffusion-license).
-The pdf version of this project report [technical report](#h-docs) can be read at the bottom of this page, and the code is on [GitHub](https://github.com/Quancoder260503/Fine-Tuning-Diffusion-Model-via-Online-Reinforcement-Learning-).
+The full [technical report](#h-docs) can be read at the bottom of this page, and the code is on
+[GitHub](https://github.com/Quancoder260503/Fine-Tuning-Diffusion-Model-via-Online-Reinforcement-Learning-).
 
 This page sets out the method and the results. It starts with the reinforcement learning needed, from Markov
 decision processes up to GRPO, then reviews diffusion models, and puts the two together: the denoising chain as
@@ -578,7 +582,9 @@ reward. Stable Diffusion v1.5 is also simply not very good at rendering text, wh
 #### Two harder prompts: position and two colours
 
 The last two prompts ask for things Stable Diffusion v1.5 is known to be bad at. GenEval (Ghosh et al., 2023), which checks
-generated images with an object detector, finds that v1.5 places two objects in the requested position only 4% of the time. "A cat on the right of a tennis racket." is exactly a position prompt. "A red and blue colored tiger." asks
+generated images with an object detector, finds that v1.5 places two objects in the requested position only 4% of the time,
+and gives two objects their requested colours (colour attribution) only 6% of the time, against 76% for the colour of a
+single object. "A cat on the right of a tennis racket." is exactly a position prompt. "A red and blue colored tiger." asks
 for two colours on one animal, which is not the same test but a closely related binding problem: the model has to decide
 which parts get which colour. So both runs start from a weak base, and fine-tuning does not fully fix either.
 
@@ -653,7 +659,7 @@ still drifted, gaining an extra cat and collapsing to near-identical tiger faces
 position and binding two colours are among Stable Diffusion v1.5's weakest skills (see above), and the tiger's colours end up
 concentrated on its face, which may be part of why the samples converge on close-up portraits. Even so, a gentler update is
 not enough on its own, and the strength of the KL penalty probably matters too. With one run per setting this is far from conclusive, but avoiding aggressive updates and
-keeping the model anchored to the pre-trained one are indeed necessary practices for reinforcement learning based fine-tuning techniques for diffusion model.
+keeping the model anchored to the pre-trained one look like good practice for this kind of fine-tuning.
 
 ## Where to go from here
 

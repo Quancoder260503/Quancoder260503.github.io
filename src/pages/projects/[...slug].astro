@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, summary, tags, repo, demo, date, documents, notice, preview, header } = project.data;
+const { title, summary, tags, repo, demo, demoNote, demoPoster, date, documents, notice, preview, header } = project.data;
 const isVideo = (f: string) => /\.(mp4|webm)$/i.test(f);
 const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
 ---
@@ -46,7 +46,7 @@ const isImage = (f: string) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
 
     {demo && (
       <section class="demo-block" aria-label="Live demo">
-        <DemoEmbed src={demo} title={`${title} demo`} />
+        <DemoEmbed src={demo} title={`${title} demo`} note={demoNote} poster={demoPoster} />
       </section>
     )}
 

@@ -34,6 +34,9 @@ const projects = defineCollection({
     repo: z.string().url().optional(),
     // URL of a live demo to embed, e.g. a Hugging Face Space: https://<user>-<space>.hf.space
     demo: z.string().url().optional(),
+    // Optional text and still image for the box that loads the demo
+    demoNote: z.string().optional(),
+    demoPoster: z.string().optional(),   // path inside public/
     featured: z.boolean().default(false), // true = shown on the home page
     // A GIF, image or short video shown at the top of the project page.
     // .mp4/.webm play silently on loop like a GIF but are ~10x smaller.

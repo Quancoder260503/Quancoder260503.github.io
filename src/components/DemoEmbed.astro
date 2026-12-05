@@ -4,25 +4,55 @@
 // on the demo host; this page just shows it in a frame.
 // The demo only loads when the visitor asks, so a sleeping Space
 // isn't woken up by every page view.
-interface Props { src: string; title: string; }
-const { src, title } = Astro.props;
+import { withBase } from '../lib/url';
+
+interface Props {
+  src: string;
+  title: string;
+  note?: string;     // what the visitor can do in the demo (front matter: demoNote)
+  poster?: string;   // a still shown next to the button (front matter: demoPoster), path inside public/
+}
+const { src, title, note, poster } = Astro.props;
+const onHuggingFace = /\.hf\.space|huggingface\.co/.test(src);
 ---
 <div class="demo" data-src={src} data-title={title}>
   <div class="placeholder">
-    <p>Try the model in your browser. The demo is hosted separately and can take up to a minute to wake up.</p>
-    <div class="actions">
-      <button type="button" class="button load">Load demo</button>
-      <a class="button quiet" href={src} target="_blank" rel="noopener">Open in new tab</a>
+    <div class="text">
+      <h2 class="demo-title">Try it live</h2>
+      <p class="what">{note ?? 'Try the model in your browser.'}</p>
+      <div class="actions">
+        <button type="button" class="button load">Load demo</button>
+        <a class="button quiet" href={src} target="_blank" rel="noopener">
+          {onHuggingFace ? 'Open on Hugging Face' : 'Open in new tab'}
+        </a>
+      </div>
+      <p class="small">
+        {onHuggingFace
+          ? 'Runs on a free shared GPU from Hugging Face, so each visitor gets a few generations a day. The first one can take a minute while the demo wakes up.'
+          : 'The demo is hosted separately and can take up to a minute to wake up.'}
+      </p>
     </div>
+    {poster && (
+      <figure class="poster">
+        <img src={withBase(poster)} alt="" loading="lazy" decoding="async" />
+        <figcaption>Top: the original model. Bottom: after fine-tuning, same seeds.</figcaption>
+      </figure>
+    )}
   </div>
 </div>
 
 <style>
   .demo { border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); overflow: hidden; }
-  .placeholder { padding: clamp(1.5rem, 5vw, 3rem); }
-  .placeholder p { margin: 0 0 1.25rem; max-width: 52ch; color: var(--muted); }
+  .placeholder { display: grid; gap: clamp(1.25rem, 4vw, 2.5rem); align-items: center; padding: clamp(1.25rem, 4vw, 2.25rem); }
+  @media (min-width: 52rem) { .placeholder:has(.poster) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+  .demo-title { margin: 0 0 0.5rem; font-size: var(--t-xl); }
+  .what { margin: 0 0 1.25rem; max-width: 52ch; }
+  .small { margin: 1rem 0 0; max-width: 52ch; color: var(--muted); font-size: var(--t-sm); }
   .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-  .demo :global(iframe) { width: 100%; height: 80vh; min-height: 36rem; border: 0; }
+  .poster { margin: 0; }
+  .poster img { display: block; width: 100%; height: auto; border-radius: 3px; }
+  .poster figcaption { margin-top: 0.45rem; color: var(--muted); font-size: var(--t-sm); }
+  .demo :global(iframe) { display: block; width: 100%; height: 85vh; min-height: 40rem; border: 0; background: var(--paper); }
 </style>
 
 <script>
@@ -31,7 +61,8 @@ const { src, title } = Astro.props;
       const frame = document.createElement('iframe');
       frame.src = box.dataset.src!;
       frame.title = box.dataset.title!;
-      frame.allow = 'clipboard-write; microphone; camera';
+      frame.allow = 'clipboard-write';
+      frame.loading = 'eager';
       box.replaceChildren(frame);
       frame.focus();
     });
