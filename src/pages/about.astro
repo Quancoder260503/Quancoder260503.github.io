@@ -84,6 +84,13 @@ const { about } = site;
   .where { margin: 0.15rem 0 0; color: var(--muted); }
   .detail { margin: 0.35rem 0 0; color: var(--muted); font-size: var(--t-sm); max-width: 62ch; }
 
+  .awards { display: grid; gap: 2rem; }
+  @media (min-width: 56rem) { .awards { grid-template-columns: 1fr 1fr; gap: 3rem; } }
+  .awards h3 { font-size: var(--t-base); font-weight: 600; margin: 0 0 0.75rem; }
+  .award-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .award-list li { display: flex; justify-content: space-between; gap: 1.5rem; padding: 0.6rem 0; border-bottom: 1px solid var(--rule); color: var(--muted); }
+  .award-list .year { flex: none; font-size: var(--t-sm); font-variant-numeric: tabular-nums; padding-top: 0.1rem; }
+
   details { border-top: 1px solid var(--rule); }
   details:last-of-type { border-bottom: 1px solid var(--rule); }
   summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: var(--t-lg); }

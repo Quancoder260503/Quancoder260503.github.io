@@ -27,29 +27,50 @@ export const site = {
 
   // PDFs placed in  public/files/ . Leave a value empty ('') to hide it from the About page.
   // Set them back to '/files/cv.pdf' and '/files/transcript.pdf' once the real files are in that folder.
-  cv: '',
-  transcript: '',
+  cv: '/files/cv.pdf', // web copy of the CV, without the phone number
+  transcript: '/files/transcript.pdf', // add the PDF to public/files/ before pushing
 
   about: {
     paragraphs: [
       "Hi, I'm Minh Quan Le (黎明君 in Chinese). Most people call me Quan, but in Australia I go by Ming, a name I chose because it was easier for my friends and supervisors to pronounce, which is why it's the name on this site.",
-      "I completed a research honours degree at the Australian National University under the supervision of [Prof. Stephen Gould](https://users.cecs.anu.edu.au/~sgould/), and before that a computing degree at the University of Melbourne.",
-      "I'm interested in machine learning and deep learning, especially work that relies heavily on mathematics and statistics. My current focus is generative modelling, particularly diffusion models and flow matching, and I'm also interested in reinforcement learning. You can try live demos of some of this work on the [Projects page](/projects).",
+      "I completed a research honours degree, the Bachelor of Computing (Honours), at the Australian National University under the supervision of [Prof. Stephen Gould](https://users.cecs.anu.edu.au/~sgould/), supported by an International Chancellor's Scholarship. Before that I studied Computing and Software Systems at the University of Melbourne.",
+      "I'm a machine learning research engineer, enthusiastic about bringing rigorous mathematics to computer vision and vision-language models for robotics and intelligent systems. My research interests focus on post-training, from fast sampling for diffusion and flow matching to reinforcement learning alignment, and on foundation model architectures.",
+      "In my honours thesis I developed sampling algorithms and a transformer-based architecture that make diffusion-based human motion prediction 20 times faster while achieving state-of-the-art accuracy, and I have fine-tuned Stable Diffusion with online reinforcement learning. I also enjoy building and deploying reliable machine learning systems, and you can try live demos of this work on the [Projects page](/projects).",
       "Outside research, I enjoy problem solving and competitive programming, and on the [Blog](/blog) I write up solutions to problems from contests I've taken part in and those I solve in my free time. I work mostly in Python with PyTorch, but I still enjoy writing C++, the first programming language I learned.",
       "I also enjoy reading about mathematics and physics, which I see as the backbone of modern generative models. Lately I've been especially interested in optimization and spectral analysis.",
     ],
     interests: [
-      'Diffusion models and score-based generative modelling',
-      'Flow matching',
+      'Post-training and alignment of generative models',
+      'Fast sampling for diffusion and flow matching',
+      'Foundation model architectures',
+      'Computer vision and vision-language models',
       'Statistical machine learning',
-      'Reinforcement learning',
       'Competitive programming',
     ],
     // Newest first. Shown as a timeline on the About page.
     education: [
-      { period: '2025 – 2026', title: 'Honours (research), Computer Science', place: 'Australian National University', detail: 'Thesis: Towards Reliable Stochastic Human Motion Prediction by Improving Probabilistic Diffusion Models' },
-      { period: '2022 – 2025', title: 'Bachelor of Science in Computing', place: 'University of Melbourne', detail: "Dean's Honours List, 2023" },
+      { period: '2026', title: 'Bachelor of Computing (Honours)', place: 'Australian National University', detail: 'Thesis: Towards Reliable Stochastic Human Motion Prediction by Improving Probabilistic Diffusion Models, supervised by Prof. Stephen Gould' },
+      { period: '2023 – 2025', title: 'Bachelor of Science, Computing and Software Systems', place: 'University of Melbourne', detail: "Final weighted average mark 87.265. Dean's Honours List, 2023" },
       { period: '2018 – 2021', title: 'High School Diploma', place: 'Le Quy Don High School for the Gifted, Vung Tau (now part of Ho Chi Minh City)', detail: 'Graduated with distinction' },
+    ],
+    // Shown under Education on the About page. Leave a year empty ('') to hide it.
+    achievements: [
+      {
+        group: 'Scholarships and honours',
+        items: [
+          { title: "International Chancellor's Scholarship, Australian National University", year: '2026' },
+          { title: 'Engineering and IT Graduate Scholarship, University of Melbourne', year: '' }, // TODO(Ming): add the year
+          { title: "Dean's Honours List, University of Melbourne", year: '2023' },
+        ],
+      },
+      {
+        group: 'Programming competitions',
+        items: [
+          { title: 'Airwallex UMCPC Programming Competition, 4th place', year: '2025' },
+          { title: 'All-University Programming Competition (Division A), 9th place', year: '2025' },
+          { title: 'ICPC South Pacific Divisional, 12th place', year: '2024' },
+        ],
+      },
     ],
   },
 
