@@ -62,6 +62,8 @@ const hasSmall = !!headSmall && existsSync(`public${headSmall}`);
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <Header />
+    {/* The page is drawn as an open folder: the menu tabs sit on its top edge (see Header.astro). */}
+    <div class="folder">
     <main id="main" class:list={[{ "has-band": !!headImage, "band-behind": section === "home" }]}>
       {headImage && (
         <div class="head-band" aria-hidden="true"
@@ -70,5 +72,6 @@ const hasSmall = !!headSmall && existsSync(`public${headSmall}`);
       <slot />
     </main>
     <Footer />
+    </div>
   </body>
 </html>

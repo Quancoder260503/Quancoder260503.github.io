@@ -14,6 +14,9 @@
   --violet: #46327e;     /* viridis 0.15 — links, focus */
   --teal: #1f7f7a;       /* viridis 0.5  — hover, tags */
   --yellow: #e8c62e;     /* viridis 1.0  — used sparingly */
+  --desk: #ebe7d5;       /* the surface the folder lies on */
+  --tab-edge: #cdc8b3;   /* outline of the folder and its tabs */
+  --tab-closed: #f4f1e3; /* tabs of the pages you are not on */
 
   --sans: 'Schibsted Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
   --serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
@@ -36,7 +39,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  background: var(--paper);
+  background: var(--desk);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 100%;
@@ -45,8 +48,21 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--desk); }
 main { flex: 1; }
+
+/* The open folder that holds each page, footer included. */
+.folder {
+  --folder-gap: clamp(0.5rem, 2vw, 1.5rem);
+  flex: 1; display: flex; flex-direction: column;
+  width: min(100% - 2 * var(--folder-gap), var(--page));
+  margin: 0 auto var(--folder-gap);
+  background: var(--paper);
+  border: 1px solid var(--tab-edge);
+  border-radius: 0.6rem;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--tab-edge) 55%, transparent);
+  overflow: clip;
+}
 
 img, svg, canvas, iframe, object { display: block; max-width: 100%; }
 

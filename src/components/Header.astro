@@ -32,11 +32,35 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
 </header>
 
 <style>
-  .site-header { border-bottom: 1px solid var(--rule); }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; min-height: 4rem; }
-  .name { font-weight: 700; font-size: var(--t-lg); color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
-  ul { display: flex; gap: clamp(0.9rem, 3vw, 2rem); list-style: none; margin: 0; padding: 0; }
-  nav a { color: var(--muted); text-decoration: none; font-weight: 500; padding: 0.4rem 0; }
+  /* The menu is drawn as a row of folder tabs sitting on the header's bottom edge.
+     The open folder (the current page) is the paper colour and covers the edge, so it
+     looks joined to the page below; the others are closed, slightly darker tabs. */
+  /* Sits above the folder so the open tab can cover the folder's top edge. */
+  .site-header { position: relative; z-index: 1; }
+  .bar { display: flex; align-items: flex-end; justify-content: flex-start; column-gap: 2.5rem; row-gap: 0.5rem; flex-wrap: wrap; min-height: 4rem; }
+  .name { align-self: flex-end; padding-bottom: 0.5rem; font-weight: 600; font-size: var(--t-base); color: var(--ink); text-decoration: none; letter-spacing: 0; }
+  nav { align-self: flex-end; margin-bottom: -1px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  ul { display: flex; list-style: none; margin: 0; padding: 0 0.25rem; }
+  li + li { margin-left: -0.35rem; }
+
+  nav a {
+    position: relative; z-index: 0; display: block; white-space: nowrap;
+    padding: 0.5rem 1.15rem 0.45rem; font-weight: 500; font-size: var(--t-base);
+    color: var(--muted); text-decoration: none;
+  }
+  /* The tab itself: a box with rounded top corners, leaned back so its sides slope like a folder tab. */
+  nav a::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: var(--tab-closed); border: 1px solid var(--tab-edge); border-bottom: 0;
+    border-radius: 0.5rem 0.5rem 0 0;
+    transform: perspective(0.75rem) rotateX(1.6deg); transform-origin: bottom;
+    transition: background-color 120ms ease;
+  }
   nav a:hover { color: var(--ink); }
-  nav a[aria-current='page'] { color: var(--ink); box-shadow: 0 2px 0 var(--violet); }
+  nav a:hover::before { background: #f7f5ea; }
+  nav a[aria-current='page'] { z-index: 2; color: var(--ink); }
+  nav a[aria-current='page']::before { background: var(--paper); }
+  nav a:focus-visible { outline-offset: -4px; }
+  @media (prefers-reduced-motion: reduce) { nav a::before { transition: none; } }
 </style>
