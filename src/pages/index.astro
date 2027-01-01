@@ -11,7 +11,7 @@ const posts = (await getPosts()).slice(0, 3);
 <Base>
   <section class="wrap hero">
     <figure class="welcome">
-      {/* Noise flowing into "Welcome": samples from a small flow matching model I trained (Heun, 100 steps). */}
+      {/* Noise flowing into "Welcome" (flow matching samples, Heun, 100 steps). */}
       <video
         id="welcome-video"
         src={withBase('/images/home/welcome-flow.mp4')}
@@ -20,7 +20,6 @@ const posts = (await getPosts()).slice(0, 3);
         aria-label="A cloud of random points flowing along a learned vector field until they spell Welcome"
       ></video>
       <figcaption>
-        <span>Drawn from noise by a small flow matching model I trained.</span>
         <button type="button" id="welcome-again" class="again">Play again</button>
       </figcaption>
     </figure>
@@ -112,7 +111,7 @@ const posts = (await getPosts()).slice(0, 3);
     mask-image: var(--fade-x), var(--fade-y);
     mask-composite: intersect;
   }
-  .welcome figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 0.4rem; color: var(--muted); font-size: var(--t-sm); }
+  .welcome figcaption { display: flex; align-items: baseline; justify-content: flex-end; gap: 1rem; margin-top: 0.4rem; color: var(--muted); font-size: var(--t-sm); }
   .again { white-space: nowrap; font: inherit; color: var(--violet); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
   .again:hover { color: var(--teal); }
   .hero { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; padding-block: clamp(2.5rem, 7vw, 5.5rem); }

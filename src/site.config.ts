@@ -28,8 +28,10 @@ export const site = {
   // PDFs placed in  public/files/ . Leave a value empty ('') to hide it from the About page.
   // Set them back to '/files/cv.pdf' and '/files/transcript.pdf' once the real files are in that folder.
   cv: '/files/cv.pdf', // web copy of the CV, without the phone number
-  transcript: '/files/transcript.pdf', // add the PDF to public/files/ before pushing
-
+  transcripts: [
+    { title: 'Australian National University', file: '/files/transcript-anu.pdf' },
+    { title: 'University of Melbourne', file: '/files/transcript-melbourne.pdf' },
+  ],
   about: {
     paragraphs: [
       "Hi, I'm Minh Quan Le (黎明君 in Chinese). Most people call me Quan, but in Australia I go by Ming, a name I chose because it was easier for my friends and supervisors to pronounce, which is why it's the name on this site.",

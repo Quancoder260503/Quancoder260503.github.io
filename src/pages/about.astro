@@ -3,14 +3,23 @@ import Base from '../layouts/Base.astro';
 import PdfViewer from '../components/PdfViewer.astro';
 import { site, sections } from '../site.config';
 import { inlineLinks } from '../lib/url';
+import { existsSync } from 'node:fs';
 
 // A link to a switched-off section (e.g. the Blog) is shown as plain text until that section goes live.
 const unlinkHidden = (p: string) =>
   p.replace(/\[([^\]]+)\]\(\/(blog|other)[^)]*\)/g, (m, text, sec) => (sections[sec as keyof typeof sections] ? m : text));
 
 const { about } = site;
+// Only the transcripts whose PDF is already in public/files/ are shown.
+// Reads the  transcripts  list in site.config.ts, or the older single  transcript  path if the list is not there.
+const listed = (site as any).transcripts ?? ((site as any).transcript ? [{ title: '', file: (site as any).transcript }] : []);
+const transcripts = [];
+for (const t of listed) {
+  if (t.file && existsSync(`public${t.file}`)) transcripts.push(t);
+}
+const hasTranscript = transcripts.length > 0;
 ---
-<Base title="About" description={`About ${site.name}${site.cv ? ', with CV and academic transcript' : ''}.`}>
+<Base title="About" description={`About ${site.name}${site.cv ? (hasTranscript ? ', with CV and academic transcripts' : ', with CV') : ''}.`}>
   <div class="wrap">
     <header class="page-head">
       <h1>About</h1>
@@ -48,15 +57,23 @@ const { about } = site;
       </ol>
     </section>
 
-    {(site.cv || site.transcript) && <section class="block" aria-labelledby="h-docs">
-      <h2 id="h-docs">{site.cv && site.transcript ? 'CV and transcript' : site.cv ? 'CV' : 'Transcript'}</h2>
+    {(site.cv || hasTranscript) && <section class="block" aria-labelledby="h-docs">
+      <h2 id="h-docs">{site.cv && hasTranscript ? 'CV and transcripts' : site.cv ? 'CV' : 'Transcripts'}</h2>
       {site.cv && <details open>
         <summary>Curriculum vitae</summary>
         <PdfViewer src={site.cv} title="Curriculum vitae" />
       </details>}
-      {site.transcript && <details open={!site.cv}>
+      {hasTranscript && <details>
         <summary>Academic transcript</summary>
-        <PdfViewer src={site.transcript} title="Academic transcript" />
+        {/* One smaller fold-out per university inside, each opening its own transcript. */}
+        <div class="sub">
+          {transcripts.map((t) => (
+            <details>
+              <summary>{t.label || t.title || 'Transcript'}</summary>
+              <PdfViewer src={t.file} title={t.title ? `Academic transcript, ${t.title}` : 'Academic transcript'} />
+            </details>
+          ))}
+        </div>
       </details>}
     </section>}
   </div>
@@ -96,4 +113,10 @@ const { about } = site;
   summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: var(--t-lg); }
   summary:hover { color: var(--teal); }
   details[open] { padding-bottom: 1.5rem; }
+
+  /* ANU and Unimelb fold-outs inside the transcript one */
+  .sub { padding-left: 1.5rem; }
+  .sub details:last-of-type { border-bottom: 0; }
+  .sub summary { font-size: var(--t-base); padding: 0.75rem 0; }
+  .sub details[open] { padding-bottom: 1rem; }
 </style>

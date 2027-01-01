@@ -2,6 +2,7 @@
 title: Trigonometric Probability Flow ODE Solver
 summary: A training-free multistep solver for pretrained EDM diffusion models operating on radian space. 
 date: 2026-12-31
+featured: true
 tags: [Diffusion models, ODE solvers, EDM, Training-free sampling]
 repo: https://github.com/Quancoder260503/TrigonometricProbabilityFlowODE
 header: { file: /images/headers/trig-flow.webp, veil: 0.1, tall : true}
