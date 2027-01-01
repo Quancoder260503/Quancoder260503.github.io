@@ -133,6 +133,7 @@ export const headerImages: {
     // Before publishing Robot Planning, swap in a free version (e.g. from Unsplash) and remove it from .gitignore.
     planning: { file: '/images/headers/moraine.webp', veil: 0.1 },
     'advanced-dl': { file: '/images/headers/canberra.webp', veil: 0.1 },
+    // 'signal-processing': no photo yet, so its pages use the Notes header. Add one here when you have it.
   },
 };
 
@@ -144,6 +145,7 @@ export const noteTopics = [
   { id: 'rl', title: 'Reinforcement learning', blurb: 'MDPs, dynamic programming, policy gradients and value-based methods.' },
   { id: 'planning', title: 'Robotics and planning', blurb: 'Motion planning, MDPs and POMDPs, Monte Carlo tree search.' },
   { id: 'advanced-dl', title: 'Advanced deep learning', blurb: 'Langevin dynamics, score-based diffusion and flow matching.' },
+  { id: 'signal-processing', title: 'Signal processing', blurb: 'The discrete Fourier transform, sampling, time–frequency analysis and wavelets.' },
 ] as const;
 
 export type NoteTopicId = (typeof noteTopics)[number]['id'];

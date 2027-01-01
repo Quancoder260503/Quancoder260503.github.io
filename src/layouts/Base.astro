@@ -17,7 +17,7 @@ interface Props {
   /** A notes topic id: the page uses that topic's header image (see site.config.ts). */
   topic?: string;
   /** A header image for this page only, e.g. from a project's `header:` field. Wins over everything else. */
-  image?: string | { file: string; veil?: number; position?: string };
+  image?: string | { file: string; veil?: number; position?: string; tall?: boolean };
   /** Set to true for a page without the photo band at the top (e.g. the 404 page). */
   noBand?: boolean;
 }
@@ -33,6 +33,7 @@ const headImage = noBand ? undefined : (typeof pick === 'string' ? pick : pick?.
 const headVeil = (typeof pick === 'object' && pick.veil != null) ? pick.veil : headerImages.veil;
 // Which part of the image stays in view when a wide screen crops it: 'center' (default), 'top' or 'bottom'.
 const headPosition = (typeof pick === 'object' && pick.position) || 'center';
+const headTall = typeof pick === 'object' && !!pick.tall;
 // Phone-size copy of the photo (made by scripts/header-variants.mjs), used on narrow screens if it exists.
 const headSmall = headImage && headImage.replace(/\.[^.]+$/, '-sm.webp');
 const hasSmall = !!headSmall && existsSync(`public${headSmall}`);
@@ -64,7 +65,7 @@ const hasSmall = !!headSmall && existsSync(`public${headSmall}`);
     <Header />
     {/* The page is drawn as an open folder: the menu tabs sit on its top edge (see Header.astro). */}
     <div class="folder">
-    <main id="main" class:list={[{ "has-band": !!headImage, "band-behind": section === "home" }]}>
+    <main id="main" class:list={[{ "has-band": !!headImage, "band-behind": section === "home", "band-tall": headTall }]}>
       {headImage && (
         <div class="head-band" aria-hidden="true"
           style={`--head-image-lg: url('${withBase(headImage)}');${hasSmall ? ` --head-image-sm: url('${withBase(headSmall)}');` : ''} --head-veil: ${headVeil}; --head-position: center ${headPosition};`} />

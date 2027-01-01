@@ -1,0 +1,540 @@
+\chapter{Vector Spaces, Signals and Images}
+\label{ch:dft}
+This part is a walkthrough of the fundamental concepts of vector spaces, matrices and inner products. Since a signal or an
+image may be viewed as an element of a vector space, we define and develop the essential concepts concerning these spaces.
+In particular, to analyze signals and images, we will decompose them into linear combinations of basic sinusoidal
+and complex exponential waveforms.
+
+The process of sampling an analog signal and converting it into digital form causes an essential loss of information,
+in the form of \textbf{aliasing} and \textbf{quantization error}. Analysis of these errors motivates the development of methods
+to quantify the distortion introduced by image compression techniques, which leads naturally to the concept of the
+\textbf{energy} of a signal and an even deeper analysis of inner products and orthogonality.
+
+\section{Transform-Based Methods}
+The use of transformations is ubiquitous in mathematics. The general idea is to take a problem posed in one setting, transform
+it into a new domain where the problem may become easier to analyze or solve, then find a way to convert the solution back into
+the original domain. Many image processing procedures begin with some type of transform $T$ that is applied to the original image.
+The transform $T$ takes the image data from its original format in the \textbf{image domain} and converts it into the \textbf{frequency domain}.
+Operations like compression, denoising or other restoration are sometimes more easily performed in this frequency domain. The modified
+frequency domain version of the image can then be converted back to the original format in the image domain by applying the inverse of $T$.
+
+The transform operator $T$ is almost always linear, and for finite-sized signals and images such linear operators are implemented with matrix algebra.
+The matrix approach thus constitutes a good portion of the mathematical development of the text. Other processes, such as quantization and clipping, are nonlinear.
+These are usually the lossy parts of the computation; i.e., they cause irreversible but (hopefully) acceptable changes to the signal.
+
+To make this a bit more concrete, the whole pipeline can be summarized schematically as
+\[
+A \xrightarrow{\;\;T\;\;} \hat{A} \xrightarrow{\;\;\text{process}\;\;} \tilde{\hat{A}} \xrightarrow{\;\;T^{-1}\;\;} \tilde{A},
+\]
+where $A$ is the original image, $\hat{A} = T(A)$ is its frequency domain representation, $\tilde{\hat{A}}$ is the modified version of it, and $\tilde{A}$ is the processed image that
+we finally hand back in the image domain. A good example to keep in mind is JPEG compression: there $T$ is (essentially) the discrete cosine transform applied to small $8 \times 8$ blocks
+of the image, the ``process'' step quantizes the resulting coefficients so that many of the high-frequency ones, which the eye hardly notices, become zero, and $T^{-1}$ reconstructs an
+image that is visually close to the original while being much cheaper to store. Note that the lossy part is the quantization in the middle, not the transform itself.
+
+It is also worth spelling out what linearity buys us here. Saying that $T$ is linear means
+\[
+T(\alpha A + \beta B) = \alpha T(A) + \beta T(B)
+\]
+for all images $A, B$ and scalars $\alpha, \beta$; in words, transforming a superposition is the same as superposing the transforms. This is exactly why decomposing a signal into simple
+waveforms is so powerful: if we know what $T$ does to each basic waveform, we know what it does to everything. Moreover, once the data is finite, say a vector $\mathbf{x} \in \mathbb{R}^N$,
+every linear operator can be written as $T(\mathbf{x}) = M\mathbf{x}$ for some matrix $M$, and the inverse transform is just $M^{-1}$, which is why matrix algebra is the main tool of this text.
+
+
+\section{Signals and Images}
+Let us first look at a few examples that provide physical realizations of the mathematical objects of interest. We begin
+with the case of one-dimensional signals, then move on to two-dimensional images.
+\subsection{Signals}
+A signal may be modeled as a real-valued function of a real independent variable $t$, which typically represents time. More specifically, consider
+a physical process that is dependent on time. Suppose that for each time $t$ within some interval $[a, b]$, we measure some
+aspect of this process, and this measurement yields a real number that may assume any value in a given range. In this case, our measurements are
+naturally represented by a real-valued function $x(t)$, where $t \in [a, b]$. We will refer to $x(t)$ as an \textbf{analog signal}. The function $x(t)$
+might represent the intensity of sound at a given location (in the case of an audio signal), the current through a wire, the position or speed of an object,
+etc. For example, a signal may be given by the function
+\[
+    x(t) = 0.75 \sin(3t) + 0.5 \sin(7t), \quad t \in [0, 4\pi].
+\]
+This signal is somewhat unrealistic, however, since it is merely a linear combination, or superposition, of a small number of simple sinusoidal components
+with no noise. In general, in signal processing we can usually count on being troubled by a few persistent annoyances:
+\begin{itemize}
+    \item We almost never have an explicit formula for $x(t)$.
+    \item Most signals are very complicated.
+    \item Most signals are contaminated with noise.
+\end{itemize}
+Despite the difficulty of writing out an analog description in any specific instance, many physical processes are naturally modeled by analog signals.
+Analog models also have the advantage of being amenable to analysis using methods from calculus and differential equations. However, most modern signal
+processing is done on computers, where the computations can be done quickly and flexibly. Unfortunately, analog signals generally cannot be stored in a
+computer in any meaningful way.
+
+\subsubsection{Sampling, Quantization Error, Noise}
+To store a signal in a computer we must first digitize it. The first step in digitization consists of measuring the signal's instantaneous value
+at specific times over a finite interval of interest. This process is called \textbf{sampling}. For the moment, let us assume that these measurements can be
+carried out with infinite precision. The process of sampling a signal converts it from an analog form to a finite list of real numbers, and is usually carried
+out by hardware known as an \textbf{analog-to-digital converter (ADC)}.
+
+More explicitly, suppose that the signal $x(t)$ is defined on the time interval $[a, b]$. Choose an integer $N \ge 1$, and define the sampling interval
+$\delta_t = \frac{b-a}{N}$. We then measure $x(t)$ at the discrete time instances $t = a, a + \delta_t, a + 2\delta_t, \ldots, a + N\delta_t = b$ to obtain the samples
+\[
+x_n = x(a + n\delta_t), \quad n = 0, 1, \ldots, N.
+\]
+Define $\mathbf{x} = (x_0, x_1, \ldots, x_N) \in \mathbb{R}^{N + 1}$ as the vector of sampled values of the signal, with $x_0 = x(a)$ and $x_N = x(b)$. The
+quantity $1/\delta_t$ is called the \textbf{sampling rate}. It should be intuitively clear that sampling causes a loss of information: even if we know
+the sampled signal, we still have no idea what the underlying analog signal did between these samples. The nature of this information loss can be more carefully
+quantified, and this gives rise to the concept of \textbf{aliasing}.
+
+\begin{example}[A first look at aliasing]
+Let us take $a = 0$ and sample at the rate of $10$ samples per unit time, i.e., $\delta_t = 1/10$ and $t_n = n/10$. Consider the three signals
+\[
+x_1(t) = \cos(2\pi \cdot 2t), \quad x_2(t) = \cos(2\pi \cdot 12t), \quad x_3(t) = \cos(2\pi \cdot 8t),
+\]
+which oscillate $2$, $12$ and $8$ times per unit time, respectively. As analog signals they look completely different, however at the sample points we have
+\[
+x_2(t_n) = \cos\left(\frac{2\pi \cdot 12 n}{10}\right) = \cos\left(\frac{2\pi \cdot 2 n}{10} + 2\pi n\right) = x_1(t_n),
+\]
+\[
+x_3(t_n) = \cos\left(\frac{2\pi \cdot 8 n}{10}\right) = \cos\left(2\pi n - \frac{2\pi \cdot 2 n}{10}\right) = x_1(t_n),
+\]
+where in the last step we used that cosine is even and $2\pi$-periodic. So after sampling, the three signals produce exactly the same vector $\mathbf{x}$, and there is no way to tell them apart.
+We say that the frequencies $12$ and $8$ \textbf{alias} to the frequency $2$ at this sampling rate.
+
+More generally, with $a = 0$, the functions $\cos(\omega t)$ and $\cos\big((\omega + 2\pi k/\delta_t)t\big)$ agree at every sample point $t = n\delta_t$ for any integer $k$, since the extra phase
+is $2\pi k n$. Combined with the evenness of cosine, every frequency gets folded into the range $[0, \tfrac{1}{2\delta_t}]$ (in oscillations per unit time), that is, up to half the sampling rate.
+Intuitively, to ``see'' an oscillation we need at least two samples per period; anything faster than that gets disguised as something slower. We will make this precise later on.
+\end{example}
+
+\begin{remark}
+Aliasing is not only a signal processing curiosity, it also shows up in deep learning. A strided convolution or a pooling layer is a form of subsampling, so high-frequency content in the
+feature maps can alias into low frequencies. This is the motivation behind anti-aliased CNNs, which apply a low-pass blur before strided downsampling, and behind the ``alias-free'' design
+of StyleGAN3.
+\end{remark}
+
+The sampling of the signal in the independent variable $t$ is not the only source of error in ADCs. In reality, we cannot measure the analog signal's value at any given
+time with infinite precision, since the hardware has limited resolution and the computer has only a finite amount of memory. Consider, for example, an analog voltage signal that ranges from $0$
+to $1$\,V. An ADC might divide this range into $2^8 = 256$ discrete, equal-sized intervals, so that the $k$-th interval is given by $[k\delta_q, (k + 1)\delta_q)$,
+$k = 0, 1, \ldots, 255$, where $\delta_q = 1/256$ (the last interval is taken to be closed, so that $1$\,V itself is included). If a measurement of the analog signal at an instant in time falls within the $k$-th interval, then the ADC might simply record the voltage at this
+time as $k\delta_q$. This is the \textbf{quantization step}, in which a continuously varying quantity is truncated or rounded to the nearest of a finite set of values; the resulting
+error is known as \textbf{quantization error}. Unfortunately, quantization is a nonlinear process that corrupts the algebraic structure afforded by the vector space model. In addition, quantization introduces
+an irreversible, though usually acceptable, loss of information. An additional source of error in ADCs is \textbf{clipping}, in which the signal $x(t)$ goes outside the range that we can discretize, for example, the range $0$--$1$\,V in the above
+discussion. In this case, signals that exceed $1$\,V would be clipped to $1$\,V, and likewise signals below $0$\,V would be clipped to $0$\,V. One last source of error is random noise
+in the sampled signal; this may come from the transmission channel over which the signal (or image) was sent, or from the sensor used to collect it. If the noiseless samples are given by $x_n$
+as above, the noisy samples can be modeled as
+\[
+y_n = x_n + \epsilon_n, \quad n = 0, 1, \ldots, N, \qquad \text{or, in vector form,} \qquad \mathbf{y} = \mathbf{x} + \boldsymbol{\epsilon},
+\]
+where $\epsilon_n$ represents the random noise affecting the $n$-th sample, which is assumed to be distributed according to some probability distribution. The noise model
+above is additive; other models are also possible and may be more appropriate in different situations.
+
+Let us now go through each of these error sources a bit more carefully, as they will keep coming back throughout the notes.
+
+\begin{remark}[Quantization in formulas]
+A quantizer with step size $\delta_q$ can be written as a map $q: \mathbb{R} \to \delta_q \mathbb{Z}$. The truncating version used in the ADC example above is
+\[
+q_{\mathrm{trunc}}(x) = \delta_q \left\lfloor \frac{x}{\delta_q} \right\rfloor, \qquad 0 \le x - q_{\mathrm{trunc}}(x) < \delta_q,
+\]
+while the rounding version is
+\[
+q_{\mathrm{round}}(x) = \delta_q \cdot \operatorname{round}\left(\frac{x}{\delta_q}\right), \qquad |x - q_{\mathrm{round}}(x)| \le \frac{\delta_q}{2},
+\]
+so rounding halves the worst-case error for free. Either way, $q$ is \emph{not} linear. To see this, take $\delta_q = 1$ with rounding, then
+\[
+q(0.4) + q(0.4) = 0 + 0 = 0 \neq 1 = q(0.8), \qquad 2\,q(0.3) = 0 \neq 1 = q(0.6),
+\]
+so $q$ respects neither addition nor scalar multiplication. This is precisely what we meant by quantization ``corrupting'' the vector space structure.
+
+In practice, when the signal varies a lot compared to $\delta_q$, the rounding error $e = x - q_{\mathrm{round}}(x)$ is often modeled as a random variable uniformly distributed on
+$[-\delta_q/2, \delta_q/2]$, which has mean $0$ and variance
+\[
+\Var(e) = \frac{1}{\delta_q}\int_{-\delta_q/2}^{\delta_q/2} e^2 \, de = \frac{\delta_q^2}{12}.
+\]
+With $B$ bits on a range of length $1$ we have $\delta_q = 2^{-B}$, so each extra bit halves $\delta_q$ and divides the error variance by $4$, which is the well-known rule of thumb of
+roughly $6$\,dB of signal-to-noise ratio gained per bit. Note that this model turns quantization back into an \emph{additive} noise, which is very convenient for analysis.
+\end{remark}
+
+\begin{remark}[Clipping in formulas]
+For the range $[0, 1]$, clipping is the map
+\[
+c(x) = \min\big(\max(x, 0), 1\big) =
+\begin{cases}
+0, & x < 0, \\
+x, & 0 \le x \le 1, \\
+1, & x > 1.
+\end{cases}
+\]
+It is again nonlinear, e.g., $c(2 \cdot 0.8) = 1 \neq 1.6 = 2\,c(0.8)$. For those coming from deep learning, this is exactly the shape of the ReLU6 activation (with $6$ replaced by $1$),
+or equivalently a shifted and rescaled hard-tanh, $c(x) = \tfrac{1}{2}\big(\operatorname{hardtanh}(2x - 1) + 1\big)$. Unlike quantization, clipping only does damage when the signal actually
+leaves the range, but when it does, the lost information (how far above $1$\,V the signal went) is gone for good.
+\end{remark}
+
+\begin{remark}[Noise models]
+The most common choice is \textbf{additive white Gaussian noise}, in which the $\epsilon_n$ are independent and identically distributed as $\mathcal{N}(0, \sigma^2)$. The ratio between the
+energy of the signal and that of the noise, the \textbf{signal-to-noise ratio}, then tells us how hard it is to recover $\mathbf{x}$ from $\mathbf{y}$. It is worth noting that the forward
+process of a diffusion model is built on exactly this model: in DDPM notation,
+\[
+\mathbf{x}_t = \sqrt{\bar{\alpha}_t}\,\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\,\boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}),
+\]
+which is a scaled signal plus additive Gaussian noise, and denoising is what the network learns to undo. Other noise models are better suited to other situations; for instance
+\begin{itemize}
+    \item \textbf{multiplicative} noise, $y_n = x_n(1 + \epsilon_n)$, such as the speckle in ultrasound and radar images, where the noise is stronger where the signal is stronger;
+    \item \textbf{Poisson} (shot) noise, $y_n \sim \operatorname{Poisson}(x_n)$, which arises when a sensor counts photons, so the noise variance equals the signal level itself.
+\end{itemize}
+\end{remark}
+
+Putting everything together, one reasonable model of what an ADC actually hands to the computer is
+\[
+y_n = q\Big(c\big(x(a + n\delta_t) + \epsilon_n\big)\Big), \qquad n = 0, 1, \ldots, N,
+\]
+that is, the analog signal is sampled in time, corrupted by sensor noise, clipped to the representable range and finally quantized. Only the first of these steps is linear, and for most of
+the text we will work with the idealized samples $x_n$ and treat the other effects as perturbations.
+
+\subsection{Grayscale Images}
+For simplicity, we first consider \textbf{monochrome images}, or grayscale images. An analog grayscale image is modeled as a real-valued function $f(x, y)$ defined on a two-dimensional region $\Omega$. Usually
+$\Omega$ is a rectangle, defined in $xy$ coordinates by $a\le x \le b$ and $c \le y \le d$. The value $f(x, y)$ represents the intensity of the image at the point $(x, y) \in \Omega$. Grayscale images
+are typically displayed so that smaller values of $f$ correspond to darker shades of gray (down to black) and larger values to lighter shades (up to white). For natural images, the function
+$f(x, y)$ would never be given by a simple formula. Nonetheless, for illustration let us consider the function
+\[
+\begin{aligned}
+  f(x, y) = {} & 1.5 \cos(2x)\cos(7y) + 0.75 \cos(5x)\sin(3y) \\
+               & - 1.3\sin(9x)\cos(15y) + 1.1\sin(13x)\sin(11y)
+\end{aligned}
+\]
+on the domain $\Omega = \{(x, y) \mid 0\le x \le 1, \ 0 \le y \le 1\}$.
+
+\subsubsection{Sampling}
+As in the one-dimensional case, an analog image must be sampled prior to storage or processing in a computer. The simplest model to adopt is the discrete model
+obtained by sampling the intensity function $f(x, y)$ on a regular grid of points $(x_s, y_r)$ in the plane. For each point $(x_s, y_r)$, the value $f(x_s, y_r)$
+is the gray level, or intensity, at that location. The values $f(x_s, y_r)$ are collected into an $m\times n$ matrix $A$ whose entries $a_{r,s}$ are given by
+\[
+ a_{r, s} = f(x_s, y_r).
+\]
+The sampling points can be chosen in many ways. One approach is to subdivide the rectangle $\Omega$ into $m\times n$ identical subrectangles and
+take the sampling points $(x_s, y_r)$ to be the centers of these subrectangles. Letting $\delta_x = (b - a) / n$ and $\delta_y = (d - c) / m$, the sampling points at
+the centers of the subrectangles are given by
+\[
+x_s = a + \left(s - \frac{1}{2}\right)\delta_x, \quad y_r = d - \left(r - \frac{1}{2}\right)\delta_y, \quad s = 1, \dots, n, \quad r = 1, \dots, m,
+\]
+or alternatively by the lower right corners of these subrectangles,
+\[
+x_s = a + s\delta_x, \quad y_r = d - r\delta_y, \quad s = 1, \dots, n, \quad r = 1, \dots, m.
+\]
+Note that in either case, the indexing is chosen so that $x_1 < x_2 < \cdots < x_n$ and $y_1 > y_2 > \cdots > y_m$; that is, row $r = 1$ of $A$ corresponds to the top of the image,
+so the matrix $A$ is laid out with the same orientation as the picture on the screen. Using the centers seems more natural, although
+using the corners may be a bit cleaner mathematically; for images of reasonable size, the difference is negligible. There are also other ways to model the sampling
+of an analog image: we can take $a_{r, s}$ to be some kind of integral or weighted average of the values of $f$ near $(x_s, y_r)$. This mirrors how a physical sensor works,
+since each pixel collects the light falling on a small area, and it is the same idea as the average-pooling (downsampling) operations used in convolutional networks such as U-Net.
+The values of $m$ and $n$ are often decided by the application in mind, or by storage restrictions; it is useful and commonplace
+to have both $m$ and $n$ divisible by some high power of $2$.
+
+\begin{remark}[What is actually stored]
+Just like in the one-dimensional case, sampling in space is only half the story: the intensities themselves are also quantized. The most common format is the $8$-bit grayscale image,
+in which the intensity range is mapped to the integers $\{0, 1, \ldots, 255\}$, with $0$ being black and $255$ being white, so that a stored image is really a matrix
+$A \in \{0, 1, \ldots, 255\}^{m \times n}$. To get a feel for the sizes involved, a $512 \times 512$ grayscale image ($512 = 2^9$) has $262{,}144$ pixels, and therefore takes $256$\,KB of storage
+uncompressed, while its RGB counterpart takes three times as much, $768$\,KB. This is a big part of the motivation for the compression methods developed later. In deep learning code, it is
+the same picture: images are loaded as \texttt{uint8} arrays and then rescaled to $[0, 1]$ or $[-1, 1]$ as floats before entering the network, so we are back to (approximately) real-valued
+entries $a_{r,s}$.
+\end{remark}
+
+\subsubsection{Color}
+There are a variety of approaches to modeling color images. One of the simplest is the \textbf{RGB} model, in which a color image is described using
+three functions $r(x, y), g(x, y), b(x, y)$, appropriately scaled, that correspond to the intensities of the three additive primary colors at the point
+$(x, y)$ in the image domain. For the sake of simplicity, we consider only the grayscale and RGB models, given that computer displays are based on RGB.
+In fact, we will work almost exclusively with grayscale images, in order to keep the discussion simple and focused on the mathematical essentials. It is worth noting that the extension to RGB images is straightforward once the grayscale case is understood.
+The JPEG compression standard represents color images with a slightly different scheme, the luminance-chrominance model, or \textbf{YCbCr} scheme. Images can easily be converted back
+and forth between this scheme and RGB.
+
+\begin{remark}[RGB to YCbCr]
+For $8$-bit values $R, G, B \in \{0, \ldots, 255\}$, the conversion used in JPEG (the JFIF convention) is the affine map
+\[
+\begin{bmatrix} Y \\ C_b \\ C_r \end{bmatrix}
+=
+\begin{bmatrix}
+ 0.299 & 0.587 & 0.114 \\
+-0.1687 & -0.3313 & 0.5 \\
+ 0.5 & -0.4187 & -0.0813
+\end{bmatrix}
+\begin{bmatrix} R \\ G \\ B \end{bmatrix}
++
+\begin{bmatrix} 0 \\ 128 \\ 128 \end{bmatrix},
+\]
+with inverse
+\[
+\begin{aligned}
+R &= Y + 1.402\,(C_r - 128), \\
+G &= Y - 0.344136\,(C_b - 128) - 0.714136\,(C_r - 128), \\
+B &= Y + 1.772\,(C_b - 128).
+\end{aligned}
+\]
+A few things are worth noticing here. The first row sums to $1$, so $Y$ (the \textbf{luminance}) is a weighted average of the three colors, and it is essentially the grayscale version of the
+image; the heavy weight on $G$ reflects the fact that the eye is most sensitive to green. The other two rows sum to $0$, so a pure gray pixel $R = G = B$ has $C_b = C_r = 128$, i.e., the
+\textbf{chrominance} channels only carry the color information. Since the human eye is much less sensitive to fine detail in color than in brightness, JPEG typically stores $C_b$ and $C_r$
+at reduced resolution (chroma subsampling) while keeping $Y$ at full resolution, which is already a cheap form of compression. This is also another good reason to focus on grayscale images:
+most of the interesting structure lives in the $Y$ channel.
+\end{remark}
+
+When considering RGB images, we will assume the sampling has already been done at points $(x_s, y_r)$ as described previously for grayscale images. In the sampled image, at a
+given pixel location on the display device, the three colors are mixed according to the intensities $r(x_s, y_r), g(x_s, y_r), b(x_s, y_r)$ to produce the desired color.
+Thus, a sampled $m \times n$ pixel image consists of three $m \times n$ matrices, one for each color component.
+
+\section{Vector Space Models for Signals and Images}
+We now develop a mathematical framework for signal and image analysis. At the core of this framework lies the concept of a vector space.
+
+\begin{definition}
+A vector space over the real numbers $\mathbb{R}$ is a set $V$ equipped with two operations, vector addition and scalar multiplication, satisfying the following properties:
+\begin{itemize}
+    \item (Closure under addition) For any two vectors $u, v \in V$, their sum $u + v$ is also in $V$.
+    \item (Closure under scalar multiplication) For any scalar $\alpha \in \mathbb{R}$ and any vector $v \in V$, the product $\alpha v$ is also in $V$.
+    \item There exists a zero vector $0 \in V$ such that $v + 0 = v$ for all $v \in V$.
+    \item For each $v \in V$, there exists an additive inverse $-v \in V$ such that $v + (-v) = 0$.
+    \item Vector addition is commutative and associative: $u + v = v + u$ and $(u + v) + w = u + (v + w)$ for all $u, v, w \in V$.
+    \item Scalar multiplication is distributive over both vector addition and scalar addition: $\alpha(u + v) = \alpha u + \alpha v$ and $(\alpha + \beta)v = \alpha v + \beta v$.
+    \item Scalar multiplication is compatible with multiplication of scalars, i.e., $\alpha(\beta v) = (\alpha\beta)v$ for all $\alpha, \beta \in \mathbb{R}$ and $v \in V$.
+    \item The scalar $1$ acts as the identity: $1v = v$ for all $v \in V$.
+\end{itemize}
+\end{definition}
+If we replace $\mathbb{R}$ above by the field of complex numbers $\mathbb{C}$, then we obtain the definition of a vector space over the complex numbers. We also give the definition
+of a subspace as follows.
+\begin{definition}
+    A nonempty subset $W$ of a vector space $V$ is called a subspace of $V$ if $W$ is itself closed under vector addition and scalar multiplication.
+\end{definition}
+A subspace is then automatically a vector space in its own right, since the remaining properties are inherited from $V$. A quick sanity check that is often useful: every subspace must
+contain the zero vector, since we can take the scalar $\alpha = 0$ in the closure property. So a set that does not contain $0$ can never be a subspace.
+
+\begin{example}[A subspace and a non-subspace]
+Consider sampled signals $\mathbf{x} = (x_0, \ldots, x_N) \in \mathbb{R}^{N+1}$.
+\begin{itemize}
+    \item The set of \textbf{zero-mean signals}, $W = \{\mathbf{x} \in \mathbb{R}^{N+1} : \sum_{n=0}^{N} x_n = 0\}$, is a subspace. Indeed, if $\sum_n x_n = 0$ and $\sum_n y_n = 0$, then
+    $\sum_n (x_n + y_n) = 0$ and $\sum_n \alpha x_n = 0$. In signal processing terms, these are the signals with the constant (``DC'') component removed.
+    \item The set of signals that fit in the ADC range, $[0, 1]^{N+1} = \{\mathbf{x} : 0 \le x_n \le 1 \ \forall n\}$, is \emph{not} a subspace. Taking $\mathbf{x} = (1, \ldots, 1)$, we get
+    $2\mathbf{x} \notin [0, 1]^{N+1}$ and $-\mathbf{x} \notin [0, 1]^{N+1}$, so it is closed under neither scalar multiplication nor (as $\mathbf{x} + \mathbf{x} = 2\mathbf{x}$) addition.
+\end{itemize}
+The second example is precisely the reason why clipping and quantization break the vector space model: the set of values that the hardware can actually represent is not closed under
+the vector space operations, so we have to force the results of our computations back into it with a nonlinear map.
+\end{example}
+
+Let us look at a few examples of vector spaces and subspaces, especially those useful in signal and image processing. The first examples are the \textbf{discrete spaces}.
+The most basic one is the vector space $\mathbb{R}^n$, consisting of vectors $\mathbf{x}$ of the form
+\[
+\mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{bmatrix}, \quad x_i \in \mathbb{R}, \; i = 1, 2, \ldots, n.
+\]
+Vector addition and scalar multiplication in $\mathbb{R}^n$ are defined component-wise, i.e., for $\mathbf{x}, \mathbf{y} \in \mathbb{R}^n$
+and $\alpha \in \mathbb{R}$,
+\[
+(\mathbf{x} + \mathbf{y})_i = x_i + y_i, \quad (\alpha\mathbf{x})_i = \alpha x_i, \quad i = 1, 2, \ldots, n.
+\]
+The space $\mathbb{R}^n$ is appropriate when we work with sampled audio or other one-dimensional signals. If we allow
+$x_i$ to be a complex number and the scalars to be complex numbers as well, then we obtain the complex vector space $\mathbb{C}^n$.
+We can easily verify the properties of a vector space for both $\mathbb{R}^n$ and $\mathbb{C}^n$. We will also see in the upcoming parts that working in the complex space
+can simplify much of the analysis, even when the signals we work with are real-valued.
+
+Another important example is the set $M_{m,n}(\mathbb{C})$ (or $M_{m,n}(\mathbb{R})$) consisting of all $m \times n$ matrices with complex (or real) entries, which also
+forms a vector space; we can verify the properties using the usual matrix addition and scalar multiplication. This is the natural setting for sampled images.
+
+\begin{remark}[Images are just long vectors]
+As a vector space, $M_{m,n}(\mathbb{R})$ is really no different from $\mathbb{R}^{mn}$. Stacking the columns of $A$ on top of each other gives the map
+\[
+\operatorname{vec}(A) = (a_{1,1}, \ldots, a_{m,1}, \; a_{1,2}, \ldots, a_{m,2}, \; \ldots, \; a_{1,n}, \ldots, a_{m,n}) \in \mathbb{R}^{mn},
+\]
+which is a bijection and respects both operations, $\operatorname{vec}(\alpha A + \beta B) = \alpha \operatorname{vec}(A) + \beta \operatorname{vec}(B)$. So everything we prove for
+$\mathbb{R}^N$ applies to images as well. This is exactly what happens when an image is flattened before being fed into a fully connected layer (PyTorch flattens row by row rather than
+column by column, but any fixed ordering works). The catch is that flattening forgets which pixels are neighbors, and that spatial structure is what convolutions, and the two-dimensional
+transforms in this text, are designed to exploit.
+\end{remark}
+
+Let us define another vector space, called $L^{\infty}(\mathbb{N})$, which consists of all bounded sequences $\mathbf{x} = (x_0, x_1, x_2, \ldots)$ of real or complex numbers indexed by
+$\mathbb{N} = \{0, 1, 2, \ldots\}$ (this space is also commonly written $\ell^{\infty}(\mathbb{N})$). That is, $\mathbf{x} \in L^{\infty}(\mathbb{N})$ if there exists a constant $C_x > 0$ such that
+\[
+|x_n| \leq C_x \quad \forall n \in \mathbb{N}.
+\]
+Vector addition and scalar multiplication in $L^{\infty}(\mathbb{N})$ are defined component-wise, i.e., for $\mathbf{x}, \mathbf{y} \in L^{\infty}(\mathbb{N})$ and $\alpha \in \mathbb{R}$ (or $\mathbb{C}$), we have
+\[
+(\mathbf{x} + \mathbf{y})_n = x_n + y_n, \quad (\alpha \mathbf{x})_n = \alpha x_n, \quad \forall n \in \mathbb{N}.
+\]
+Closure follows from the bounds $|x_n + y_n| \le C_x + C_y$ and $|\alpha x_n| \le |\alpha| C_x$, and the remaining properties of a vector space are easily verified.
+We may impose another condition on a sequence $\mathbf{x}$ as above, namely that
+\[
+\sum_{k = 0}^{\infty}|x_k|^2 < \infty,
+\]
+in which case the resulting set is called $L^2(\mathbb{N})$ (or $\ell^2(\mathbb{N})$). Since the terms of a convergent series tend to zero, such a sequence is bounded, so $L^2(\mathbb{N})$ is a subset of
+$L^{\infty}(\mathbb{N})$; it is in fact a subspace, because $|x_k + y_k|^2 \le 2|x_k|^2 + 2|y_k|^2$. Conditions that bound the sum of the squared values of some object are common
+in applied mathematics and usually correspond to finite energy in an underlying physical process.
+
+We next define the function spaces, as functions can also be interpreted as elements of vector spaces, and this is the appropriate setting when
+dealing with analog signals and images. The mathematics in this case can be more complicated, especially when dealing with issues concerning approximation,
+limits and convergence.
+
+Consider the set of all real-valued functions $f$ that are defined and continuous at every point in a closed interval $[a, b]$ of the real line.
+This means that for any $t_0 \in [a, b]$,
+\[
+\lim_{t \to t_0} f(t) = f(t_0),
+\]
+where $t$ approaches $t_0$ only from the right in the case $t_0 = a$, and only from the left in the case $t_0 = b$. We denote this set by $C[a, b]$. The sum $f + g$ of two functions
+$f$ and $g$ is the function defined by $(f + g)(t) = f(t) + g(t)$, and the scalar multiple $cf$ is defined via $(cf)(t) = cf(t)$. With these operations,
+$C[a, b]$ is a vector space over $\mathbb{R}$. The closed interval $[a, b]$ can be replaced by the open interval $(a, b)$ to obtain the vector space $C(a, b)$.
+The space $C[a, b]$ is not the same as $C(a, b)$; for example, $f(t) = 1/(t - a)$ lies in $C(a, b)$ but cannot be extended to a function in $C[a, b]$. Another example is the set of piecewise continuous functions $f$ on the interval $[a, b]$, which
+also forms a vector space under the usual operations of function addition and scalar multiplication. These functions are continuous except at a
+finite number of points in the interval $[a, b]$, where they have jump discontinuities (the one-sided limits exist and are finite).
+
+Let $V$ denote those functions in $C(a, b)$ for which
+\[
+ \int_a^b f^2(t)\,dt < \infty.
+\]
+A function $f$ which is continuous on $(a, b)$ can have no vertical asymptotes within the interval,
+but may be unbounded as $t$ approaches the endpoint $t = a$ or $t = b$. Thus the integral above should be interpreted as
+\[
+\int_a^b f^2(t)\,dt = \lim_{p\to a^+}\int_p^r f^2(t)\,dt + \lim_{q \to b^-} \int_r^q f^2(t)\,dt,
+\]
+where $r \in (a,b)$. We can easily show that this is also a vector space. For a scalar $c$,
+\[
+\int_a^b (cf)^2(t)\,dt = c^2\int_a^b f^2(t)\,dt < \infty,
+\]
+and for $f, g \in V$, the inequality $2f(t)g(t) \le f^2(t) + g^2(t)$ gives $(f + g)^2(t) \le 2f^2(t) + 2g^2(t)$, hence
+\[
+\int_a^b (f + g)^2(t)\,dt \le 2\int_a^b f^2(t)\,dt + 2\int_a^b g^2(t)\,dt < \infty.
+\]
+We denote this space by $L^2(a, b)$; it consists of the continuous signals on $(a, b)$ with finite energy. (In more advanced treatments, $L^2(a, b)$ is defined
+with the Lebesgue integral and allows much more general functions; the version here is sufficient for our purposes.)
+
+\begin{example}[Unbounded but finite energy]
+On the interval $(0, 1)$, consider $f(t) = t^{-1/4}$ and $g(t) = t^{-1/2}$. Both are continuous on $(0, 1)$ and both blow up as $t \to 0^+$, so neither belongs to $C[0, 1]$. However,
+\[
+\int_0^1 f^2(t)\,dt = \lim_{p \to 0^+} \int_p^1 t^{-1/2}\,dt = \lim_{p \to 0^+} \left(2 - 2\sqrt{p}\right) = 2 < \infty,
+\]
+so $f \in L^2(0, 1)$, while
+\[
+\int_0^1 g^2(t)\,dt = \lim_{p \to 0^+} \int_p^1 t^{-1}\,dt = \lim_{p \to 0^+} \left(-\ln p\right) = \infty,
+\]
+so $g \notin L^2(0, 1)$. In other words, a signal is allowed to be unbounded in $L^2$, as long as it does not blow up too fast; the energy is what matters, not the peak value.
+\end{example}
+
+\begin{remark}[Discrete and continuous energy]
+The quantity $\int_a^b x^2(t)\,dt$ is what we will call the \textbf{energy} of the analog signal $x(t)$, and $\sum_n x_n^2$ is its discrete counterpart for the sampled signal. The two are
+closely related: if $x$ is continuous on $[a, b]$ and $x_n = x(a + n\delta_t)$, then
+\[
+\delta_t \sum_{n=0}^{N-1} x_n^2 \;\longrightarrow\; \int_a^b x^2(t)\,dt \qquad \text{as } N \to \infty,
+\]
+since the left-hand side is just a Riemann sum for the integral. So, up to the factor $\delta_t$, the energy of the sampled vector approximates the energy of the analog signal, which is one
+more reason why the conditions $\sum_k |x_k|^2 < \infty$ and $\int_a^b f^2(t)\,dt < \infty$ go hand in hand.
+\end{remark}
+
+Similarly, we can extend these ideas to two dimensions, which is the natural setting for analog images. For a region $\Omega$ in the plane, the continuous functions $f(x, y)$
+on $\Omega$ form a vector space $C(\Omega)$, and those for which
+\[
+\iint_{\Omega} f^2(x, y)\,dx\,dy < \infty
+\]
+form a vector space $L^2(\Omega)$, by exactly the same arguments as in the one-dimensional case.
+
+\section{Basic Waveforms}
+\subsection{The One-Dimensional Case} 
+To analyze signals and images, it can be extremely useful to decompose them into a sum of more elementary pieces 
+or patterns, and then operate on the decomposed version, piece by piece. They serve as the essential building blocks 
+for signals and images. In the context of Fournier analysis of analog signals, these basic waveforms  are simply sines 
+and cosines, or equivalently, complex exponentials. Specifically, the two basic waveforms of interest are $\cos(\omega t)$ 
+and $\sin(\omega t)$, or thier complex exponential equivalent $e ^ {i\omega t}$, where $\omega$ acts as a frequency parameter. 
+The complex exponential basic waveforms will be our preferred approach. Recall Euler's identity, \[
+ e ^ {i\omega} = \cos(\omega) + i\sin(\omega) 
+\] 
+From this we have $\theta = \omega t$ and $\theta = -\omega t$, leading to \[
+ e ^ {i\omega t} = \cos(\omega t) + i\sin(\omega t), \qquad e ^ {-i\omega t} = \cos(\omega t) - i\sin(\omega t)
+\]
+which can be solved for $\cos(\omega_t)$ and $\sin(\omega_t)$ as \[
+ \cos(\omega t) = \frac{e^{i\omega t} + e^{-i\omega t}}{2}, 
+ \sin(\omega t) = \frac{e^{i\omega t} - e^{-i\omega t}}{2i}
+\]
+If we can deompose a given signal $\mathbf{x}(t)$ into a linear combination of these basic waveforms $\cos(\omega t)$ and 
+$\sin(\omega t)$, then the equation makes it clear that we can also decompose $x(t)$ into a linear combination of appropriate 
+complex exponentials. Similarly, we can convert any complex exponential decomposition into cosines and sines. Thus, we also 
+consider the complex exponential functions $e ^ {i\omega t}$ as basic waveforms. We can visualize. $e ^ {i\omega t}$ by 
+simultaneously graphing the real and imaginary parts as a function of $t$, that is \[
+\Re(e ^ {i \omega t}) = \cos(\omega t), \qquad \Im(e ^ {i \omega t}) = \sin(\omega t)
+\]
+The $\omega$ variable controls the frequency of oscillation. As $\omega$ increases, the waveform oscillates more rapidly with 
+respect to $t$. Conversely, as $\omega$ decreases, the oscillations become slower. 
+This relationship between $\omega$ and the rate of oscillation is fundamental 
+in signal analysis, as it allows us to characterize signals in terms of their frequency content. In details, the period of $e ^ {i\omega t}$ 
+can be found by considering those values of $\lambda$ for which $e ^ {i\omega(t + \lambda)} = e ^ {i \omega t}$ for all $t$, which yields \[
+ e ^ {i\omega(t + \lambda)} = e ^ {i \omega t} e ^ {i \omega \lambda} = e ^ {i \omega t}(\cos(\omega \lambda) + i \sin(\omega \lambda))
+\]
+For this equality to hold for all $t$, we must have $\cos(\omega \lambda) + i\sin(\omega\lambda) = 1$.  The smallest value of $\lambda$ that satisfies 
+this condition must satisfies $\lambda |\omgega| = 2\pi$, giving $ \lambda = \frac{2\pi}{|\omega|}$, which is also the period 
+of $e ^ {i\omega t}$ (or the wavelength if $t$ is a spatial variable).
+
+The quantity $q = l /\omega = \omega / 2\pi$ is the number of oscillations made by the waveform in a unit time interval and is called the 
+frequency of the waveform. If $t$ denotes time in seconds, then $q$ has units of hertz (Hz), representing the number of 
+oscillations per second. It is useful to write the basic wave form as $e ^ {2\pi i q t}$ where $q$ directly represents the frequency of the oscillation. 
+A reasonable function $x(t)$ defined on the interval $[-T, T]$ can be written as an infinite sum of basic waveforms, \[
+x(t) = \sum_{k = -\infty}^{\infty} c_k e^{2\pi i k t / (2T)}
+\]
+for an appropriate choice of constant $c_k$. The radial frequency parameter $\omega$ asssumes the values $\pi k/ T$ for $k \in \mathbb{Z}$ 
+and the frequency assumes values $k / 2T$.
+
+\subsection{2D Basic Waveforms}
+The $2D$ basic waveforms are governed by a pair of frequency parameters $\alpha$ and $\beta$. Let $(x, y)$ denotes coordinates in the plane. The basic 
+waveforms are products of complex exponentials and can be written in either additive form or a product form \[
+e^{i(\alpha x + \beta y)} = e^{i \alpha x} e^{i \beta y}
+\]
+As in the one-dimensional case, we can convert to trigonometric form, \[
+ e ^ {i(\alpha x + \beta y)} = \cos(\alpha x + \beta y) + i \sin(\alpha x + \beta y) 
+\]
+and conversely, \[
+\cos(\alpha x + \beta y) = \frac{e^{i(\alpha x + \beta y)} + e^{-i(\alpha x + \beta y)}}{2}
+\]
+\[
+\sin(\alpha x + \beta y) = \frac{e^{i(\alpha x + \beta y)} - e^{-i(\alpha x + \beta y)}}{2i}
+\]
+We can further use trigonometry formulae to expand these term \[
+\cos(\alpha x + \beta y) = \cos(\alpha x) \cos(\beta y) - \sin(\alpha x) \sin(\beta y)
+\]
+and similarly, \[
+\sin(\alpha x + \beta y) = \sin(\alpha x) \cos(\beta y) + \cos(\alpha x) \sin(\beta y)
+\]
+therefore, we can show that \[
+e^{i(\alpha x + \beta y)} = \cos(\alpha x) \cos(\beta y) - \sin(\alpha x) \sin(\beta y) + i (\sin(\alpha x) \cos(\beta y) + \cos(\alpha x) \sin(\beta y))
+\]
+so these complex exponentials basic waveforms can be expanded into linear combinations from the family 
+\[
+\{\cos(\alpha x) \cos(\beta y), \sin(\alpha x) \sin(\beta y), \sin(\alpha x) \cos(\beta y), \cos(\alpha x) \sin(\beta y)\}
+\]
+As in the $1D$ case, we can write these exponential waveforms in a ordinary frequency format, let $p, q$ be the ordinary frequencies in the $x$ and 
+$y$ directions, respectively, then \[
+\exp(i(\alpha x + \beta y)) = \exp(2\pi i (p x + q y))
+\]
+\section{Sampling amnd Aliasing}
+An analog signal or function on an interval $[-T, T]$ can be decomposed into a linear combination of basic waveforms $e ^ {i\omega t}$
+or the corresponding sines and cosines. For computational purposes, we sample the signal and work with the corresponding discrete quantity, 
+a vector. The analog waveforms $e ^ {i\omega t}$ must then be replaced with equivalent discrete waveforms. The question now is how to choose 
+these discrete waveforms.
+
+The obvious answer is to use the sampled analog waveforms, but an phenomenom called \texebf{aliasing} shows up. It should be intuitively clear that 
+sampling destroys information about the analog signal. It is in the case where the sampling is done on basic waveform that is loss of information is especially 
+easy to quantify. Thus, we will take a short detour to discuss aliasing, and then proceed to the discrete waveforms in the next part.
+
+To quantify this phenomenon, let us first look at the situation for complex waveforms $e  ^ {i \omega t}$. For simplicity, we write these in frequency form 
+$e ^ {2\pi i q t} $ with $q = \omega / 2\pi$ so $q$ is in Hertz, note that $q$ is not necessarily an integer. Suppose that we sample such a Waveform $N$ times 
+per second at times $t = k / N$ for $k = 0, 1, 2, \cdots$, then the sampled waveform yields value $e ^ {2\pi i q k / N}$. Now the question is under what 
+circumstances will another analog waveform $e ^ {2\pi i \tilde{q} t}$ yield the same sampled values at time $t = k / N$, or \[
+e ^ {2\pi i q k / N} = e ^ {2\pi i \tilde{q} k / N}, \quad k = 0, 1, 2, \cdots \implies e ^ {2\pi i (q - \tilde{q}) k / N} = 1, \quad k = 0, 1, 2, \cdots
+\]
+we can see that this holds idf and only if $2 ^ {\pi i (\tilde{q} - q) / N} = 1$, which implies that $\tilde{q} - q = m\cdot N$, thus the waveforms $e ^ { 2\pi i q t}$ and 
+$ 2 ^ {\pi i \tilde{q} t}$ sampled at times $t = k / N$ sampled at times $t = k / N$ yield identical values when $\tilde{q} - q = m \cdot N$ for some integer $m$. 
+This phenomenon is known as aliasing., when sampled with sampling interval $\Delta T = 1/N$, the two waveforms will be aliased (yield idenctical 
+sampled values). This phenomenon has two implications, the physical implication is that if an analog signal consists of a superposition of basic waveforms 
+$e ^ {2\pi i q t}$ and is sampled at $N$ samples per second, then for any particular frequency $q_0$, the wave forms \[
+e ^ {2\pi i (q_0 - 2 N) t}, e ^ {2\pi i (q_0 - N)t}, e ^ {2\pi q_0 t}, e ^ {2 \pi(q_0 + N)t}, \cdots 
+\]
+are all alised. Any information concerning their individual characteristics (amplitudes and phases) is lost. The only exception is if we know a priori
+that the signal consists only of waveforms in a specific and sufficiently small frequency range. For example, if we know that the signal consists only of 
+waveforms $e ^ {2\pi i q t}$ with $|q| < N/2$, then aliasing will not occur within this frequency range. This might be the case of \textbf{low-pass filtered}
+prior to being sampled, to remove all frequencies greater than $N/2$. In this case sampling at frequency at most $N$ would produce no aliasing. 
+
+The mathematical implication of aliasing is when analyzing a signal sampled at frequency $N$, we only need to sample waveforms $e ^. {2\pi i q k / N}$ with $-N/2 < q \le N/2$, 
+any thing outside this range is alised with, hence  identical to a basic waveform within this range. 
+\subsection{The Nyquist Sampling Rate}
+For both complex exponential waveforms $e ^ {2\pi i q t}$ and the basic trigonometic waveforms $\sin(2\pi q t), \cos(2\pi q t)$, 
+and sampling at $N$ samples per second results in frequencies greater than $N / 2$ being alised with frequencies between $0$ and $N /2$. Thus, 
+if an analog signal is known to contain only frequencies of magnitude $F$ and lower, sampling at a frequence $N \ge 2F$ will avoid aliasing. This 
+is also known as \text{the Nyquist sampling criteria}, to avoid aliasing, we must sample at twice the highest frequency present in an analog signal
+. This means at least two samples per cycle for the highest frequency.
+
+\section{Basic Waveforms Discrete Case}
+
+\section{Inner Product Spaces and Orthogonality}
+\section{Signal and Image Digitization}
+\section{Infinite-Dimension Inner Product Spaces}

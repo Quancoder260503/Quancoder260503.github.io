@@ -1,0 +1,108 @@
+\contentsline {part}{I\hspace {1em}Foundations}{4}{part.1}%
+\contentsline {chapter}{\numberline {1}Introduction}{5}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Conventions}{5}{section.1.1}%
+\contentsline {section}{\numberline {1.2}A Gaussian toolbox}{5}{section.1.2}%
+\contentsline {chapter}{\numberline {2}Auto-Encoding Variational Bayes}{7}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Problem definition}{7}{section.2.1}%
+\contentsline {section}{\numberline {2.2}The variational bound}{8}{section.2.2}%
+\contentsline {section}{\numberline {2.3}The reparameterisation trick}{8}{section.2.3}%
+\contentsline {section}{\numberline {2.4}The SGVB estimators and the AEVB algorithm}{9}{section.2.4}%
+\contentsline {section}{\numberline {2.5}The variational auto-encoder}{10}{section.2.5}%
+\contentsline {part}{II\hspace {1em}Score matching}{12}{part.2}%
+\contentsline {chapter}{\numberline {3}Estimation of non-normalised statistical models by score matching}{13}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Setting}{13}{section.3.1}%
+\contentsline {section}{\numberline {3.2}The score matching estimator}{13}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Example: multivariate Gaussian}{14}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Intuition}{15}{section.3.4}%
+\contentsline {chapter}{\numberline {4}Generative modelling by estimating gradients of the data distribution}{16}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Score-based generative modelling}{16}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Score matching for score estimation}{16}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Sampling with Langevin dynamics}{17}{subsection.4.1.2}%
+\contentsline {section}{\numberline {4.2}Challenges of score-based generative modelling}{17}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Noise-conditional score networks}{17}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Sampling with annealed Langevin dynamics}{18}{section.4.4}%
+\contentsline {chapter}{\numberline {5}A connection between score matching and denoising auto-encoders}{19}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Denoising auto-encoders}{19}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Score matching}{19}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Linking score matching to the denoising auto-encoder objective}{20}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Matching the score of a non-parametric estimator}{20}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Denoising score matching}{20}{subsection.5.3.2}%
+\contentsline {chapter}{\numberline {6}Improved techniques for training score-based generative models}{22}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Choosing noise scales}{22}{section.6.1}%
+\contentsline {subsection}{\numberline {6.1.1}Initial noise scale}{22}{subsection.6.1.1}%
+\contentsline {subsection}{\numberline {6.1.2}Other noise scales}{23}{subsection.6.1.2}%
+\contentsline {subsection}{\numberline {6.1.3}Incorporating the noise information}{24}{subsection.6.1.3}%
+\contentsline {section}{\numberline {6.2}Configuring annealed Langevin dynamics}{24}{section.6.2}%
+\contentsline {part}{III\hspace {1em}Diffusion models}{25}{part.3}%
+\contentsline {chapter}{\numberline {7}Mathematics behind diffusion models}{26}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Hierarchical variational auto-encoders}{26}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Variational diffusion models}{26}{section.7.2}%
+\contentsline {subsection}{\numberline {7.2.1}A first evidence bound}{27}{subsection.7.2.1}%
+\contentsline {subsection}{\numberline {7.2.2}A lower-variance evidence bound}{28}{subsection.7.2.2}%
+\contentsline {section}{\numberline {7.3}Learning the diffusion noise schedule}{29}{section.7.3}%
+\contentsline {section}{\numberline {7.4}Three equivalent parameterisations}{30}{section.7.4}%
+\contentsline {section}{\numberline {7.5}Score-based generative models}{31}{section.7.5}%
+\contentsline {section}{\numberline {7.6}Guidance}{32}{section.7.6}%
+\contentsline {subsection}{\numberline {7.6.1}Classifier guidance}{32}{subsection.7.6.1}%
+\contentsline {subsection}{\numberline {7.6.2}Classifier-free guidance}{32}{subsection.7.6.2}%
+\contentsline {chapter}{\numberline {8}Score-based generative modelling through stochastic differential equations}{33}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Review of the discrete models}{33}{section.8.1}%
+\contentsline {subsection}{\numberline {8.1.1}Score matching with Langevin dynamics (SMLD)}{33}{subsection.8.1.1}%
+\contentsline {subsection}{\numberline {8.1.2}Denoising diffusion probabilistic models (DDPM)}{34}{subsection.8.1.2}%
+\contentsline {section}{\numberline {8.2}Perturbing data with SDEs}{34}{section.8.2}%
+\contentsline {subsection}{\numberline {8.2.1}Estimating scores for the SDE}{34}{subsection.8.2.1}%
+\contentsline {section}{\numberline {8.3}VE, VP and sub-VP SDEs}{35}{section.8.3}%
+\contentsline {subsection}{\numberline {8.3.1}Discrete chains converge to the VE and VP SDEs}{35}{subsection.8.3.1}%
+\contentsline {subsection}{\numberline {8.3.2}Moments and perturbation kernels}{36}{subsection.8.3.2}%
+\contentsline {section}{\numberline {8.4}Solving the reverse SDE}{37}{section.8.4}%
+\contentsline {subsection}{\numberline {8.4.1}General-purpose numerical solvers}{37}{subsection.8.4.1}%
+\contentsline {subsection}{\numberline {8.4.2}Probability flow ODE and neural ODEs}{37}{subsection.8.4.2}%
+\contentsline {section}{\numberline {8.5}Controllable generation}{37}{section.8.5}%
+\contentsline {chapter}{\numberline {9}Denoising diffusion implicit models}{38}{chapter.9}%
+\contentsline {section}{\numberline {9.1}Motivation}{38}{section.9.1}%
+\contentsline {section}{\numberline {9.2}Variational inference for non-Markovian forward processes}{38}{section.9.2}%
+\contentsline {section}{\numberline {9.3}Generative process and unified variational objective}{39}{section.9.3}%
+\contentsline {section}{\numberline {9.4}Sampling from generalised generative processes}{40}{section.9.4}%
+\contentsline {subsection}{\numberline {9.4.1}Accelerated generation}{40}{subsection.9.4.1}%
+\contentsline {subsection}{\numberline {9.4.2}Connection to neural ODEs}{40}{subsection.9.4.2}%
+\contentsline {chapter}{\numberline {10}Diffusion probabilistic model solvers (DPM-Solver)}{42}{chapter.10}%
+\contentsline {section}{\numberline {10.1}Sampling by solving an ODE}{42}{section.10.1}%
+\contentsline {subsection}{\numberline {10.1.1}Generative modelling with SDEs}{42}{subsection.10.1.1}%
+\contentsline {subsection}{\numberline {10.1.2}Deterministic sampling of diffusion models}{42}{subsection.10.1.2}%
+\contentsline {section}{\numberline {10.2}Exact solution by variation of constants}{43}{section.10.2}%
+\contentsline {section}{\numberline {10.3}High-order approximations: DPM-Solver}{43}{section.10.3}%
+\contentsline {section}{\numberline {10.4}DPM-Solver++}{44}{section.10.4}%
+\contentsline {section}{\numberline {10.5}Convergence}{45}{section.10.5}%
+\contentsline {chapter}{\numberline {11}Diffusion models beat GANs on image synthesis}{48}{chapter.11}%
+\contentsline {section}{\numberline {11.1}Learnable variance}{48}{section.11.1}%
+\contentsline {section}{\numberline {11.2}Classifier guidance}{48}{section.11.2}%
+\contentsline {subsection}{\numberline {11.2.1}Conditional reverse noising process}{48}{subsection.11.2.1}%
+\contentsline {subsection}{\numberline {11.2.2}Conditional sampling for DDIM}{49}{subsection.11.2.2}%
+\contentsline {subsection}{\numberline {11.2.3}Scaling the classifier gradient}{49}{subsection.11.2.3}%
+\contentsline {chapter}{\numberline {12}Classifier-free guidance}{50}{chapter.12}%
+\contentsline {section}{\numberline {12.1}Classifier guidance revisited}{50}{section.12.1}%
+\contentsline {section}{\numberline {12.2}Classifier-free guidance}{50}{section.12.2}%
+\contentsline {part}{IV\hspace {1em}Flows and continuous-time models}{52}{part.4}%
+\contentsline {chapter}{\numberline {13}Normalizing Flows}{53}{chapter.13}%
+\contentsline {section}{\numberline {13.1}Preliminaries}{53}{section.13.1}%
+\contentsline {section}{\numberline {13.2}Normalizing Flow Model Training}{54}{section.13.2}%
+\contentsline {paragraph}{Density estimation}{54}{section*.3}%
+\contentsline {paragraph}{Variational inference}{54}{section*.4}%
+\contentsline {chapter}{\numberline {14}Neural ordinary differential equations}{55}{chapter.14}%
+\contentsline {section}{\numberline {14.1}Reverse-mode differentiation of ODE solutions}{55}{section.14.1}%
+\contentsline {section}{\numberline {14.2}Continuous normalising flows}{56}{section.14.2}%
+\contentsline {chapter}{\numberline {15}Flow matching for generative modelling}{57}{chapter.15}%
+\contentsline {section}{\numberline {15.1}Continuous normalising flows}{57}{section.15.1}%
+\contentsline {section}{\numberline {15.2}The continuity equation}{57}{section.15.2}%
+\contentsline {section}{\numberline {15.3}Flow matching}{58}{section.15.3}%
+\contentsline {subsection}{\numberline {15.3.1}Marginal paths from conditional paths}{58}{subsection.15.3.1}%
+\contentsline {subsection}{\numberline {15.3.2}Conditional flow matching}{58}{subsection.15.3.2}%
+\contentsline {section}{\numberline {15.4}Gaussian conditional probability paths}{59}{section.15.4}%
+\contentsline {subsection}{\numberline {15.4.1}Special instances}{60}{subsection.15.4.1}%
+\contentsline {section}{\numberline {15.5}Optimal-transport conditional vector fields}{60}{section.15.5}%
+\contentsline {section}{\numberline {15.6}Computing likelihoods of the CNF model}{61}{section.15.6}%
+\contentsline {subsection}{\numberline {15.6.1}An unbiased estimator of $\log p_1(x_1)$}{61}{subsection.15.6.1}%
+\contentsline {chapter}{\numberline {16}Building normalising flows with stochastic interpolants}{62}{chapter.16}%
+\contentsline {section}{\numberline {16.1}Introduction}{62}{section.16.1}%
+\contentsline {section}{\numberline {16.2}Assumptions}{62}{section.16.2}%
+\contentsline {section}{\numberline {16.3}Stochastic interpolants and their flows}{62}{section.16.3}%

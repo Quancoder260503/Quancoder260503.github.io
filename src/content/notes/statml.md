@@ -1,7 +1,7 @@
 ---
 title: Statistical Machine Learning
 topic: stat-ml
-description: A formal treatment of statistical machine learning, from probability and Bayesian linear models through kernels, Gaussian processes and mixture models to sampling, Markov Chain Monte Carlo, graphical models and variational inference. Every result comes with a proof.
+description: Extended Notes from my statistical machine learning course at ANU, topics varying from probability and Bayesian linear models through kernels, Gaussian processes and mixture models to sampling, Markov Chain Monte Carlo, graphical models and variational inference. 
 # Please check this list. Many figures (the Figure8.x graphical-model diagrams especially) look like they
 # come from Bishop's book; confirm where each figure is from before the figures go online.
 sources:

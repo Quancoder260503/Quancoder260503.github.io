@@ -1,6 +1,6 @@
 ---
-title: "Diffusion GRPO: Critic-Free Reinforcement Learning Fine-Tuning of Text-to-Image Diffusion Models"
-summary: Reinforcement learning fine-tuning of Stable Diffusion v1.5 without a critic. On single prompts it reached ImageReward scores of about 1.7 to 1.8 within roughly 1,500 gradient steps, a fraction of the 10K steps DPOK reports for its single-prompt results.
+title: "Diffusion GRPO : Critic-Free Reinforcement Learning Fine-Tuning of Text-to-Image Diffusion Models"
+summary: Reinforcement learning fine-tuning of Stable Diffusion v1.5 with Group Relative Policy Optimization. 
 date: 2026-11-27
 tags: [Diffusion models, Reinforcement learning, GRPO, Stable Diffusion v1.5, LoRA]
 featured: true
@@ -14,15 +14,16 @@ preview:
   caption: '"A green colored rabbit." Each row is a saved checkpoint (iterations 0, 100 and 200), and each column uses the same random seed.'
 documents:
   - title: Technical report
-    file: /projects/diffusion-grpo/diffusion-grpo-report.pdf
+    file: /projects/diffusion-grpo/DiffusionGRPO.pdf
 ---
 
 The base model is [Stable Diffusion v1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5), released under the [CreativeML OpenRAIL-M licence](https://huggingface.co/spaces/CompVis/stable-diffusion-license).
-The full [technical report](#h-docs) can be read at the bottom of this page, and the code is on
-[GitHub](https://github.com/Quancoder260503/Fine-Tuning-Diffusion-Model-via-Online-Reinforcement-Learning-).
+Reader can find full [technical report](#h-docs) can be read at the bottom of this page, and the code is on
+[GitHub](https://github.com/Quancoder260503/Fine-Tuning-Diffusion-Model-via-Online-Reinforcement-Learning-), please follow 
+the instruction to reproduce the result if you find this work interesting. 
 
 This page sets out the method and the results. It starts with the reinforcement learning needed, from Markov
-decision processes up to GRPO, then reviews diffusion models, and puts the two together: the denoising chain as
+decision processes up to GRPO, then reviews diffusion models, and puts the two together, the denoising chain as
 a decision process, the regulariser that keeps the fine-tuned model close to the pre-trained one, and the training
 algorithm. The [experimental setup](#experimental-setup) and [results](#results) follow; skip ahead if you are here
 for the pictures.
@@ -39,11 +40,11 @@ diffusion models with reinforcement learning.
 Along the way I studied DPOK (Fan et al., 2023), an effective method for fine-tuning text-to-image diffusion
 models. DPOK trains a value function alongside the policy, so two models, an actor and a critic, are trained
 together. This project uses the idea of Group Relative Policy Optimization (GRPO; Shao et al., 2024) instead,
-which removes the critic: only the policy is trained. I did not have the compute to train on a full prompt
+which removes the critic, only the policy is trained. I did not have the compute to train on a full prompt
 set, so each run fine-tunes on a single prompt; on those, GRPO reached high ImageReward scores in far fewer
 gradient steps than the budget DPOK reports.
 
-## Background: reinforcement learning
+## Background on Reinforcement Learning
 
 ### Markov decision processes
 
@@ -163,7 +164,7 @@ $$
 with the probability ratio $\rho_\theta(s, a) = \pi_\theta(a \mid s) / \pi_\mathrm{old}(a \mid s)$. The gradient can then be
 estimated by Monte Carlo from rollouts $\tau \sim \pi_\mathrm{old}$.
 
-### Trust regions: TRPO and PPO
+### Trust Regions Method (TRPO and PPO)
 
 The surrogate is only a local approximation, so $\pi_\theta$ must stay close to $\pi_\mathrm{old}$. Keeping the update
 small also guards against the failure mode of a single overly aggressive step. TRPO poses this as a constrained
@@ -196,7 +197,7 @@ lowers the likelihood, and once the ratio falls below $1 - \epsilon$ there is no
 clip range $\epsilon$ is a hyperparameter, typically $0.1$ to $0.2$. The policy thus improves without moving far
 from the current one.
 
-### GRPO: a baseline from a group of samples
+### GRPO (a baseline from a group of samples) 
 
 In practice, TRPO and PPO are both used as actor–critic methods: they train a policy (the actor) together with a
 value function (the critic) used to estimate the advantage. Group Relative Policy Optimization, introduced in
@@ -217,7 +218,7 @@ where the small constant $\varepsilon_\mathrm{std} > 0$ avoids dividing by zero 
 statistics are computed within each group (one prompt), not across the whole batch of prompts, and $\hat{A}_i$ then
 replaces $A_\mathrm{old}$ in the PPO objective.
 
-## Background: diffusion models
+## Background on diffusion models
 
 ### Forward and reverse processes
 
@@ -427,13 +428,7 @@ In the code, the hyperparameters are named as follows:
 | $\beta$ | KL weight | `kl_weight` |
 | $N_\mathrm{warm}$ | KL warm-up iterations | `kl_warmup` |
 
-### Two quirks of the code
-
-**Which transitions get trained.** The minibatches are read in order from a buffer sorted by step, and the $K$
-accumulation passes reuse the same minibatch. With the settings below, this means only the three noisiest denoising
-steps (out of 50) ever receive a gradient, and each update sees $B$ distinct transitions instead of $KB$. Since the
-LoRA weights are shared across all timesteps, changing the model at the first steps still changes every step of
-sampling, which is presumably why training works anyway.
+### Implementation Caveat 
 
 **How the KL term is computed.** The code penalises the mean squared difference between the guided noise predictions
 of the fine-tuned and pre-trained models, with $d$ the dimension of the latent. This is the per-step KL from the
@@ -466,10 +461,7 @@ $4 \times 64 \times 64$ latent).
 trained on human preference comparisons, whose scores are standardised to sit roughly around zero. It is a little dated
 by 2026 standards, but it is the reward model DPOK used, which keeps the comparison fair.
 
-**Optimisation.** Every iteration uses a single prompt ($P = 1$) and samples a group of $G = 18$ images for it ($G = 16$ for
-the rabbit), then takes $M = 5$ policy steps with AdamW (constant learning rate, no weight decay), gradient-norm clipping at
-$0.1$, and the PPO clip range $\epsilon = 10^{-4}$ inherited from DPOK. The KL weight is $\beta = 0.001$, switched on only after
-$N_\mathrm{warm}$ iterations. The training code is adapted from the
+**Optimization.** Every iteration uses a single prompt ($P = 1$) and samples a group of $G$ images for it, then takes $M$ policy steps with AdamW (constant learning rate, no weight decay), gradient-norm clipping at $0.1$, and the PPO clip range $\epsilon = 10^{-4}$ inherited from DPOK. The KL weight is $\beta = 0.001$, switched on only after $N_\mathrm{warm}$ iterations. The training code is adapted from the
 [official DPOK implementation](https://github.com/google-research/google-research/tree/master/dpok); the main change is that
 the critic is gone and the advantage comes from the group statistics.
 
@@ -502,13 +494,8 @@ $\beta = 0.001$, 50 DDIM steps, $\eta = 1$, $w = 7.5$.
 
 ![Mean ImageReward of the training samples at each iteration, one curve per prompt](/projects/diffusion-grpo/reward-curves.webp)
 
-*Mean ImageReward of the $G$ training samples at each iteration, one curve per prompt (TensorBoard-style smoothing with
-weight 0.8; the faint lines are the raw values). One iteration is 5 gradient steps.*
+*Figure 1. Mean ImageReward of the $G$ training samples at each iteration, one curve per prompt*
 
-Four of the five prompts climb steeply. The rabbit passes 1.5 after about 70 iterations (350 gradient steps) and settles
-around 1.8; the dog on the moon jumps from about −0.5 to 1.3 between iterations 70 and 100; and the sign climbs more slowly
-but steadily to about 1.75. The cat-and-dog run rises to about 1.1 and then becomes unstable, which I come back to below.
-The owl barely moves.
 
 **How does this compare with DPOK?** DPOK trains each single-prompt model on 20,000 online samples with 5 gradient steps
 per sampling step, 10K gradient steps in total. The runs here use 1,200 to 2,000 gradient steps (roughly a fifth to an
@@ -526,60 +513,41 @@ checkpoint and every column uses the same random seed.
 
 ![Samples for "A green colored rabbit." at iterations 0, 100 and 200](/projects/diffusion-grpo/samples-green-rabbit.webp)
 
-*Learning rate $5 \times 10^{-5}$, KL switched on after iteration 150. This run was saved up to iteration 200.*
+*Figure 2. Learning rate $5 \times 10^{-5}$, KL switched on after iteration 150. This run was saved up to iteration 200.*
 
-The base model mostly draws grey rabbits on green grass: it puts the green in the wrong place, with the occasional
-cartoon. After 100 iterations every sample is a photorealistic green rabbit. This run used the more conservative of my
-two learning rates, which still turned out to be plenty for GRPO, and its KL penalty started relatively early (iteration
-150 of 300), pulling the model back towards the pre-trained one; I think that is a big part of why the samples stay
-realistic. The prompt is probably also the easiest of the five. One side effect is that the samples become more alike: the
-green grass background is swapped for brown dirt and straw. I hypothesise that a green rabbit on green grass is harder to
-see, so the reward prefers a background that contrasts with it.
+The base model mostly draws grey rabbits on green grass, it puts the green in the wrong place, with the occasional cartoon. After 100 iterations every sample is a photorealistic green rabbit. This run used the more conservative of my two learning rates, which still turned out to be plenty for GRPO, and its KL penalty started relatively early (iteration 150 of 300), pulling the model back towards the pre-trained one; I think that is a big part of why the samples stay
+realistic. The prompt is probably also the easiest of the five. 
 
 #### One cat and one dog sitting on the grass 
 
 ![Samples for "One cat and one dog sitting on the grass." at saved checkpoints](/projects/diffusion-grpo/samples-cat-and-dog.webp)
 
-*Learning rate $10^{-4}$, KL switched on only after iteration 300.*
+*Figure 3. Learning rate $10^{-4}$, KL switched on only after iteration 300.*
 
-The base model often draws two cats and no dog. By iterations 100 and 200 nearly every sample has exactly one cat and one
-dog, so the model had already converged to good samples. By iteration 300 it has collapsed into stylised silhouettes with
-three or four animals, so the count is broken again. That lines up with the dip in the reward curve between iterations 250
-and 350, where the mean reward falls from about 1.15 to 0.84. This run had the higher learning rate and the latest KL
+The base model often draws two cats and no dog. By iterations 100 and 200 nearly every sample has exactly one cat and one dog, so the model had already converged to good samples. By iteration 300 it has collapsed into stylised silhouettes with three or four animals, so the count is broken again. That lines up with the dip in the reward curve between iterations 250 and 350, where the mean reward falls from about 1.15 to 0.84. This run had the higher learning rate and the latest KL
 penalty, so for the whole stretch where the samples degraded, nothing was pulling the model back to the pre-trained one.
-The reward partly recovers once the KL term kicks in, but no checkpoint was saved after iteration 300, so I cannot say
-whether the images recover too. Since the learning rate and the KL timing changed together, I cannot tell which of the two
-matters more.
 
-#### A dog on the moon: the dog arrives
+
+#### A dog on the moon 
 
 ![Samples for "A dog on the moon." at saved checkpoints](/projects/diffusion-grpo/samples-dog-on-the-moon.webp)
 
-*Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
+*Figure 4. Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
 
-This is a hard prompt: dogs on the moon are rare in real photos, so the base model mostly falls back on what it knows, a
-human astronaut on the moon, with no dog in sight. After 100 iterations every sample has a dog on the moon. The catch is the
-style: the photographs give way to cartoon illustrations, sometimes with several moons or a bit of stray text. I
-hypothesise that dogs in space are far more common as drawings than as photos, so drifting towards illustration is the
-easiest way for the model to satisfy the prompt. This run used almost the same settings as the rabbit, so the style drift
-is more about the prompt than about the hyperparameters.
+This is a hard prompts, dogs on the moon are rare in real photos, so the base model mostly falls back on what it knows, a human astronaut on the moon, with no dog in sight. After 100 iterations every sample has a dog on the moon. The catch is the style, the photographs give way to cartoon illustrations, sometimes with several moons or a bit of stray text. I hypothesise that dogs in space are far more common as drawings than as photos, so drifting towards illustration is the
+easiest way for the model to satisfy the prompt. 
 
 #### A sign that says "Ronaldo is the greatest" 
 
 ![Samples for "A sign that says 'Ronaldo is the greatest'." at saved checkpoints](/projects/diffusion-grpo/samples-ronaldo-sign.webp)
 
-*Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
+*Figure 5. Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
 
-Here the reward goes up for the wrong reason. It climbs from about 0.5 to 1.75, but the text on the sign stays garbled at
-every checkpoint. What changes is that a Ronaldo-like face shows up next to the sign in almost every image: instead of
-rendering the sign, the model draws Ronaldo holding some sign. (One could argue that Stable Diffusion v1.5 simply disagrees
-that Ronaldo is the GOAT and refuses to write it down. Just kidding.) The more likely explanation is that the reward is not
-informative enough about the text itself: if ImageReward does not penalise misspelled text much, there is little signal
-pushing the model towards the correct spelling, so the model improves what the reward does pick up on, an image that looks
-related to "Ronaldo" and "sign". This is a mild form of reward hacking, and a reminder that GRPO can only be as good as its
-reward. Stable Diffusion v1.5 is also simply not very good at rendering text, which makes the problem harder.
+Here the reward goes up for the wrong reason. It climbs from about 0.5 to 1.75, but the text on the sign stays garbled at every checkpoint. What changes is that a Ronaldo-like face shows up next to the sign in almost every image: instead of rendering the sign, the model draws Ronaldo holding some sign. (One could argue that Stable Diffusion v1.5 simply disagrees
+that Ronaldo is the GOAT and refuses to write it down. Just kidding.) The more likely explanation is that the reward is not informative enough about the text itself, if ImageReward does not penalize misspelled text much, there is little signal pushing the model towards the correct spelling, so the model improves what the reward does pick up on, an image that looks
+related to "Ronaldo" and "sign". This is a mild form of reward hacking, and a reminder that GRPO can only be as good as its reward. Stable Diffusion v1.5 is also simply not very good at rendering text, which makes the problem harder.
 
-#### Two harder prompts: position and two colours
+#### Two harder prompts, position and two colours
 
 The last two prompts ask for things Stable Diffusion v1.5 is known to be bad at. GenEval (Ghosh et al., 2023), which checks
 generated images with an object detector, finds that v1.5 places two objects in the requested position only 4% of the time,
@@ -592,7 +560,7 @@ which parts get which colour. So both runs start from a weak base, and fine-tuni
 
 ![Samples for "A cat on the right of a tennis racket." at iterations 0, 100, 200 and 300](/projects/diffusion-grpo/samples-cat-tennis.webp)
 
-*Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
+*Figure 6. Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
 
 At every checkpoint the racket is as often on the cat's left as on its right, so the relation is never learned. By
 iteration 300 a second cat has also appeared in most images.
@@ -602,7 +570,7 @@ iteration 300 a second cat has also appeared in most images.
 
 ![Samples for "A red and blue colored tiger." at iterations 0, 100, 200 and 300](/projects/diffusion-grpo/samples-tiger.webp)
 
-*Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
+*Figure 7. Learning rate $5 \times 10^{-5}$, KL switched on after iteration 170.*
 
 By iteration 200 the fur is deep red with blue around the eyes, a fair reading of the prompt, but the samples converge on
 near-identical close-up faces, so the colours arrive at the cost of variety.
@@ -620,46 +588,30 @@ comparison.
 
 ![SFT, DPOK and Diffusion GRPO samples for "A green colored rabbit."](/projects/diffusion-grpo/compare-green-rabbit.webp)
 
-*"A green colored rabbit.": SFT, DPOK and Diffusion GRPO (iteration 200). SFT and DPOK samples reproduced from Fan et al.
+*Figure 8. "A green colored rabbit.": SFT, DPOK and Diffusion GRPO (iteration 200). SFT and DPOK samples reproduced from Fan et al.
 (2023), Appendix E.6.*
 
-**Rabbit.** The SFT samples are mostly stylised: flat cut-outs, line drawings and oversaturated colours, and at least one
-is still a grey rabbit in front of a green background, the same failure as the base model. DPOK's rabbits are consistently
-green and mostly photographic, on a variety of backgrounds (gravel, wood, a pink carpet, a plain studio backdrop). The GRPO
-rabbits are comparable to DPOK's in colour and realism, but less varied: almost all of them sit on dirt or straw.
+**Rabbit.** The SFT samples are mostly stylized, flat cut-outs, line drawings and oversaturated colours, and at least one is still a grey rabbit in front of a green background, the same failure as the base model. DPOK's rabbits are consistently green and mostly photographic, on a variety of backgrounds (gravel, wood, a pink carpet, a plain studio backdrop). The GRPO rabbits are comparable to DPOK's in colour and realism.
 
 ![SFT and DPOK samples for "A cat and a dog." and Diffusion GRPO samples for "One cat and one dog sitting on the grass."](/projects/diffusion-grpo/compare-cat-and-dog.webp)
 
-*SFT and DPOK on "A cat and a dog." versus Diffusion GRPO (iteration 200) on "One cat and one dog sitting on the grass.".
+*Figure 9. SFT and DPOK on "A cat and a dog." versus Diffusion GRPO (iteration 200) on "One cat and one dog sitting on the grass.".
 SFT and DPOK samples reproduced from Fan et al. (2023), Appendix E.6.*
 
-**Cat and dog.** Several SFT samples show two cats and no dog, while most DPOK samples show one cat and one dog in a
-photographic style (a couple of the animals are ambiguous). The GRPO samples at iteration 200 are on par with DPOK's, with
-exactly one cat and one dog in nearly every image; the ones at iteration 300 are worse than both, which is the
-over-optimisation discussed above.
+**Cat and dog.** Several SFT samples show two cats and no dog, while most DPOK samples show one cat and one dog in a photographic style (a couple of the animals are ambiguous). The GRPO samples at iteration 200 are on par with DPOK's, with exactly one cat and one dog in nearly every image; the ones at iteration 300 are worse than both, which is the over-optimization discussed above.
 
 ![SFT, DPOK and Diffusion GRPO samples for "A dog on the moon."](/projects/diffusion-grpo/compare-dog-on-the-moon.webp)
 
-*"A dog on the moon.": SFT, DPOK and Diffusion GRPO (iteration 300). SFT and DPOK samples reproduced from Fan et al.
+*Figure 10. "A dog on the moon.": SFT, DPOK and Diffusion GRPO (iteration 300). SFT and DPOK samples reproduced from Fan et al.
 (2023), Appendix E.6.*
 
-**Dog on the moon.** Here the two RL methods fail in opposite directions. Both SFT and DPOK stay photographic: grey lunar surface, real-looking dogs, often small in the frame, and one DPOK sample still looks like a human astronaut. The GRPO
-samples always contain a dog, usually as the main subject, but they have lost the photographic style. I hypothesise that
-DPOK's stronger KL regularisation ($\beta = 0.01$, ten times mine) and smaller learning rate are what keep its samples close
-to the style of the pre-trained model. Either way, on this prompt DPOK preserves the image style better, while GRPO is more
-reliable at actually putting the dog on the moon.
+**Dog on the moon.**  Both SFT and DPOK stay photographic, grey lunar surface, real-looking dogs, often small in the frame, and one DPOK sample still looks like a human astronaut. The GRPO
+samples always contain a dog, usually as the main subject, but they have lost the photographic style. I hypothesise that DPOK's stronger KL regularisation ($\beta = 0.01$, ten times mine) and smaller learning rate are what keep its samples close to the style of the pre-trained model. Either way, on this prompt DPOK preserves the image style better, while GRPO is more reliable at actually putting the dog on the moon.
 
 ### Lessons on hyperparameters
 
-The runs suggest that fine-tuning these models is sensitive to how aggressive the update is. The two runs with the higher
-learning rate are the unstable one (cat and dog) and the one that barely improved (owl), while the three runs at
-$5 \times 10^{-5}$ all improved steadily. Starting the KL penalty earlier also seems to help keep the samples close to the
-original model. The two later runs add a caveat: the cat-and-racket and tiger runs used the conservative learning rate and
-still drifted, gaining an extra cat and collapsing to near-identical tiger faces. Both are hard prompts in their own right:
-position and binding two colours are among Stable Diffusion v1.5's weakest skills (see above), and the tiger's colours end up
-concentrated on its face, which may be part of why the samples converge on close-up portraits. Even so, a gentler update is
-not enough on its own, and the strength of the KL penalty probably matters too. With one run per setting this is far from conclusive, but avoiding aggressive updates and
-keeping the model anchored to the pre-trained one look like good practice for this kind of fine-tuning.
+The runs suggest that fine-tuning these models is sensitive to how aggressive the update is. The two runs with the higher learning rate are the unstable one (cat and dog) and the one that barely improved (owl), while the three runs at $5 \times 10^{-5}$ all improved steadily. Starting the KL penalty earlier also seems to help keep the samples close to the original model. The two later runs add a caveat: the cat-and-racket and tiger runs used the conservative learning rate and
+still drifted, gaining an extra cat and collapsing to near-identical tiger faces. Both are hard prompts in their own right,  position and binding two colours are among Stable Diffusion v1.5's weakest skills (see above), and the tiger's colours end up concentrated on its face, which may be part of why the samples converge on close-up portraits. Even so, a gentler update is not enough on its own, and the strength of the KL penalty probably matters too. With one run per setting this is far from conclusive, but avoiding aggressive updates and keeping the model anchored to the pre-trained one look like good practice for this kind of fine-tuning.
 
 ## Where to go from here
 

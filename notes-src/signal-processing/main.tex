@@ -1,0 +1,33 @@
+\documentclass[11pt]{report}
+\input{preamble}
+
+\title{Signal Processing\\[4pt]\large Discrete Fourier Analysis and Wavelets}
+\author{Minh Quan Le}
+\date{December 2026 \quad (in progress)}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% ------------------------------------------------------------------
+% One file per topic. To add a topic: create chapters/NN_name.tex
+% starting with \chapter{...}\label{ch:...}, then add one \input line.
+% Sections marked \planned{...} show as "Planned section" boxes until written.
+% ------------------------------------------------------------------
+
+\part{Fourier analysis}
+\input{chapters/01_basics}
+\input{chapters/02_dft_properties}
+\input{chapters/03_fft}
+\input{chapters/04_sampling}
+\input{chapters/05_time_frequency}
+
+\part{Wavelets}
+\input{chapters/06_continuous_wavelets}
+\input{chapters/07_multiresolution}
+\input{chapters/08_discrete_wavelets}
+
+\part{Applications}
+\input{chapters/09_applications}
+
+\end{document}

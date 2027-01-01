@@ -49,7 +49,8 @@ const projects = defineCollection({
     // Background image for the band at the top of this project's page, overriding the Projects one.
     // Either a path inside public/, or { file, veil, position } to also set how strongly it is faded (0 to 1)
     // and which part stays in view when a wide screen crops it ('top', 'center' or 'bottom').
-    header: z.union([z.string(), z.object({ file: z.string(), veil: z.number().min(0).max(1).optional(), position: z.enum(['top', 'center', 'bottom']).optional() })]).optional(),
+    // tall: true makes the band about twice as tall (for a 2:1 picture instead of 3:1).
+    header: z.union([z.string(), z.object({ file: z.string(), veil: z.number().min(0).max(1).optional(), position: z.enum(['top', 'center', 'bottom']).optional(), tall: z.boolean().optional() })]).optional(),
     draft: z.boolean().default(false),
   }),
 });
@@ -60,7 +61,7 @@ const notes = defineCollection({
   loader: glob({ pattern: '*.{md,mdx}', base: './src/content/notes' }),
   schema: z.object({
     title: z.string(),
-    topic: z.enum(['dl-basics', 'stat-ml', 'rl', 'planning', 'advanced-dl']),
+    topic: z.enum(['dl-basics', 'stat-ml', 'rl', 'planning', 'advanced-dl', 'signal-processing']),
     description: z.string().optional(),
     // Books, courses, papers the notes are based on. Links allowed: [text](address)
     sources: z.array(z.string()).default([]),

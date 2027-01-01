@@ -9,8 +9,9 @@
 // (add \providecommand{\viz}[1]{} to your preamble so LaTeX ignores it).
 //
 // Needs pandoc (https://pandoc.org — on a Mac: brew install pandoc).
-//   npm run notes            convert notes that changed
-//   npm run notes -- --all   convert everything
+//   npm run notes                   convert notes that changed
+//   npm run notes -- --all          convert everything
+//   npm run notes -- statml         convert only the named set(s)
 import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -69,7 +70,48 @@ function replaceCommand(tex, name, fn) {
   return out + tex.slice(last);
 }
 
+// Split the body of a maths environment into rows at its top-level \\ (not those inside braces
+// or inside a nested \begin…\end such as a matrix). Returns [{ row, sep }], sep being the "\\" (with any [2pt]) after it.
+function mathRows(body) {
+  const rows = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === '{') depth++;
+    else if (c === '}') depth--;
+    else if (c === '\\') {
+      if (body.startsWith('\\begin{', i)) { depth++; i += 6; continue; }
+      if (body.startsWith('\\end{', i)) { depth--; i += 4; continue; }
+      if (body[i + 1] === '\\' && depth === 0) {
+        const m = body.slice(i).match(/^\\\\(\s*\[[^\]]*\])?/);
+        rows.push({ row: body.slice(start, i), sep: m[0] });
+        i += m[0].length - 1;
+        start = i + 1;
+        continue;
+      }
+      i++; // skip the escaped character
+    }
+  }
+  rows.push({ row: body.slice(start), sep: '' });
+  return rows;
+}
+
+// pandoc turns every numbered environment into plain display maths (equation → \[…\], align → aligned),
+// so before it runs, mark each line that LaTeX would number with \EQNUM. Lines with \nonumber,
+// \notag or their own \tag are left alone, as are starred environments.
+function markEquationNumbers(tex) {
+  return tex.replace(/\\begin\{(equation|multline|align|gather|flalign|alignat)\}(\{[^}]*\})?([\s\S]*?)\\end\{\1\}/g, (_m, env, arg, body) => {
+    const plain = (row) => !/\\(nonumber|notag|tag)\b/.test(row) && row.trim() !== '';
+    if (env === 'equation' || env === 'multline') {
+      return `\\begin{${env}}${arg || ''}${body}${plain(body) ? ' \\EQNUM ' : ''}\\end{${env}}`;
+    }
+    const rows = mathRows(body).map(({ row, sep }) => `${row}${plain(row) ? ' \\EQNUM ' : ''}${sep}`).join('');
+    return `\\begin{${env}}${arg || ''}${rows}\\end{${env}}`;
+  });
+}
+
 function prepareTex(tex, ctx) {
+  tex = markEquationNumbers(tex);
   // Bibliography: \bibitem → numbered anchors, \cite → numbered links, the list → its own chapter.
   tex = tex
     .replace(/\\begin\{thebibliography\}\{[^}]*\}(\\small|\\footnotesize)?/g, `\n\n\\${ctx.top}*{References}\n\n`)
@@ -183,6 +225,74 @@ function convert(name) {
   rmSync(mediaDir, { recursive: true, force: true });
   mkdirSync(mediaDir, { recursive: true });
 
+  // Equations: number them like amsmath ("(3.2)" within chapters of a book or report, or with
+  // \numberwithin{equation}{section}; "(7)" otherwise), give each \label an anchor, and remember
+  // the numbers so \eqref and \ref can show them.
+  const eqNumbers = new Map(); // label → "3.2"
+  {
+    const mainTex = readFileSync(join(dir, 'main.tex'), 'utf-8');
+    const byChapter = /\\documentclass(\[[^\]]*\])?\{(report|book)\}/.test(mainTex) || /\\numberwithin\{equation\}\{(section|chapter)\}/.test(mainTex);
+    let overall = 0;
+    // The chapters, and where the appendices start (the chapter after the one holding \appendix).
+    const chapterSecs = tree.children.filter((n) => n.type === 'element' && n.tagName === 'section' && hasClass(n, 'level1'));
+    let appendixFrom = chapterSecs.length;
+    chapterSecs.forEach((sec, i) => visit(sec, 'element', (n) => {
+      if (n.tagName === 'p' && textOf(n).trim() === 'APPENDIXMARK') appendixFrom = Math.min(appendixFrom, i + 1);
+    }));
+    chapterSecs.forEach((sec, i) => {
+      const h1 = sec.children.find((n) => n.type === 'element' && n.tagName === 'h1');
+      const numSpan = h1?.children.find((c) => hasClass(c, 'header-section-number'));
+      const chapterNo = i >= appendixFrom ? String.fromCharCode(65 + i - appendixFrom) : numSpan ? textOf(numSpan).trim() : '';
+      let count = 0;
+      const anchors = [];
+      visit(sec, 'element', (node, idx, parent) => {
+        if (!(node.tagName === 'span' && hasClass(node, 'math') && hasClass(node, 'display'))) return;
+        const raw = textOf(node);
+        if (!/\\EQNUM|\\label|\\tag/.test(raw)) return 'skip';
+        let inner = raw.replace(/^\\\[/, '').replace(/\\\]$/, '');
+        const env = inner.match(/^\s*\\begin\{(aligned|gathered|alignedat|split)\}(\{[^}]*\})?/);
+        let head = '', tail = '';
+        if (env) {
+          const end = inner.lastIndexOf(`\\end{${env[1]}}`);
+          head = inner.slice(0, env[0].length); tail = inner.slice(end); inner = inner.slice(env[0].length, end);
+        }
+        const labels = [];
+        let tagged = false;
+        const rows = (env ? mathRows(inner) : [{ row: inner, sep: '' }]).map(({ row, sep }) => {
+          const numbered = /\\EQNUM\b/.test(row);
+          const own = row.match(/\\tag\*?\{([^}]*)\}/);
+          const ids = [...row.matchAll(/\\label\{([^}]*)\}/g)].map((m) => m[1].trim());
+          row = row.replace(/\\EQNUM\b/g, '').replace(/\\label\{[^}]*\}/g, '').replace(/\\(nonumber|notag)\b/g, '');
+          let num = own ? own[1] : '';
+          if (!own && numbered) {
+            count++; overall++;
+            num = byChapter && chapterNo ? `${chapterNo}.${count}` : String(overall);
+            row = `${row} \\tag{${num}}`;
+          }
+          if (num) tagged = true;
+          for (const id of ids) { labels.push(id); if (num) eqNumbers.set(id, num); }
+          return row + sep;
+        }).join('');
+        // KaTeX numbers lines only in align*/gather*, not in aligned/gathered.
+        if (env && tagged) {
+          const to = { aligned: 'align*', gathered: 'gather*', alignedat: 'alignat*', split: 'align*' }[env[1]];
+          head = head.replace(`\\begin{${env[1]}}`, `\\begin{${to}}`);
+          tail = tail.replace(`\\end{${env[1]}}`, `\\end{${to}}`);
+        }
+        node.children = [{ type: 'text', value: `\\[${head}${rows}${tail}\\]` }];
+        if (labels.length) {
+          node.properties.id = labels[0];
+          for (const id of labels.slice(1)) anchors.push([parent, node, id]);
+        }
+        return 'skip';
+      });
+      // Extra labels in a multi-line equation get an empty anchor just before it.
+      for (const [parent, node, id] of anchors) {
+        parent.children.splice(parent.children.indexOf(node), 0, { type: 'element', tagName: 'span', properties: { id, className: ['eq-anchor'] }, children: [] });
+      }
+    });
+  }
+
   // Maths → KaTeX, images → copied into public/, widths capped at 100%.
   visit(tree, 'element', (node) => {
     if (node.tagName === 'span' && hasClass(node, 'math')) {
@@ -281,6 +391,7 @@ function convert(name) {
       if (n === sec) kind = appendix ? 'Appendix' : ctxKind(sec);
       else if (n.tagName === 'section') kind = 'Section';
       else if (n.tagName === 'figure') kind = 'Figure';
+      else if (hasClass(n, 'math') || hasClass(n, 'eq-anchor')) kind = 'Equation';
       else if (n.tagName === 'div') { const c = kinds.find((x) => hasClass(n, x)); if (c) kind = c[0].toUpperCase() + c.slice(1); }
       owner.set(String(id), { slug, kind, ch });
     });
@@ -341,7 +452,8 @@ function convert(name) {
         const t = n.children.find((c) => c.type === 'text');
         if (t) {
           const id = decodeURIComponent(href.slice(1));
-          if (renumbered.has(id)) t.value = renumbered.get(id);
+          if (eqNumbers.has(id)) t.value = n.properties.dataReferenceType === 'eqref' ? `(${eqNumbers.get(id)})` : eqNumbers.get(id);
+          else if (renumbered.has(id)) t.value = renumbered.get(id);
           t.value = reletter(t.value, target.ch);
           const before = parent && index > 0 ? parent.children[index - 1] : null;
           const prevText = before?.type === 'text' ? before.value : '';
@@ -409,7 +521,10 @@ function convert(name) {
 }
 
 if (!existsSync(srcDir)) process.exit(0);
-const names = readdirSync(srcDir).filter((d) => existsSync(join(srcDir, d, 'main.tex')));
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const names = readdirSync(srcDir)
+  .filter((d) => existsSync(join(srcDir, d, 'main.tex')))
+  .filter((d) => only.length === 0 || only.includes(d));
 const failed = names.filter((n) => !convert(n));
 if (failed.length) {
   console.error(`\n${failed.length} set(s) of notes failed: ${failed.join(', ')}`);

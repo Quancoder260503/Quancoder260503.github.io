@@ -1,187 +1,498 @@
 \chapter{Gaussian processes}
 \label{ch:gp}
+This chapter takes inspiration from GP for Machine Learning and PRML, Probabilistic Machine Learningtextbooks. 
 
 Kernels arose in \cref{ch:kernels} from duality in a non-probabilistic model. Here they arise naturally in
-a Bayesian setting, as covariance functions of distributions over functions.
+a Bayesian setting, as covariance functions of distributions over functions. In the following parts, we are going 
+to interpret Gaussian processes as both regression models and a classification models. Put into simple words, Gaussian 
+Process is just a distribution over functions, and inference taking place in the \textbf{function space view}. There also 
+exists a \textbf{weight space view} which could be easier to interpret in terms of parameters. Gaussian Processes often 
+have characteristics that can be changed by setting certain parameters. The predictions from a Gaussian Process model take the form 
+of a full predictive distributions.
 
-\section{Linear regression revisited}
+\section{Weight-Space View}
+The simple linear regression model can be parameterized as a linear combination of the inputs has been studied anmd used extensively. 
+Its main virtues are simplicity of implementation and interpretability. Its main drawback is that it only allows a limited flexibility; 
+if the relationship between inputs and outputs is more complex than a linear function, the model would give poor prediction. 
+A natural way to increase flexibility is to consider nonlinearity as we make some enhancement to this class of models by projecting the inputs 
+into a high-dimensional feature space using a nonlinear mapping, we can show that in some feature spaces, one can use the \textbf{Kernel Trick} 
+to carry out computations implicitly in the high-dimensional feature space, this leads to computational savings when the dimensionality of the 
+feature space is large compared to the number of data points. 
 
-Consider $y(\bx)=\bw\T\boldsymbol\phi(\bx)$ with $M$ fixed basis functions and prior $p(\bw)=\N(\bw\mid0,\alpha^{-1}\I)$. The distribution
-over $\bw$ induces a distribution over functions $y$.
+\subsection{Bayesian Linear Regression} 
+The standard linear regression models assume a linear relationship between the inputs and the outputs, \begin{align*}
+  y &= \mathbf{w}^\top \mathbf{x} + \epsilon, \quad \epsilon \sim \mathcal{N}(0, \sigma^2 \mathbf{I}) 
+\end{align*}
+where $\mathbf{x}$ is the input vector and $\mathbf{w}$ is the vector of regression coefficients or weights and $\mathbf{y}$ 
+is the actual value assumed to be drawn from the distribution centered at $\mathbf{w}^\top \mathbf{x}$. The noise assumption together
+with the model directly gives rise to likelihood, the probability density of the observations given the parameters, which is factored 
+over cases in the training set \begin{align*}
+  p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}) &= \prod_{n=1}^N \mathcal{N}(y_n \mid \mathbf{w}^\top \mathbf{x}_n, \sigma^2 \mathbf{I}) \\ 
+  &= \prod_{n = 1}^N \frac{1}{(2 \pi)^{} |\sigma^2 \mathbf{I}|^{1/2}} \exp\Big(-\frac{1}{2} (y_n - \mathbf{w}^\top \mathbf{x}_n)^\top (\sigma^2 \mathbf{I})^{-1} (y_n - \mathbf{w}^\top \mathbf{x}_n)\Big) \\ 
+  &= \frac{1}{(2 \pi)^{N/2} |\sigma^2 \mathbf{I}|^{N/2}} \exp\Big(-\frac{1}{2} \sum_{n=1}^N (y_n - \mathbf{w}^\top \mathbf{x}_n)^\top (\sigma^2 \mathbf{I})^{-1} (y_n - \mathbf{w}^\top \mathbf{x}_n)\Big) \\ 
+  &= \frac{1}{(2\pi) ^{N/2} |\sigma^2 \mathbf{I}|^{N/2}} \exp\Big(-\frac{1}{2} (\mathbf{y} - \mathbf{X} ^ {\top} \mathbf{w})^\top (\sigma^2 \mathbf{I})^{-1} (\mathbf{y} - \mathbf{X} ^ {\top} \mathbf{w})\Big) \\ 
+  &= \mathcal{N}(\mathbf{y} \mid \mathbf{X} ^ {\top} \mathbf{w}, \sigma^2 \mathbf{I})
+\end{align*}
 
-\begin{proposition}
-\label{prop:gpweight}
-For inputs $\bx_1,\dots,\bx_N$ let $\by=(y(\bx_1),\dots,y(\bx_N))\T=\Phi\bw$. Then $\by\sim\N(0,K)$ with
-\[
-K_{nm}=k(\bx_n,\bx_m)=\frac1\alpha\boldsymbol\phi(\bx_n)\T\boldsymbol\phi(\bx_m).
+In the Bayesian setting, we need to specify a prior over the distribution parameters, in this case the standard deviation of the noise and the regression 
+coefficients, expressing our beliefs about the parameters before we look at the observations. We put a zero-mean Gaussian prior with the covariance matrix 
+$\Sigma_p$ on the weights \[
+  \mathbf{w} \sim \mathcal{N}(\mathbf{0}, \Sigma_p) 
 \]
-\end{proposition}
-\begin{proof}
-$\by$ is a linear function of the Gaussian $\bw$, hence Gaussian (\cref{lem:affine}), with
-$\E[\by]=\Phi\E[\bw]=0$ and
-\begin{align*}
-\Cov[\by]&=\E[\Phi\bw\bw\T\Phi\T]\\
-&=\Phi\,\E[\bw\bw\T]\,\Phi\T\\
-&=\frac1\alpha\Phi\Phi\T.\qedhere
-\end{align*}
-\end{proof}
 
-\begin{definition}[Gaussian process]
-A \emph{Gaussian process} (GP) is a distribution over functions $y(\bx)$ such that for every finite set of
-inputs $\bx_1,\dots,\bx_N$ the values $y(\bx_1),\dots,y(\bx_N)$ are jointly Gaussian. (For two-dimensional inputs it
-is also called a Gaussian random field.) A GP is determined by its mean function and its covariance
-function $k(\bx,\bx')=\Cov[y(\bx),y(\bx')]$; we take the mean to be zero, which corresponds to a zero-mean weight
-prior. By the Kolmogorov extension theorem, any positive semi-definite $k$ defines such a process,
-because the finite-dimensional Gaussians it specifies are consistent.
-\end{definition}
-
-\begin{remark}
-\Cref{prop:gpweight} is the GP with kernel $k(\bx,\bx')=\alpha^{-1}\boldsymbol\phi(\bx)\T\boldsymbol\phi(\bx')$. One can also specify $k$ directly,
-for example the Gaussian kernel $\exp(-\norm{\bx-\bx'}^2/2\ell^2)$, or the exponential kernel $\exp(-\theta\lvert x-x'\rvert)$,
-which gives the Ornstein--Uhlenbeck process.
-\end{remark}
-
-\section{Gaussian process regression}
-
-\begin{assumption}
-\label{ass:gpreg}
-$t_n=y_n+\epsilon_n$ with $y_n=y(\bx_n)$, $y\sim\mathrm{GP}(0,k)$, and independent noise $\epsilon_n\sim\N(0,\beta^{-1})$.
-\end{assumption}
-
-\begin{proposition}[Marginal of the targets]
-\label{prop:gpmarg}
-Under \cref{ass:gpreg}, $p(\bt)=\N(\bt\mid0,C_N)$ with
-\[
-(C_N)_{nm}=k(\bx_n,\bx_m)+\beta^{-1}\delta_{nm}.
+The role and properties of this prior will be discussed in the next part, for now we will continue with the derivation of the prior. Inference in the Bayesian Linear 
+model is based on the posterior distribution of the weights given the observations, which is obtained via Bayes' theorem : \[
+ p(\mathbf{w} \mid \mathbf{y}, \mathbf{X}) = \frac{p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}) p(\mathbf{w})}{p(\mathbf{y} \mid \mathbf{X})}
 \]
-\end{proposition}
-\begin{proof}
-$p(\bt\mid\by)=\N(\bt\mid\by,\beta^{-1}\I_N)$ and $p(\by)=\N(\by\mid0,K)$; apply \cref{thm:lingauss} with $A=\I$, $\mathbf b=0$.
-The two independent sources of randomness (function and noise) add their covariances.
-\end{proof}
-
-\begin{figure}[h]
-\centering
-\maybefigure{ConditionalDistribution.png}{0.85\textwidth}
-\end{figure}
-
-\begin{example}[A common kernel]
-$k(\bx_n,\bx_m)=\theta_0\exp\!\big(-\frac{\theta_1}2\norm{\bx_n-\bx_m}^2\big)+\theta_2+\theta_3\bx_n\T\bx_m$. The $\theta_3$ term gives a parametric
-linear component. Larger $\theta_1$ means a shorter length-scale: correlations decay faster with distance and
-sample functions are less smooth.
-\end{example}
-
-\begin{figure}[h]
-\centering
-\maybefigure{Visualizing KErnels with Colors.png}{0.85\textwidth}
-\end{figure}
-\begin{figure}[h]
-\centering
-\maybefigure{Visualizing kernels.png}{0.85\textwidth}
-\end{figure}
-
-\begin{theorem}[GP predictive distribution]
-\label{thm:gppred}
-Let $\bt_N$ be the training targets and $\bx_{N+1}$ a new input. Partition
-\[
-C_{N+1}=\begin{pmatrix}C_N&\mathbf k\\\mathbf k\T&c\end{pmatrix},
+The denominator can be interpreted as a normalization constant ensuring that the posterior distribution integrates to one, hence we can safely ignore it when finding the
+The optimal weights $\mathbf{w}_*$, i.e. 
+\begin{align*}
+\mathbf{w}_* &= \arg\max_{\mathbf{w}} p(\mathbf{w} \mid \mathbf{y}, \mathbf{X}) \\
+&= \arg\max_{\mathbf{w}} p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}) \, p(\mathbf{w}) \\
+&= \arg\max_{\mathbf{w}} \exp\Big(-\frac{1}{2\sigma^2} (\mathbf{y} - \mathbf{X}^{\top}\mathbf{w})^{\top} (\mathbf{y} - \mathbf{X}^{\top}\mathbf{w}) - \frac{1}{2} \mathbf{w}^{\top} \Sigma_p^{-1} \mathbf{w}\Big) && (\text{normalising constants dropped}) \\
+&= \arg\max_{\mathbf{w}} \Big\{ -\frac{1}{2\sigma^2} (\mathbf{y} - \mathbf{X}^{\top}\mathbf{w})^{\top} (\mathbf{y} - \mathbf{X}^{\top}\mathbf{w}) - \frac{1}{2} \mathbf{w}^{\top} \Sigma_p^{-1} \mathbf{w} \Big\} && (\exp \text{ is increasing}) \\
+&= \arg\max_{\mathbf{w}} \Big\{ \frac{1}{\sigma^2} \mathbf{w}^{\top} \mathbf{X} \mathbf{y} - \frac{1}{2\sigma^2} \mathbf{w}^{\top} \mathbf{X} \mathbf{X}^{\top} \mathbf{w} - \frac{1}{2} \mathbf{w}^{\top} \Sigma_p^{-1} \mathbf{w} \Big\} && (\text{dropping } -\tfrac{1}{2\sigma^2}\mathbf{y}^{\top}\mathbf{y}) \\
+&= \arg\max_{\mathbf{w}} \Big\{ \mathbf{w}^{\top} \mathbf{b} - \frac{1}{2} \mathbf{w}^{\top} A \mathbf{w} \Big\} && \Big(A = \frac{1}{\sigma^2} \mathbf{X} \mathbf{X}^{\top} + \Sigma_p^{-1}, \ \mathbf{b} = \frac{1}{\sigma^2} \mathbf{X} \mathbf{y}\Big) \\
+&= \arg\max_{\mathbf{w}} \Big\{ \mathbf{w}^{\top} A \bar{\mathbf{w}} - \frac{1}{2} \mathbf{w}^{\top} A \mathbf{w} \Big\} && (\bar{\mathbf{w}} = A^{-1} \mathbf{b}, \text{ so } \mathbf{b} = A \bar{\mathbf{w}}) \\
+&= \arg\max_{\mathbf{w}} \Big\{ -\frac{1}{2} (\mathbf{w} - \bar{\mathbf{w}})^{\top} A (\mathbf{w} - \bar{\mathbf{w}}) + \frac{1}{2} \bar{\mathbf{w}}^{\top} A \bar{\mathbf{w}} \Big\} && \Big(\text{expand: } (\mathbf{w} - \bar{\mathbf{w}})^{\top} A (\mathbf{w} - \bar{\mathbf{w}}) = \mathbf{w}^{\top} A \mathbf{w} - 2 \mathbf{w}^{\top} A \bar{\mathbf{w}} + \bar{\mathbf{w}}^{\top} A \bar{\mathbf{w}}\Big) \\
+&= \arg\max_{\mathbf{w}} \Big\{ -\frac{1}{2} (\mathbf{w} - \bar{\mathbf{w}})^{\top} A (\mathbf{w} - \bar{\mathbf{w}}) + \frac{1}{2} \bar{\mathbf{w}}^{\top} A \bar{\mathbf{w}} \Big\} && (\bar{\mathbf{w}} = A^{-1} \mathbf{b}) \\
+&= \bar{\mathbf{w}} = A^{-1} \frac{1}{\sigma^2} \mathbf{X} \mathbf{y} && (A \succ 0, \text{ so the quadratic is } \le 0 \text{ with equality iff } \mathbf{w} = \bar{\mathbf{w}})
+\end{align*}
+From this, we recognize the form of the posterior distribution as a Gaussian with mean $\bar{\mathbf{w}} = A^{-1} \mathbf{X} \mathbf{y} (\sigma^2)^{-1}$ and covariance $A^{-1}$. \[
+  p(\mathbf{w} \mid \mathbf{X} , \mathbf{y}) = \mathcal{N}(\mathbf{w} \mid \bar{\mathbf{w}}, A^{-1})
 \]
-where $\mathbf k_n=k(\bx_n,\bx_{N+1})$ and $c=k(\bx_{N+1},\bx_{N+1})+\beta^{-1}$. Then $p(t_{N+1}\mid\bt_N)=\N\big(t_{N+1}\mid m(\bx_{N+1}),\sigma^2(\bx_{N+1})\big)$
-with
+where $A$ is defined above. Notice that for this model (and indeed for any Gaussian posterior), the mean of the posterior distributions $p(\mathbf{w} \mid \mathbf{X}, \mathbf{y})$ coincides with the mode (the MAP estimate).
+In a non Bayesian setting, the negative log prior is sometimes thoughty of as a regularization term added to the negative log-likelihood and the MAP is equivalent to the penalized maximum likelihood 
+estimate of the weights, and this may cause soem confusion between two approachs. The penalized maximum likelihood procedure is known as \textbf{Ridge Regression} because the penalty term from 
+the log prior. To make predictions for a test case, we average over all possible parameter values, weighted by their posterior probability. This is in contrast to non Bayesian schemes, where a single 
+parameter is typically chosen by some criterion. Thus the predictive distribution for a new input $f_* = f(\mathbf{x}_*)$ is obtained by integrating over the posterior distribution \[
+  p(f_* \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}) = \int p(f_* \mid \mathbf{x}_*, \mathbf{w}) p(\mathbf{w} \mid \mathbf{X}, \mathbf{y}) \, d\mathbf{w}
+\]
+Note that by both $p(f_* \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y})$ and $p(\mathbf{w} \mid \mathbf{X}, \mathbf{y})$ being Gaussian, the integral can be computed analytically (see Section 2.115 PRML). The final 
+form of the predictive distribution is a Gaussian with mean and variance given by \[
+ p(f_{*} \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}) = \mathcal{N}(\frac{1}{\sigma ^ 2} \mathbf{x}_* ^ {\top}A ^{-1} \mathbf{X} \mathbf{y}, \mathbf{x}_* ^ {\top} A ^{-1} \mathbf{x}_*)
+\]
+
+\subsection{Projections of Inputs into Feature Space}
+In the previous section, we discussed the weight-space view of the Bayesian linear model, whose main limitation is its limited expressiveness. A very simple idea to overcome this problem
+is to first project the inputs into a higher-dimensional feature space using a set of basis functions, and then apply the linear model in this space instead of directly
+on the inputs themselves. For example, a scalar input $x$ could be projected onto the space of powers of $x$, $\phi(x) = (1, x, x^2, \ldots, x^{M - 1})^\top$, to implement
+polynomial regression. As long as the projections are fixed functions (i.e.\ independent of the parameters $\mathbf{w}$), the model is still linear in its parameters, and therefore analytically tractable. The question
+now becomes how to choose an expressive set of basis functions; this will be revisited later in the context of kernel methods. For now, we focus on a fixed basis function
+$\phi(\mathbf{x})$, which maps the input $\mathbf{x}$ from the $D$-dimensional input space to an $M$-dimensional feature space. That is,
+we parameterise the function $f$ by
+\[
+  f(\mathbf{x}) = \phi(\mathbf{x})^\top \mathbf{w}, \qquad \mathbf{w} \sim \mathcal{N}(\mathbf{0}, \Sigma_p),
+\]
+where the vector of parameters now has length $M$. The analysis of this model is analogous to the standard linear model, except that everywhere $\Phi(\mathbf{X})$ is
+substituted for $\mathbf{X}$. Thus the predictive distribution becomes
+\begin{equation}\label{eq:predictive-weight}
+  p(f_{*} \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}) = \mathcal{N}\Big(\frac{1}{\sigma^2} \phi(\mathbf{x}_*)^{\top} A^{-1} \Phi \mathbf{y}, \ \phi(\mathbf{x}_*)^{\top} A^{-1} \phi(\mathbf{x}_*)\Big),
+\end{equation}
+where $\Phi = \Phi(\mathbf{X}) \in \mathbb{R}^{M \times N}$ collects the feature vectors $\phi(\mathbf{x}_i)$ of the $N$ training inputs as columns, and $A = \sigma^{-2} \Phi\Phi^{\top} + \Sigma_p^{-1}$.
+One can think of $\frac{1}{N} \Phi\Phi^\top$ as the (uncentred) empirical second-moment matrix of the training data in feature space.
+To make predictions using \eqref{eq:predictive-weight}, we need to invert the $M \times M$ matrix $A$, which costs $\mathcal{O}(M^3)$ and is inconvenient when the feature-space dimension $M$ is large.
+However, there is an alternative formulation whose cost depends on the number of training points $N$ instead of $M$: we rewrite the parameters of the predictive distribution in terms of the \emph{kernel}
+\[
+  k(\mathbf{x}, \mathbf{x}') = \phi(\mathbf{x})^\top \Sigma_p \, \phi(\mathbf{x}'),
+\]
+using the notation
 \begin{align*}
-m(\bx_{N+1})&=\mathbf k\T C_N^{-1}\bt_N,\\
-\sigma^2(\bx_{N+1})&=c-\mathbf k\T C_N^{-1}\mathbf k .
+  K &= \Phi^\top \Sigma_p \Phi \in \mathbb{R}^{N \times N}, & K_{ij} &= k(\mathbf{x}_i, \mathbf{x}_j), \\
+  \mathbf{k}_* &= \Phi^\top \Sigma_p \, \phi(\mathbf{x}_*) \in \mathbb{R}^{N}, & (\mathbf{k}_*)_i &= k(\mathbf{x}_i, \mathbf{x}_*), \\
+  k_{**} &= k(\mathbf{x}_*, \mathbf{x}_*).
 \end{align*}
-\end{theorem}
-\begin{proof}
-By \cref{prop:gpmarg} applied to $N+1$ points, $\bt_{N+1}\sim\N(0,C_{N+1})$. Apply \cref{thm:condgauss} with $a=t_{N+1}$ and
-$b=\bt_N$.
-\end{proof}
+(With the standard Gaussian prior $\Sigma_p = I$ this is simply $k(\mathbf{x}, \mathbf{x}') = \phi(\mathbf{x})^\top \phi(\mathbf{x}')$ and $K = \Phi^\top \Phi$.)
 
-\begin{remark}
-\begin{enumerate}[label=(\roman*)]
-  \item The only requirement on $k$ is that $C_N$ be positive definite. If $K$ has eigenvalues $\lambda_i\ge0$, then $C_N$
-  has eigenvalues $\lambda_i+\beta^{-1}>0$, so a positive semi-definite kernel suffices.
-  \item The mean is $m(\bx)=\sum_na_nk(\bx_n,\bx)$ with $\ba=C_N^{-1}\bt_N$, an instance of the representer theorem; for a radial
-  kernel this is an RBF expansion.
-  \item The variance is the prior variance $c$ minus a non-negative term measuring what the data reveal about
-  the function. It does not depend on the targets $\bt_N$, only on the inputs. The variance of the
-  noise-free value $y(\bx_{N+1})$ is $\sigma^2-\beta^{-1}$.
-  \item Although the GP is a joint distribution over infinitely many variables, prediction only needs the
-  $(N+1)$-dimensional marginal; marginalising a Gaussian just selects a block of the covariance.
-\end{enumerate}
-\end{remark}
-
-\begin{remark}[Cost: GP versus Bayesian linear regression]
-GP training requires factorising the $N\times N$ matrix $C_N$, $O(N^3)$; Bayesian linear regression inverts the
-$M\times M$ matrix $S_N^{-1}$, $O(M^3)$. Per test point, the GP mean costs $O(N)$ and the variance $O(N^2)$, versus
-$O(M)$ and $O(M^2)$. If $M\ll N$ the basis-function model is cheaper; otherwise the GP is preferable, and it is
-the only option for kernels with infinitely many basis functions.
-\end{remark}
-
-\begin{figure}[h]
-\centering
-\maybefigure{FunctionSpacePerspective.png}{0.85\textwidth}
-\end{figure}
-
-\subsection{Computation with the Cholesky decomposition}
-
-\begin{algorithm}[GP prediction via Cholesky]
-\label{alg:gpchol}
-Write $A\backslash\mathbf b$ for the solution $\bx$ of $A\bx=\mathbf b$.
-\begin{enumerate}[label=\arabic*.]
-  \item Factorise $C_N=K+\beta^{-1}\I_N=LL\T$ with $L$ lower triangular (about $N^3/3$ flops).
-  \item Compute $\boldsymbol\alpha=L\T\backslash(L\backslash\bt_N)$, so that $\boldsymbol\alpha=C_N^{-1}\bt_N$.
-  \item For a test input $\bx_*$, compute $m(\bx_*)=\mathbf k_*\T\boldsymbol\alpha$, where $\mathbf k_*=(k(\bx_n,\bx_*))_n$.
-  \item Compute $\mathbf v=L\backslash\mathbf k_*$.
-  \item Return $\mathrm{var}[y(\bx_*)]=k(\bx_*,\bx_*)-\mathbf v\T\mathbf v$, and add $\beta^{-1}$ for the variance of $t_*$.
-\end{enumerate}
-\end{algorithm}
-
-\begin{proof}[Correctness]
-$C_N^{-1}=L^{-\top}L^{-1}$, so $\boldsymbol\alpha=C_N^{-1}\bt_N$, and
+\paragraph{Predictive mean.} The key identity is
+\[
+  A \Sigma_p \Phi = \frac{1}{\sigma^2} \Phi \Phi^\top \Sigma_p \Phi + \Phi = \frac{1}{\sigma^2} \Phi \big(\Phi^\top \Sigma_p \Phi + \sigma^2 I_N\big) = \frac{1}{\sigma^2} \Phi (K + \sigma^2 I_N).
+\]
+Multiplying on the left by $A^{-1}$ and on the right by $(K + \sigma^2 I_N)^{-1}$ (both exist, since $A$ and $K + \sigma^2 I_N$ are positive definite) gives
+\begin{equation}\label{eq:push-through}
+  \frac{1}{\sigma^2} A^{-1} \Phi = \Sigma_p \Phi (K + \sigma^2 I_N)^{-1}.
+\end{equation}
+Substituting \eqref{eq:push-through} into the mean of \eqref{eq:predictive-weight},
 \begin{align*}
-\mathbf v\T\mathbf v &= \mathbf k_*\T L^{-\top}L^{-1}\mathbf k_* \\
-&= \mathbf k_*\T C_N^{-1}\mathbf k_*.
+  \bar{f}_* &= \frac{1}{\sigma^2} \phi(\mathbf{x}_*)^{\top} A^{-1} \Phi \mathbf{y} \\
+  &= \phi(\mathbf{x}_*)^{\top} \Sigma_p \Phi (K + \sigma^2 I_N)^{-1} \mathbf{y} \\
+  &= \mathbf{k}_*^\top (K + \sigma^2 I_N)^{-1} \mathbf{y}.
 \end{align*}
 
-\end{proof}
-
-Triangular solves avoid forming $C_N^{-1}$ explicitly and are more stable. The log-determinant needed below is
-$\ln\lvert C_N\rvert=2\sum_i\ln L_{ii}$.
-
-\begin{figure}[h]
-\centering
-\maybefigure{Cholesky.png}{0.85\textwidth}
-\end{figure}
-
-\section{Learning the hyperparameters}
-
-Rather than fixing $k$, we use a parametric family with hyperparameters $\boldsymbol\theta$ (length-scales, noise
-precision, \ldots) and fit them to data.
-
-\begin{proposition}[Marginal likelihood and its gradient]
-\label{prop:gpml}
+\paragraph{Predictive variance.} Here we use the matrix inversion lemma.
+\begin{lemma}[Woodbury identity]
+For invertible $Z \in \mathbb{R}^{M \times M}$ and $W \in \mathbb{R}^{N \times N}$, and $U, V \in \mathbb{R}^{M \times N}$ such that $W^{-1} + V^\top Z^{-1} U$ is invertible,
+\[
+  (Z + U W V^\top)^{-1} = Z^{-1} - Z^{-1} U \big(W^{-1} + V^\top Z^{-1} U\big)^{-1} V^\top Z^{-1}.
+\]
+\end{lemma}
+(It can be checked by multiplying the right-hand side by $Z + U W V^\top$ and simplifying to $I$.)
+Applying it to $A = \Sigma_p^{-1} + \Phi \, (\sigma^{-2} I_N) \, \Phi^\top$, i.e.\ with $Z = \Sigma_p^{-1}$, $U = V = \Phi$ and $W = \sigma^{-2} I_N$,
+\[
+  A^{-1} = \Sigma_p - \Sigma_p \Phi \big(\sigma^2 I_N + \Phi^\top \Sigma_p \Phi\big)^{-1} \Phi^\top \Sigma_p = \Sigma_p - \Sigma_p \Phi (K + \sigma^2 I_N)^{-1} \Phi^\top \Sigma_p.
+\]
+Therefore
 \begin{align*}
-\ln p(\bt\mid\boldsymbol\theta)&=-\frac12\ln\lvert C_N\rvert-\frac12\bt\T C_N^{-1}\bt-\frac N2\ln(2\pi),\\
-\frac{\partial}{\partial\theta_i}\ln p(\bt\mid\boldsymbol\theta)&=-\frac12\tr\Big(C_N^{-1}\frac{\partial C_N}{\partial\theta_i}\Big)+\frac12\bt\T C_N^{-1}\frac{\partial C_N}{\partial\theta_i}C_N^{-1}\bt .
+  \mathbb{V}[f_*] &= \phi(\mathbf{x}_*)^{\top} A^{-1} \phi(\mathbf{x}_*) \\
+  &= \phi(\mathbf{x}_*)^{\top} \Sigma_p \phi(\mathbf{x}_*) - \phi(\mathbf{x}_*)^{\top} \Sigma_p \Phi (K + \sigma^2 I_N)^{-1} \Phi^\top \Sigma_p \phi(\mathbf{x}_*) \\
+  &= k_{**} - \mathbf{k}_*^\top (K + \sigma^2 I_N)^{-1} \mathbf{k}_*.
 \end{align*}
-\end{proposition}
-\begin{proof}
-The first line is the log-density of $\N(\bt\mid0,C_N)$. The gradient uses the identities
-\begin{align*}
-\frac{\partial}{\partial\theta}\ln\det A&=\tr\Big(A^{-1}\frac{\partial A}{\partial\theta}\Big),\\
-\frac{\partial}{\partial\theta}A^{-1}&=-A^{-1}\frac{\partial A}{\partial\theta}A^{-1}.
-\end{align*}
-The first follows from Jacobi's formula; the second from differentiating $AA^{-1}=\I$.
-\end{proof}
 
-\begin{remark}
-The log-likelihood is generally non-convex and may have several local maxima; it is maximised with
-gradient methods (e.g.\ conjugate gradients). A prior over $\boldsymbol\theta$ gives MAP estimates; full Bayesian
-marginalisation over $\boldsymbol\theta$ is intractable and needs approximations. For \emph{heteroscedastic} noise, whose
-variance depends on $\bx$, a second GP can model $\ln\beta(\bx)$ (the logarithm keeps the variance positive).
-\end{remark}
+\paragraph{Summary.} The predictive distribution in terms of the kernel is
+\begin{equation}\label{eq:predictive-kernel}
+  p(f_{*} \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}) = \mathcal{N}\Big(\mathbf{k}_*^\top (K + \sigma^2 I_N)^{-1} \mathbf{y}, \ k_{**} - \mathbf{k}_*^\top (K + \sigma^2 I_N)^{-1} \mathbf{k}_*\Big).
+\end{equation}
+\begin{itemize}
+  \item \emph{Cost.} Equation \eqref{eq:predictive-kernel} inverts an $N \times N$ matrix, costing $\mathcal{O}(N^3)$, instead of the $M \times M$ matrix $A$ in \eqref{eq:predictive-weight}, costing $\mathcal{O}(M^3)$. The kernel form is preferable whenever $M > N$, and it still works when $M = \infty$.
+  \item \emph{Kernel trick.} The features $\phi$ now appear only through the inner products $k(\mathbf{x}, \mathbf{x}') = \phi(\mathbf{x})^\top \Sigma_p \phi(\mathbf{x}')$. We can therefore specify the kernel $k$ directly, without ever writing down $\phi$ (for example the squared exponential kernel, which corresponds to infinitely many basis functions). This is the starting point of the function-space view, i.e.\ Gaussian processes.
+  \item \emph{Interpretation.} The mean is a weighted combination of the training targets, with weights given by the similarity $\mathbf{k}_*$ between $\mathbf{x}_*$ and the training inputs. The variance is the prior variance $k_{**}$ minus a non-negative term: observing data can only reduce our uncertainty about $f_*$.
+  \item \emph{Noisy targets.} For a noisy test observation $y_* = f_* + \varepsilon$, add the noise variance: $\mathbb{V}[y_*] = \mathbb{V}[f_*] + \sigma^2$.
+\end{itemize}
+
+\section{Function-space view}
+An alternative equivalent way of reaching identical results to the previous section is possible by considering inference exactly in function space. We use the Gaussian Process to describe a distribution 
+over functions. Formally, a Gaussian Process is a collection of random variables, any finite number of which have a joint Gaussian distribution. We can define the mean 
+function $m(\mathbf{x})$ and the covariance function $k(\mathbf{x}, \mathbf{x}')$ as
+\[
+  m(\mathbf{x}) = \mathbb{E}[f(\mathbf{x})], \qquad k(\mathbf{x}, \mathbf{x}') = \Cov(f(\mathbf{x}), f(\mathbf{x}')).
+\]
+and will write the Gaussian Process as \[
+  f(\mathbf{x}) \sim \mathcal{GP}(m(\mathbf{x}), k(\mathbf{x}, \mathbf{x'}))
+\]
+We can have the mean function to be $0$, but in general it can be any function that captures prior knowledge about the expected value of $f(\mathbf{x})$.
+In our case the random variables represent the value of the function $f(\mathbf{x})$ at location $\mathbf{x}$. Often, Gaussian processes are defined over time, 
+i.e. where the index set of the random variables in time. This is not normally the case in our use of Gaussian Processes, here the index set $\mathcal{X}$ is the 
+set of possible inputs, which can be more general than just time, can be a set of vectors in $\mathbb{R} ^d$.  For notational convention, we denote $f_i = f(\mathbf{x}_i)$ for 
+the function value at input $\mathbf{x}_i$. A Gaussian Process is defined as a collection of random variables. Thus, the definition automatically implies consistency requirement, which also a
+ssume that if the Gaussian Process, specifies $(\mathbf{y}_1, \mathbf{y}_2) \sim \mathcal{N}(\mu, \Sigma)$, then it must also specify $\mathbf{y}_1 \sim \mathcal{N}(\mu_1, \Sigma_{1,1})$. 
+In other words, a larger set of variables does not change the distribution of the smaller set. Notice that this consistency requirement is automatically fullfilled if the covariance function specifies entries of the 
+covariance matrix. The definition does not exclude Gaussian Processes with finite index sets. 
+
+The specification of the covariance function implies a distribution over functions. To see this, we can drawn samples fro mthe distribution of functions evaluated at any number of 
+points, in details, we choose a number of input points, $\mathbf{X}_*$ for example and write out the corresponding covariance matrix using the covariance function \[
+  \mathbf{K}_{**} = k(\mathbf{X}_*, \mathbf{X}_*), 
+  f_* \sim \mathcal{N}(0, \mathbf{K}_{**})
+\]
+\subsection{Prediction with Noise Free Observation} 
+We are usually not interested in drawing random functions from the prior, but want to incorporate the knowledge that the training data provides about the function. Initially, 
+we will consider the simple case where the observations are noise-free, i.e. if we observe a dataset $\mathcal{D} =  \{(x_i, y_i)\}_{i=1}^N$, then $y_i = f(x_i)$. The joint distribution o
+f the training outputs $\mathbf{y}$, and the test outputs $\mathbf{y}_*$, which is a Gaussian given by \[
+\begin{bmatrix}
+\mathbf{y} \\
+\mathbf{y}_*
+\end{bmatrix} \sim \mathcal{N}\left(0, 
+\begin{bmatrix}
+\mathbf{K} & \mathbf{K}_*^\top \\
+\mathbf{K}_* & \mathbf{K}_{**}
+\end{bmatrix}
+\right)
+\]
+If there are $N_{\text{test}}$ testing points and $N_{\text{train}}$ training points, then $\mathbf{K}$ is an $N_{\text{train}} \times N_{\text{train}}$ matrix which describes 
+the correlation between the training outputs, $\mathbf{K}_*$ is an $N_{\text{test}} \times N_{\text{train}}$ matrix describing the correlation between test and training outputs, 
+and $\mathbf{K}_{**}$ is an $N_{\text{test}} \times N_{\text{test}}$ matrix that describes the correlation between the test outputs. To get the posterior distribution of the test 
+set given the training data, we can use the properties of the multivariate Gaussian to obtain the posterior distribution of the test outputs $\mathbf{y}_*$ as
+\[
+\mathbf{y}_* \mid \mathbf{y}, \mathbf{X}_*, \mathbf{X} \sim \mathcal{N}(\mathbf{K}_* \mathbf{K}^{-1} \mathbf{y}, \mathbf{K}_{**} - \mathbf{K}_* \mathbf{K}^{-1} \mathbf{K}_*^\top).
+\]
+
+\subsection{Prediction with Noisy Observation} 
+It is typically assumed that the observations are noisy, i.e., $\mathbf{y} = \mathbf{f} + \boldsymbol\epsilon$ with $\boldsymbol\epsilon \sim \mathcal{N}(0, \beta^{-1}\mathbf{I})$. In this case, the covariance matrix of the training outputs becomes $\mathbf{K} + \beta^{-1}\mathbf{I}$, and the posterior distribution of the test outputs is modified accordingly.
+Assuming additive independent of i.i.d Gaussian noise with variance $\sigma ^2$, the prior on noisy observations becomes \[
+  \text{cov}(\mathbf{y}) = K(\mathbf{X}, \mathbf{X}) + \sigma ^ 2 \mathbf{I}
+\]
+The joint distribution in this case would become \[
+\begin{bmatrix}
+\mathbf{y} \\
+\mathbf{y}_*
+\end{bmatrix} \sim \mathcal{N}\left(0, 
+\begin{bmatrix}
+\mathbf{K} + \sigma^2 \mathbf{I} & \mathbf{K}_*^\top \\
+\mathbf{K}_* & \mathbf{K}_{**}
+\end{bmatrix}
+\right)
+\]
+and similar to the noise-free case, the posterior distribution of the test outputs given the training data is
+\[
+\mathbf{y}_* \mid \mathbf{y}, \mathbf{X}_*, \mathbf{X} \sim \mathcal{N}(\mathbf{K}_* (\mathbf{K} + \sigma^2 \mathbf{I})^{-1} \mathbf{y}, \mathbf{K}_{**} - \mathbf{K}_* (\mathbf{K} + \sigma^2 \mathbf{I})^{-1} \mathbf{K}_*^\top).
+\]
+Note that by Representer Theorem, the posterior mean function lies in the span of the kernel functions evaluated at the training points, i.e. \[ 
+\bar{f}(\mathbf{x}_*) = \sum_{i = 1} ^ n \alpha_i k(\mathbf{x}_*, \mathbf{x}_i)
+\]
+where $\alpha = (\mathbf{K} + \sigma^2 \mathbf{I})^{-1} \mathbf{y}$. We can understand this result intuitively because although Gaussian Process defines a joint Gaussian 
+distribution over all of the $\mathbf{y}$ variables, one for each point in the index set $\mathcal{X}$, for making predictions at $\mathbf{x}_*$, we only care about the $(n + 1)$
+dimensional distribution defined by the $n$ training points and the test point $\mathbf{x}_*$. As a Gaussian distribution is marginalized by taking the relevant block of the joint 
+covariance matrix, it is clear that conditioning on this $(n + 1)$ dimensional distribution yields a desired result. 
+
+It would also be useful to introduce \textbf{Marginal Likelihood} or evidence, $p(\mathbf{y} \mid \mathbf{X})$ at this point, \[
+p(\mathbf{y} \mid \mathbf{X}) = \int p(\mathbf{y} \mid \mathbf{f}, \mathbf{X}) p(\mathbf{f} \mid \mathbf{X}) \, d\mathbf{f}
+\]
+The term marginal likelihood refers to the marginalization over the function values $\mathbf{f}$. Under Gaussian Process, we know that $\mathbf{f} \mid \mathbf{X} \sim \mathcal{N}(\mathbf{0}, \mathbf{K})$ and
+$\mathbf{y} \mid \mathbf{f}, \mathbf{X} \sim \mathcal{N}(\mathbf{f}, \sigma^2 \mathbf{I})$, hence $\mathbf{y} \mid \mathbf{X}$ is also a Gaussian with the following parameters
+\begin{align*}
+\mathbb{E}[\mathbf{y} \mid \mathbf{X}] &= \mathbb{E}[\mathbb{E}[\mathbf{y} \mid \mathbf{f}, \mathbf{X}]] = \mathbb{E}[\mathbf{f}] = \mathbf{0}, \\
+\mathrm{Cov}[\mathbf{y} \mid \mathbf{X}] &= \mathbb{E}[\mathrm{Cov}[\mathbf{y} \mid \mathbf{f}, \mathbf{X}]] + \mathrm{Cov}[\mathbb{E}[\mathbf{y} \mid \mathbf{f}, \mathbf{X}]] = \sigma^2 \mathbf{I} + \mathbf{K}.
+\end{align*}
+Given this information, we can include the explicit form of the marginal likelihood for the Gaussian Process model and optimize it together with other terms. 
+
+\section{Smoothing, Weight Functions and Equivalent Kernels}
+Gaussian process regression aims to reconstruct the underlying signal $f$ by removing the noise that contaminates the observations $\mathbf{y}$.
+Its predictive mean at a test point $\mathbf{x}_*$ is
+\[
+  \bar{f}_* = \mathbf{k}(\mathbf{x}_*)^{\top} (K + \sigma^2 I)^{-1} \mathbf{y},
+\]
+where $\mathbf{k}(\mathbf{x}_*) = \big(k(\mathbf{x}_1, \mathbf{x}_*), \ldots, k(\mathbf{x}_n, \mathbf{x}_*)\big)^\top$ and $K_{ij} = k(\mathbf{x}_i, \mathbf{x}_j)$.
+In this respect $\bar{f}_*$ is a weighted combination of the observed targets $\mathbf{y}$, with weights determined by the kernel, the training inputs and the noise level, but \emph{not} by $\mathbf{y}$ itself.
+In other words, Gaussian process regression is a \emph{linear smoother}.
+In this part, we first analyse the predictions at the training points through the eigendecomposition of $K$, and then study the weights in terms of the \emph{equivalent kernel}.
+
+\subsection{Predictions at the training points}
+The predicted mean values $\bar{\mathbf{f}}$ at the training points are
+\[
+  \bar{\mathbf{f}} = K (K + \sigma^2 I)^{-1} \mathbf{y}.
+\]
+Since $K$ is a real symmetric matrix, the spectral theorem gives an eigendecomposition
+\[
+  K = \sum_{i = 1}^n \lambda_i \mathbf{u}_i \mathbf{u}_i^{\top} = U \Lambda U^\top, \qquad U = [\mathbf{u}_1, \ldots, \mathbf{u}_n], \quad \Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n),
+\]
+where the eigenvalues $\lambda_i$ are real and the eigenvectors $\mathbf{u}_i$ can be chosen \emph{orthonormal}, $\mathbf{u}_i^\top \mathbf{u}_j = \delta_{ij}$ (so $U^\top U = I$).
+Moreover $K$ is a covariance matrix, hence positive semi-definite, so $\lambda_i \ge 0$.
+Since the $n$ orthonormal vectors $\mathbf{u}_i$ form a basis of $\mathbb{R}^n$, we can expand
+\[
+  \mathbf{y} = \sum_{i = 1}^n \gamma_i \mathbf{u}_i, \qquad \gamma_i = \mathbf{u}_i^{\top} \mathbf{y},
+\]
+where the formula for $\gamma_i$ follows by taking the inner product of both sides with $\mathbf{u}_i$ and using orthonormality.
+
+Each $\mathbf{u}_i$ is also an eigenvector of $K + \sigma^2 I$ and of its inverse:
+\[
+  K \mathbf{u}_i = \lambda_i \mathbf{u}_i
+  \implies (K + \sigma^2 I) \mathbf{u}_i = (\lambda_i + \sigma^2) \mathbf{u}_i
+  \implies (K + \sigma^2 I)^{-1} \mathbf{u}_i = \frac{1}{\lambda_i + \sigma^2} \mathbf{u}_i,
+\]
+where $\lambda_i + \sigma^2 > 0$ because $\lambda_i \ge 0$ and $\sigma^2 > 0$; in particular $K + \sigma^2 I$ is invertible.
+So $(K + \sigma^2 I)^{-1}$ has the same eigenvectors as $K$, with eigenvalues $1 / (\lambda_i + \sigma^2)$, i.e.\ $(K + \sigma^2 I)^{-1} = U (\Lambda + \sigma^2 I)^{-1} U^\top$. Therefore
+\[
+  K (K + \sigma^2 I)^{-1} = U \Lambda U^\top U (\Lambda + \sigma^2 I)^{-1} U^\top = U \Lambda (\Lambda + \sigma^2 I)^{-1} U^\top = \sum_{i = 1}^n \frac{\lambda_i}{\lambda_i + \sigma^2} \mathbf{u}_i \mathbf{u}_i^{\top},
+\]
+and, using $\mathbf{u}_i^\top \mathbf{u}_j = \delta_{ij}$,
+\[
+  \bar{\mathbf{f}} = \Big(\sum_{i = 1}^n \frac{\lambda_i}{\lambda_i + \sigma^2} \mathbf{u}_i \mathbf{u}_i^{\top}\Big) \Big(\sum_{j = 1}^n \gamma_j \mathbf{u}_j\Big)
+  = \sum_{i = 1}^n \frac{\lambda_i}{\lambda_i + \sigma^2} \, \gamma_i \, \mathbf{u}_i.
+\]
+
+\paragraph{Interpretation.} Each component of $\mathbf{y}$ along $\mathbf{u}_i$ is shrunk by the factor $\lambda_i / (\lambda_i + \sigma^2) \in [0, 1)$:
+\begin{itemize}
+  \item if $\lambda_i \gg \sigma^2$ the factor is close to $1$ and the component is kept;
+  \item if $\lambda_i \ll \sigma^2$ the factor is close to $0$ and the component is effectively eliminated.
+\end{itemize}
+For most covariance functions used in practice, the eigenvalues are larger for more slowly varying eigenvectors, so high-frequency components of $\mathbf{y}$ are smoothed out.
+In the limits, $\sigma^2 \to 0$ gives $\bar{\mathbf{f}} \to \mathbf{y}$ when $K$ is invertible (interpolation), and $\sigma^2 \to \infty$ gives $\bar{\mathbf{f}} \to \mathbf{0}$ (the prior mean).
+
+\paragraph{Effective degrees of freedom.} The effective number of parameters, or degrees of freedom, of the smoother is
+\[
+  \mathrm{Tr}\big(K (K + \sigma^2 I)^{-1}\big) = \sum_{i = 1}^n \frac{\lambda_i}{\lambda_i + \sigma^2} \in [0, n),
+\]
+which counts how many directions of $\mathbf{y}$ are (fractionally) kept. For an ordinary least-squares fit with $p$ parameters the same trace equals $p$.
+
+\subsection{Weight function and equivalent kernel}
+Define the vector of functions
+\[
+  \mathbf{h}(\mathbf{x}_*) = (K + \sigma^2 I)^{-1} \mathbf{k}(\mathbf{x}_*),
+\]
+so that the prediction at a test point is
+\[
+  \bar{f}_* = \mathbf{h}(\mathbf{x}_*)^\top \mathbf{y} = \sum_{i = 1}^n h_i(\mathbf{x}_*) \, y_i.
+\]
+$\mathbf{h}(\mathbf{x}_*)$ is the \emph{weight function}: it says how much each training target contributes to the prediction at $\mathbf{x}_*$.
+Viewed as a function of $\mathbf{x}_*$ for a fixed training point $\mathbf{x}_i$, $h_i(\cdot)$ is called the \emph{equivalent kernel}.
+GP regression is a linear smoother because the weights do not depend on $\mathbf{y}$, only on the input locations, the kernel (and its hyperparameters) and the noise level.
+
+Note that this is a statement about the \emph{prediction}, not about the model.
+In a parametric linear model, the \emph{function} is a linear combination of the inputs (or features), $f(\mathbf{x}) = \phi(\mathbf{x})^\top \mathbf{w}$; its predictive mean is nevertheless also linear in $\mathbf{y}$ (by the kernel form of the previous section).
+What the smoother view emphasises is that the prediction is a linear combination of the training \emph{targets}, with weights $\mathbf{h}(\mathbf{x}_*)$.
+
+\subsection{Comparison with kernel smoothers}
+A kernel smoother centres a kernel function $\kappa$ on $\mathbf{x}_*$, computes $\kappa_i = \kappa\big(\lVert \mathbf{x}_i - \mathbf{x}_* \rVert / \ell\big)$, where $\ell$ is the length-scale, and then takes the normalised weighted average
+\[
+  \hat{f}(\mathbf{x}_*) = \sum_{i = 1}^n w_i \, y_i, \qquad w_i = \frac{\kappa_i}{\sum_{j = 1}^n \kappa_j}.
+\]
+This is the Nadaraya--Watson estimator; the Gaussian $\kappa(r) = \exp(-r^2 / 2)$ is a common choice of kernel.
+The differences from the GP weights $\mathbf{h}(\mathbf{x}_*)$ are:
+\begin{itemize}
+  \item the Nadaraya--Watson weights are non-negative and sum to one by construction, while the GP weights come from the matrix inverse $(K + \sigma^2 I)^{-1}$ and can be negative and need not sum to one;
+  \item the Nadaraya--Watson weight of $y_i$ depends only on the distance between $\mathbf{x}_i$ and $\mathbf{x}_*$, while the GP weight of $y_i$ depends on \emph{all} the training inputs through $(K + \sigma^2 I)^{-1}$ (for example, nearby training points ``share'' weight).
+\end{itemize}
+Even so, for densely sampled data the GP equivalent kernel is typically localised around $\mathbf{x}_*$ and behaves much like a kernel smoother, with an effective bandwidth set by the length-scale and the noise level.
+
+\section{Incorporating Explicit Basis Functions}
+It is common, but by no means necessary, to consider Gaussian processes with a zero mean function. This is not a drastic limitation, since the mean of the \emph{posterior}
+process is not confined to be zero. Yet there are several reasons why one might want to model the mean function explicitly, including interpretability of the model, convenience
+of expressing prior information, and a number of analytical limits which we will need in the upcoming parts. The use of explicit basis functions is a way to specify a non-zero
+mean over functions, but as we will see in this section, one can also use them to achieve other interesting effects.
+
+Using a fixed (deterministic) mean function $m(\mathbf{x})$ is trivial: simply apply the usual zero-mean Gaussian process to the difference between the observations and the fixed mean
+function. With
+\[
+  f(\mathbf{x}) \sim \mathcal{GP}\big(m(\mathbf{x}), k(\mathbf{x}, \mathbf{x}')\big),
+\]
+the predictive mean becomes
+\[
+  \bar{\mathbf{f}}_* = m(X_*) + K_*^\top K_y^{-1} \big(\mathbf{y} - m(X)\big), \qquad K_* = K(X, X_*), \quad K_y = K + \sigma^2 I,
+\]
+while the predictive covariance is unchanged.
+
+In practice, it can be difficult to specify an appropriate mean function. In many cases it is more convenient to specify a few fixed basis functions, whose coefficients
+$\boldsymbol{\beta}$ are inferred from the data. Consider
+\[
+  g(\mathbf{x}) = f(\mathbf{x}) + \mathbf{h}(\mathbf{x})^{\top} \boldsymbol{\beta}, \qquad f(\mathbf{x}) \sim \mathcal{GP}\big(0, k(\mathbf{x}, \mathbf{x}')\big),
+\]
+where $f(\mathbf{x})$ is a zero-mean Gaussian process, $\mathbf{h}(\mathbf{x}) \in \mathbb{R}^p$ is a vector of $p$ fixed basis functions and $\boldsymbol{\beta} \in \mathbb{R}^p$ are additional parameters. This formulation
+expresses that the data is close to a global linear model, with the residuals modelled by a zero-mean Gaussian process. When fitting the model, one could optimise over the
+parameters $\boldsymbol{\beta}$ jointly with the hyperparameters of the covariance function. Alternatively, if we take a Gaussian prior on $\boldsymbol{\beta}$,
+$\boldsymbol{\beta} \sim \mathcal{N}(\mathbf{b}, B)$, we can integrate these parameters out and obtain another Gaussian process,
+\[
+  g(\mathbf{x}) \sim \mathcal{GP}\big(\mathbf{h}(\mathbf{x})^\top \mathbf{b}, \ k(\mathbf{x}, \mathbf{x}') + \mathbf{h}(\mathbf{x})^\top B \, \mathbf{h}(\mathbf{x}')\big).
+\]
+Let $H = [\mathbf{h}(\mathbf{x}_1), \ldots, \mathbf{h}(\mathbf{x}_N)] \in \mathbb{R}^{p \times N}$ collect the basis-function vectors of the training inputs as columns (and $H_*$ those of the test inputs), so that $\mathbf{g} = \mathbf{f} + H^\top \boldsymbol{\beta}$ at the training points.
+By the laws of total expectation and total covariance, using $\mathbb{E}[\mathbf{g} \mid \boldsymbol{\beta}, X] = H^\top \boldsymbol{\beta}$ and $\mathrm{Cov}[\mathbf{g} \mid \boldsymbol{\beta}, X] = K$,
+\begin{align*}
+  \mathbb{E}[\mathbf{g} \mid X] &= \mathbb{E}\big[\mathbb{E}[\mathbf{g} \mid \boldsymbol{\beta}, X]\big] = H^\top \mathbf{b}, \\
+  \mathrm{Cov}[\mathbf{g} \mid X] &= \mathbb{E}\big[\mathrm{Cov}[\mathbf{g} \mid \boldsymbol{\beta}, X]\big] + \mathrm{Cov}\big[\mathbb{E}[\mathbf{g} \mid \boldsymbol{\beta}, X]\big] = K + H^\top B H.
+\end{align*}
+There is now an added contribution to the covariance function, caused by the uncertainty in the parameters of the mean. Predictions are made by plugging the mean and covariance
+functions of $g(\mathbf{x})$ into the standard prediction equations. After rearranging, we obtain
+\begin{align*}
+  \bar{\mathbf{g}}(X_*) &= H_*^{\top} \bar{\boldsymbol{\beta}} + K_*^{\top} K_y^{-1} \big(\mathbf{y} - H^{\top} \bar{\boldsymbol{\beta}}\big) = \bar{\mathbf{f}}(X_*) + R^{\top} \bar{\boldsymbol{\beta}}, \\
+  \mathrm{cov}(\mathbf{g}_*) &= \mathrm{cov}(\mathbf{f}_*) + R^{\top} \big(B^{-1} + H K_y^{-1} H^{\top}\big)^{-1} R,
+\end{align*}
+where
+\[
+  \bar{\boldsymbol{\beta}} = \big(B^{-1} + H K_y^{-1} H^\top\big)^{-1} \big(B^{-1} \mathbf{b} + H K_y^{-1} \mathbf{y}\big), \qquad R = H_* - H K_y^{-1} K_*,
+\]
+and $\bar{\mathbf{f}}(X_*) = K_*^\top K_y^{-1} \mathbf{y}$, $\mathrm{cov}(\mathbf{f}_*) = K(X_*, X_*) - K_*^\top K_y^{-1} K_*$ are the usual zero-mean GP predictions.
+Notice the nice interpretation of the mean expression: $\bar{\boldsymbol{\beta}}$ is the posterior mean of the global linear parameters, a compromise between the data term $H K_y^{-1} \mathbf{y}$ and the prior term $B^{-1} \mathbf{b}$,
+and the predictive mean is simply the mean linear output $H_*^\top \bar{\boldsymbol{\beta}}$ plus what the GP model predicts from the residuals $\mathbf{y} - H^\top \bar{\boldsymbol{\beta}}$. The covariance is the sum of the usual covariance term and a new
+contribution which is positive semi-definite, since $\big(B^{-1} + H K_y^{-1} H^{\top}\big)^{-1} \succeq 0$.
+
+\paragraph{Vague prior.} Consider the limit of the above expressions as the prior on $\boldsymbol{\beta}$ becomes vague, $B^{-1} \to O$ (the zero matrix).
+Note the direction of this limit: $B$ is the prior \emph{covariance} and $B^{-1}$ the prior \emph{precision}, so $B^{-1} \to O$ means $B \to \infty$, i.e.\ infinite prior variance and an uninformative prior (in one dimension, $\beta \sim \mathcal{N}(b, s^2)$ with $s^2 \to \infty$).
+The opposite limit $B \to O$ is a point mass at $\mathbf{b}$: then $H^\top B H \to O$, $\bar{\boldsymbol{\beta}} \to \mathbf{b}$, and the model reduces to a GP with the fixed mean function $m(\mathbf{x}) = \mathbf{h}(\mathbf{x})^\top \mathbf{b}$ discussed above.
+In the vague limit, by contrast, $H^\top B H$ does not vanish but blows up.
+The predictive equations above contain $B$ only through $B^{-1}$, so we can safely set $B^{-1} = O$ in them. Assuming $H K_y^{-1} H^\top$ is invertible (i.e.\ $N \ge p$ and the basis functions are linearly independent on the training inputs), we obtain a predictive distribution which is independent of $\mathbf{b}$:
+\begin{align*}
+  \bar{\mathbf{g}}(X_*) &= \bar{\mathbf{f}}(X_*) + R^{\top} \bar{\boldsymbol{\beta}}, \qquad \bar{\boldsymbol{\beta}} = \big(H K_y^{-1} H^\top\big)^{-1} H K_y^{-1} \mathbf{y}, \\
+  \mathrm{cov}(\mathbf{g}_*) &= \mathrm{cov}(\mathbf{f}_*) + R^{\top} \big(H K_y^{-1} H^{\top}\big)^{-1} R.
+\end{align*}
+Here $\bar{\boldsymbol{\beta}}$ is the generalised least-squares estimate of $\boldsymbol{\beta}$ with noise covariance $K_y$.
+Predictions in this limit should not be implemented naively by plugging the modified covariance function into the standard prediction equations: the entries of the covariance function $K + H^\top B H$ tend to infinity, which makes it unsuitable for numerical computation. Use the expressions above instead.
+
+\subsection{Marginal Likelihood}
+In this subsection we discuss the marginal likelihood of the model with a Gaussian prior $\boldsymbol{\beta} \sim \mathcal{N}(\mathbf{b}, B)$ on the explicit
+parameters. Since $\mathbf{y} \mid X \sim \mathcal{N}\big(H^\top \mathbf{b}, \ K_y + H^\top B H\big)$, the same steps as in the previous analysis of the marginal likelihood give
+\[
+  \log p(\mathbf{y} \mid X, \mathbf{b}, B) = -\frac{1}{2} \big(H^{\top} \mathbf{b} - \mathbf{y}\big)^{\top} \big(K_y + H^\top B H\big)^{-1} \big(H^{\top} \mathbf{b} - \mathbf{y}\big) - \frac{1}{2} \log \big|K_y + H^\top B H\big| - \frac{N}{2} \log 2\pi.
+\]
+We are interested in the limit $B^{-1} \to O$, when the prior is vague. Unlike the predictive equations, the marginal likelihood contains $B$ itself, through $K_y + H^\top B H$, so this limit is not harmless here.
+
+\paragraph{Which directions are amplified.} For any direction $\mathbf{v} \in \mathbb{R}^N$, the variance of $\mathbf{v}^\top \mathbf{y}$ is
+\[
+  \mathbf{v}^\top \big(K_y + H^\top B H\big) \mathbf{v} = \mathbf{v}^\top K_y \mathbf{v} + (H \mathbf{v})^\top B \, (H \mathbf{v}).
+\]
+\begin{itemize}
+  \item If $H \mathbf{v} \neq \mathbf{0}$, i.e.\ $\mathbf{v}$ has a component along the columns of $H^\top$, the second term grows without bound as $B \to \infty$: the variance in that direction is amplified to infinity.
+  \item If $H \mathbf{v} = \mathbf{0}$, i.e.\ $\mathbf{v}$ is orthogonal to all columns of $H^\top$, the second term is exactly zero and the variance $\mathbf{v}^\top K_y \mathbf{v}$ is unaffected by $\boldsymbol{\beta}$.
+\end{itemize}
+For example, with a single constant basis function $h(\mathbf{x}) = 1$, $\beta$ is an unknown offset and $H^\top = (1, \ldots, 1)^\top$: the amplified direction is ``shift every observation by the same amount'', since under a vague prior the overall level could be anything.
+
+Because the variance is infinite along the columns of $H^\top$, the density of \emph{any} $\mathbf{y}$ tends to zero: the term $-\frac{1}{2} \log |K_y + H^\top B H|$ diverges to $-\infty$ (for $B = c I$ it behaves like $-\frac{p}{2} \log c$), so the marginal likelihood itself is useless in this limit.
+
+\paragraph{Projecting out the amplified directions.} Let $Q \in \mathbb{R}^{N \times (N - p)}$ have orthonormal columns spanning the directions orthogonal to the columns of $H^\top$, i.e.\ $H Q = O$ and $Q^\top Q = I$, and consider the projected data $\mathbf{z} = Q^\top \mathbf{y}$. Its mean and covariance are
+\begin{align*}
+  \mathbb{E}[\mathbf{z}] &= Q^\top H^\top \mathbf{b} = (H Q)^\top \mathbf{b} = \mathbf{0}, \\
+  \mathrm{Cov}[\mathbf{z}] &= Q^\top \big(K_y + H^\top B H\big) Q = Q^\top K_y Q + (H Q)^\top B \, (H Q) = Q^\top K_y Q,
+\end{align*}
+so $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, Q^\top K_y Q)$. Both the prior mean $\mathbf{b}$ and the term $H^\top B H$ vanish automatically, for \emph{any} $\mathbf{b}$ and $B$, not only in the limit. The projected (restricted) log likelihood
+\[
+  \log p(\mathbf{z} \mid X) = -\frac{1}{2} \mathbf{z}^\top \big(Q^\top K_y Q\big)^{-1} \mathbf{z} - \frac{1}{2} \log \big|Q^\top K_y Q\big| - \frac{N - p}{2} \log 2\pi
+\]
+is therefore finite and independent of the prior on $\boldsymbol{\beta}$. In the constant-offset example, it only looks at the deviations of $\mathbf{y}$ from their common level; this is the restricted maximum likelihood (REML) idea from classical statistics.
+Equivalently, one removes the divergent term $-\frac{p}{2} \log (2\pi c)$ from the full marginal likelihood before taking the limit. Written without $Q$, the result is
+\[
+  \log p(\mathbf{y} \mid X) = -\frac{1}{2} \mathbf{y}^\top K_y^{-1} \mathbf{y} + \frac{1}{2} \mathbf{y}^\top C \mathbf{y} - \frac{1}{2} \log |K_y| - \frac{1}{2} \log |A| - \frac{N - p}{2} \log 2\pi,
+\]
+where $A = H K_y^{-1} H^\top$ and $C = K_y^{-1} H^\top A^{-1} H K_y^{-1}$.
+This follows from the identities $Q \big(Q^\top K_y Q\big)^{-1} Q^\top = K_y^{-1} - C$ and $\log |Q^\top K_y Q| = \log |K_y| + \log |A| - \log |H H^\top|$, so the projected likelihood $\log p(\mathbf{z} \mid X)$ differs from this expression only by the constant $\frac{1}{2} \log |H H^\top|$. That constant does not depend on the covariance hyperparameters, so both give the same hyperparameter estimates.
+
+
+\section{Covariance Functions}
+We have seen that Gaussian processes are fully specified by their mean and covariance functions, as it encodes our assumptions about the function we wish to model. 
+From another perspective, it is clear that in supervised learning the notion of data similarity is crucial and the basic assumption that points with input $\mathbf{x}$ 
+which are close are likely to have similar target value $\mathbf{y}$, and thus training points that are near to a test point should provide useful insight 
+for the prediction at that test point. Under the scope of Gaussian processes, this notion of similarity is captured by the covariance function. 
+
+An arbitrary function of input pair $\mathbf{x}, \mathbf{x}'$ would not be a valid covariance function, in general. This part is going to walk through 
+some of the commonly used valid covariance functions and their properties. 
+\subsection{Preliminaries}
+A stationary covariancce function is a function $\mathbf{x} - \mathbf{x}'$. Thus it is invariant to translations in the input space, for example the squared exponential 
+covariance function is stationary. If further the covariance function is a function only of $|\mathbf{x} - \mathbf{x}'|$, it is called the isotropic and thus 
+invariant to all rigid motions. As $k$ is now only a function of $r = |\mathbf{x} - \mathbf{x}'|$, these are also known as \textbf{Radial Basis Function (RBF)} kernels. 
+
+If a covariance function depends only on $\mathbf{x}$ and $\mathbf{x}'$ through $\mathbf{x}\ldot \mathbf{x}'$, we call it a dot product covariance function. Dot product 
+covariance functions are invariant to rotation of the coordinates around the origin, but not translations.
+
+A general name for a function $k$ of two arguments mapping a pair of inputs $\mathbf{x}, \mathbf{x}' \in \mathcal{X}$ into $\mathbb{R}$ is called a \textbf{Kernel}. This term 
+arises in the theory of integral operators, where the operator $T_k$ is defined as 
+\[
+(T_k f)(\mathbf{x}) = \int_{\mathcal{X}} k(\mathbf{x}, \mathbf{x}')f(\mathbf{x}') d\mu(\mathbf{x'})
+\]
+where $\mu$ denotes a measure. A real kernel $k$ is called symmetric if $k(\mathbf{x}, \mathbf{x}') = k(\mathbf{x}', \mathbf{x})$ for all $\mathbf{x}, \mathbf{x}' \in \mathcal{X}$, 
+well clearly to constitute the convariance matrix, the kernel must be symmetric. The matrix $K$ formed by the kernel functions is called \textbf{Gram Matrix}, and we can pretty 
+much trivially see that it is positive semidefinite for valid kernel. 
+
+\subsection{Mean squared Continuity and Differentiability}
+We now describe the mean squared continuity and differentiability of stochastic processes, particularly Gaussian processes. Let $\mathbf{x}_1, \mathbf{x}_2, \ldots $ be a 
+sequence of points and $\mathbf{x}_*$ be a fixed point in $\mathbb{R} ^ d$ such that $|\mathbf{x}_k - \mathbf{x}_*| \to 0$ as $k \to \infty$. 
+The process $f(\mathbf{x})$ is said to be mean squared continuous at $\mathbf{x}_*$ if $\mathbb{E}[|f(\mathbf{x}_k) - f(\mathbf{x}_*)|^2] \to 0$ as $k \to \infty$. If this holds 
+for all $\mathbf{x}_* \in A$ where $A$ is a subset of $\mathbb{R}^d$, we say that the process is mean squared continuous on $A$. A random field is continuous in the mean squared 
+at $\mathbf{x}_*$ if and only if its covariance function function $k(\mathbf{x}, \mathbf{x}')$ is continuous at $(\mathbf{x}_*, \mathbf{x}_*)$. For stationary covariance functions, 
+this reduces to checking continuity at $k = 0$. The mean square derivative of $f(\mathbf{x})$ at $\mathbf{x}_*$ is defined as the limit
+\[
+\frac{\partial f(\mathbf{x}_*)}{\partial x_i} = \lim_{h \to 0} \frac{f(\mathbf{x}_* + h \mathbf{e}_i) - f(\mathbf{x}_*)}{h}
+\]
+in the mean squared sense, where $\mathbf{e}_i$ is the $i$-th standard basis vector. The process is mean squared differentiable at $\mathbf{x}_*$ if this limit exists for all $i$.
+
+
+\subsection{Some Covariance Functions}
+\subsubsection{Stationary Covariance Function} 
+In 
+
+\subsection{Eigenfunction Analysis of Kernels}
+
+\section{Approximation Methods for Large Datasets}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 \section{Gaussian processes for classification}
 
@@ -322,136 +633,16 @@ $\frac{\partial W_{nn}}{\partial a_n}=\sigma_n(1-\sigma_n)(1-2\sigma_n)$. Finall
 $\frac{\partial\ba_N^*}{\partial\theta_j}=\frac{\partial C_N}{\partial\theta_j}(\bt_N-\boldsymbol\sigma_N)-C_NW_N\frac{\partial\ba_N^*}{\partial\theta_j}$; solve.
 \end{proof}
 
-\section{Scaling Gaussian processes to large datasets}
-
-Exact inference costs $O(N^3)$ time and $O(N^2)$ memory. Several approximations reduce this.
-
-\subsection{Subset of data}
-
-Use only $M<N$ points, so inference costs $O(M^3)$. The subset should cover the data's patterns without
-redundancy: clustering or coreset methods choose it from the inputs alone; the \emph{informative vector
-machine} greedily adds the point whose label most reduces the posterior entropy at that point.
-
-\begin{proposition}
-If $p(f_j)=\N(\mu_j,v_j)$ and $y_j\mid f_j\sim\N(f_j,\sigma^2)$, the entropy reduction from observing $y_j$ is
-\[
-\Delta_j=\mathbb H(p(f_j))-\mathbb H(p(f_j\mid y_j))=\frac12\log\Big(1+\frac{v_j}{\sigma^2}\Big),
-\]
-increasing in $v_j$; so the greedy rule picks the point with the largest posterior variance.
-\end{proposition}
-\begin{proof}
-The posterior precision is $(v_j^{\mathrm{new}})^{-1}=v_j^{-1}+\sigma^{-2}$ (\cref{thm:lingauss}), and $\mathbb H(\N(\mu,v))=\frac12\log(2\pi ev)$. Hence
-
-\begin{align*}
-\Delta_j &= \frac12\log(v_j/v_j^{\mathrm{new}}) \\
-&= \frac12\log(1+v_j/\sigma^2).
-\end{align*}
-
-\end{proof}
-
-Discarding data loses accuracy and inflates uncertainty; the following methods summarise all of it instead.
-
-\subsection{The Nystr\"om approximation}
-
-\begin{proposition}[Low-rank inversion]
-If $K_{X,X}\approx U\Lambda U\T$ with $U\in\R^{N\times M}$ and $\Lambda\in\R^{M\times M}$ diagonal and positive, then with
-$K_\sigma=K_{X,X}+\sigma^2\I_N$,
-\begin{align*}
-K_\sigma^{-1}&\approx\sigma^{-2}\I_N-\sigma^{-2}U(\sigma^2\Lambda^{-1}+U\T U)^{-1}U\T,\\
-\lvert K_\sigma\rvert&\approx\sigma^{2(N-M)}\lvert\Lambda\rvert\,\lvert\sigma^2\Lambda^{-1}+U\T U\rvert,
-\end{align*}
-both computable in $O(NM^2)$.
-\end{proposition}
-\begin{proof}
-Apply \cref{lem:woodbury} with $A=\sigma^2\I$, $B=\Lambda$, and the matrix determinant lemma
-$\lvert A+UBU\T\rvert=\lvert A\rvert\lvert B\rvert\lvert B^{-1}+U\T A^{-1}U\rvert$.
-\end{proof}
-
-An exact eigen-decomposition of $K_{X,X}$ costs $O(N^3)$. Instead, pick $M$ points $Z\subset X$, eigen-decompose
-$K_{Z,Z}=\sum_i\lambda_i\bu_i\bu_i\T$, and extend the eigenvectors to all of $X$ with the scalings
-\begin{align*}
-\tilde\lambda_i &=\frac NM\lambda_i, \\
-\tilde\bu_i &=\sqrt{\frac MN}\,\frac1{\lambda_i}K_{X,Z}\bu_i,
-\end{align*}
-chosen so that $\norm{\tilde\bu_i}\approx1$.
-
-\begin{proposition}[Nystr\"om approximation]
-If $K_{Z,Z}$ is invertible,
-\[
-\sum_{i=1}^M\tilde\lambda_i\tilde\bu_i\tilde\bu_i\T=K_{X,Z}K_{Z,Z}^{-1}K_{Z,X}.
-\]
-\end{proposition}
-\begin{proof}
-\begin{align*}
-\sum_i\tilde\lambda_i\tilde\bu_i\tilde\bu_i\T&=\sum_i\frac NM\lambda_i\cdot\frac MN\cdot\frac1{\lambda_i^2}K_{X,Z}\bu_i\bu_i\T K_{Z,X}\\
-&=K_{X,Z}\Big(\sum_i\frac1{\lambda_i}\bu_i\bu_i\T\Big)K_{Z,X}\\
-&=K_{X,Z}K_{Z,Z}^{-1}K_{Z,X}.\qedhere
-\end{align*}
-\end{proof}
-Only an $M\times M$ matrix is inverted, at cost $O(M^3)$, with $M$ chosen to fit the budget.
-
-\subsection{Inducing-point methods}
-
-Introduce $M$ \emph{inducing inputs} (pseudo-inputs) $Z$ with function values $\mathbf f_Z$, a learned summary of the
-data. Let $\mathbf f_X=f(X)$ (observed with noise as $\by$) and $\mathbf f_*$ the values at test inputs. The exact prior is
-\[
-p(\mathbf f_X,\mathbf f_*)=\int p(\mathbf f_X,\mathbf f_*\mid\mathbf f_Z)p(\mathbf f_Z)\dd\mathbf f_Z=\N\left(0,\begin{pmatrix}K_{X,X}&K_{X,*}\\K_{*,X}&K_{*,*}\end{pmatrix}\right).
-\]
-Write $Q_{A,B}=K_{A,Z}K_{Z,Z}^{-1}K_{Z,B}$. Assume $\mathbf f_X$ and $\mathbf f_*$ are conditionally independent given $\mathbf f_Z$:
-\[
-p(\mathbf f_*,\mathbf f_X,\mathbf f_Z)\approx p(\mathbf f_*\mid\mathbf f_Z)\,p(\mathbf f_X\mid\mathbf f_Z)\,p(\mathbf f_Z),
-\]
-with exact conditionals (\cref{thm:condgauss})
-\begin{align*}
-p(\mathbf f_X\mid\mathbf f_Z)&=\N\big(\mathbf f_X\mid K_{X,Z}K_{Z,Z}^{-1}\mathbf f_Z,\;K_{X,X}-Q_{X,X}\big),\\
-p(\mathbf f_*\mid\mathbf f_Z)&=\N\big(\mathbf f_*\mid K_{*,Z}K_{Z,Z}^{-1}\mathbf f_Z,\;K_{*,*}-Q_{*,*}\big).
-\end{align*}
-Further approximating the conditional covariances gives the methods below; all have training cost
-$O(NM^2+M^3)$ and per-test cost $O(M)$ for the mean and $O(M^2)$ for the variance. Let
-\begin{align*}
-\hat Q_{X,X}&=Q_{X,X}+\sigma^2\I_N,\\
-\Sigma&=\big(\sigma^{-2}K_{Z,X}K_{X,Z}+K_{Z,Z}\big)^{-1}.
-\end{align*}
-
-\begin{proposition}[Subset of regressors / DIC]
-Setting both conditional covariances to zero (deterministic inducing conditional) gives the prior
-
-\[
-\N\big(0,\begin{pmatrix}Q_{X,X}&Q_{X,*}\\Q_{*,X}&Q_{*,*}\end{pmatrix}\big),
-\]
- i.e.\ a GP with the rank-$M$ kernel
-$k_{\mathrm{SOR}}(\bx,\bx')=k(\bx,Z)K_{Z,Z}^{-1}k(Z,\bx')$, and predictive distribution
-\begin{align*}
-q_{\mathrm{SOR}}(\mathbf f_*\mid\by)&=\N\big(Q_{*,X}\hat Q_{X,X}^{-1}\by,\;Q_{*,*}-Q_{*,X}\hat Q_{X,X}^{-1}Q_{X,*}\big)\\
-&=\N\big(\sigma^{-2}K_{*,Z}\Sigma K_{Z,X}\by,\;K_{*,Z}\Sigma K_{Z,*}\big).
-\end{align*}
-\end{proposition}
-\begin{proof}
-The first form is \cref{thm:gppred} with $K$ replaced by $Q$. The second follows by applying \cref{lem:woodbury} to
-$\hat Q_{X,X}^{-1}=(\sigma^2\I+K_{X,Z}K_{Z,Z}^{-1}K_{Z,X})^{-1}$ and simplifying.
-\end{proof}
-
-\begin{remark}
-The SOR kernel is degenerate (rank $M$) and is close to zero when $\bx$ is far from all inducing points, so
-the predictive variance is underestimated (overconfidence).
-\end{remark}
-
-\begin{proposition}[Deterministic training conditional, DTC]
-Setting only the training conditional covariance to zero, but keeping $p(\mathbf f_*\mid\mathbf f_Z)$ exact, gives the same mean and the
-predictive variance
-\[
-K_{*,*}-Q_{*,X}\hat Q_{X,X}^{-1}Q_{X,*}=K_{*,*}-Q_{*,*}+K_{*,Z}\Sigma K_{Z,*},
-\]
-larger than the SOR variance by $K_{*,*}-Q_{*,*}\succeq0$.
-\end{proposition}
-\begin{proof}
-The joint prior now has $K_{*,*}$ in the test block; condition as before.
-\end{proof}
 
 \subsection{Further topics}
-
 \subsubsection{Sparse variational methods}
-\planned{Variational inducing-point methods (e.g.\ the evidence lower bound of Titsias).}
+In this part, we discuss a variational approach to Gaussian Process inference called the sparse variational Gaussian Process 
+approximation, also known as the variational free energy approach. This is similar to the inducing point methods, but it approximates 
+the posterior, rather than approximating the prior. The variational approach can easily handle non-conjugate likelihoods. The idea behind 
+VFE, let us assume, for simplicity, that  the function $f$ is defined over a finite set $\mathcal{X}$ of possible inputs, which we partition 
+into three subsets, the training set $\mathbf{X}$, a set of inducing points $\mathbf{Z}$,  
+and the remaining inputs $\mathcal{X}\setminus(\mathbf{X}\cup\mathbf{Z})$. The inducing points serve as a summary of the function, and the variational approach optimizes a lower bound on the marginal likelihood with respect to the inducing variables.
+
 
 \subsubsection{Converting a Gaussian process to a state-space model}
 \planned{Linear-time inference for stationary kernels in one dimension via Kalman filtering.}

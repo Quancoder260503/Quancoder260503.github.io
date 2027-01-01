@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "node scripts/convert-notes.mjs && node scripts/header-variants.mjs && astro dev",
+    "dev:notes": "node scripts/convert-notes.mjs && node scripts/header-variants.mjs && node scripts/watch-notes.mjs",
     "build": "node scripts/convert-notes.mjs && node scripts/header-variants.mjs && astro build",
     "preview": "astro preview",
     "notes": "node scripts/convert-notes.mjs",

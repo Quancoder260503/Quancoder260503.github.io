@@ -1,7 +1,7 @@
 ---
 title: Advanced Deep Learning
 topic: advanced-dl
-description: Reading notes on deep generative models, one paper per chapter, from variational autoencoders and score matching to diffusion models, stochastic differential equations, flow matching and fast diffusion solvers.
+description: Reading notes on deep generative models, topics including variational autoencoders and score matching to diffusion models, stochastic differential equations, flow matching and fast diffusion solvers.
 sources:
   - "Kingma and Welling, [Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114), 2013"
   - "Ho, Jain and Abbeel, [Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239), 2020"

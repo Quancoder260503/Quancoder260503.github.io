@@ -1,0 +1,44 @@
+\contentsline {part}{I\hspace {1em}Fourier analysis}{3}{part.1}%
+\contentsline {chapter}{\numberline {1}Vector Spaces, Signals and Images}{4}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Transform-Based Methods}{4}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Signals and Images}{5}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}Signals}{5}{subsection.1.2.1}%
+\contentsline {subsubsection}{Sampling, Quantization Error, Noise}{5}{section*.2}%
+\contentsline {subsection}{\numberline {1.2.2}Grayscale Images}{8}{subsection.1.2.2}%
+\contentsline {subsubsection}{Sampling}{8}{section*.3}%
+\contentsline {subsubsection}{Color}{9}{section*.4}%
+\contentsline {section}{\numberline {1.3}Vector Space Models for Signals and Images}{10}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Basic Waveforms}{13}{section.1.4}%
+\contentsline {chapter}{\numberline {2}Properties of the discrete Fourier transform}{14}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Shifts and modulation}{14}{section.2.1}%
+\contentsline {section}{\numberline {2.2}The convolution theorem}{14}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Parseval and Plancherel}{14}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Real signals}{14}{section.2.4}%
+\contentsline {chapter}{\numberline {3}The fast Fourier transform}{15}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Cooley--Tukey radix-2 algorithm}{15}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Fast convolution}{15}{section.3.2}%
+\contentsline {chapter}{\numberline {4}Sampling and aliasing}{16}{chapter.4}%
+\contentsline {section}{\numberline {4.1}The discrete-time Fourier transform}{16}{section.4.1}%
+\contentsline {section}{\numberline {4.2}The sampling theorem}{16}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Aliasing}{16}{section.4.3}%
+\contentsline {chapter}{\numberline {5}Time--frequency analysis}{17}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Windowing and spectral leakage}{17}{section.5.1}%
+\contentsline {section}{\numberline {5.2}The short-time Fourier transform}{17}{section.5.2}%
+\contentsline {section}{\numberline {5.3}The uncertainty principle}{17}{section.5.3}%
+\contentsline {part}{II\hspace {1em}Wavelets}{18}{part.2}%
+\contentsline {chapter}{\numberline {6}The continuous wavelet transform}{19}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Wavelets}{19}{section.6.1}%
+\contentsline {section}{\numberline {6.2}The continuous wavelet transform}{19}{section.6.2}%
+\contentsline {chapter}{\numberline {7}Multiresolution analysis}{20}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Nested approximation spaces}{20}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Scaling functions and the refinement equation}{20}{section.7.2}%
+\contentsline {section}{\numberline {7.3}The Haar wavelet}{20}{section.7.3}%
+\contentsline {chapter}{\numberline {8}The discrete wavelet transform}{21}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Filter banks}{21}{section.8.1}%
+\contentsline {section}{\numberline {8.2}The fast wavelet transform}{21}{section.8.2}%
+\contentsline {section}{\numberline {8.3}Daubechies wavelets}{21}{section.8.3}%
+\contentsline {part}{III\hspace {1em}Applications}{22}{part.3}%
+\contentsline {chapter}{\numberline {9}Applications}{23}{chapter.9}%
+\contentsline {section}{\numberline {9.1}Denoising and compression}{23}{section.9.1}%
+\contentsline {section}{\numberline {9.2}The discrete cosine transform}{23}{section.9.2}%
+\contentsline {section}{\numberline {9.3}Fourier features and spectral bias}{23}{section.9.3}%

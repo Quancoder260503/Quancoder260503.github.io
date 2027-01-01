@@ -1,40 +1,32 @@
 ---
 title: Fast Diffusion Sampling for Stochastic Human Motion Prediction
-summary: My honours thesis. A single-stage diffusion model that predicts a diverse set of future human motions in as few as 6 network evaluations per sample, matching the best baseline accuracy on Human3.6M.
+summary: A single-stage training process diffusion model that predicts a diverse set of future human motions in as few as 6 network evaluations per sample, matching the best baseline accuracy on Human3.6M. 
 date: 2026-11-01
 tags: [Thesis, Diffusion models, Human motion prediction, DPM-Solver]
 featured: true
 repo: https://github.com/Quancoder260503/Human-Pose-Forecasting
-notice: The full thesis is not published on this site. Until I have confirmed the university's policy on publishing assessed work, I have chosen to keep it offline in line with academic integrity requirements. The source code is publicly available, and the poster below summarises the method and results.
+notice: The full thesis is not published on this site. Until I have confirmed the university's policy on publishing assessed work, I have chosen to keep it offline in line with academic integrity requirements. The source code is publicly available, and the poster below summarises the method and results. 
 header: { file: /images/headers/human-pose-forecasting.webp, veil: 0.1, position: top }
 ---
 
-Honours thesis, School of Computing, Australian National University (2026), supervised by
+This is the project page set up for my Honours thesis, School of Computing, Australian National University (2026), supervised by
 Prof. Stephen Gould. Thesis title: *Towards Reliable Stochastic Human Motion Prediction by
-Improving Probabilistic Diffusion Models*. This page mirrors the
-[repository README](https://github.com/Quancoder260503/Human-Pose-Forecasting).
+Improving Probabilistic Diffusion Models*. 
 
 Given a short history of 3D poses, predict a *set* of plausible future motions in a handful of network evaluations.
 
 <figure class="clip"><video data-autoplay muted loop playsinline preload="none" poster="/projects/thesis/pose-forecasting-vita-epfl.webp" src="/projects/thesis/pose-forecasting-vita-epfl.mp4" aria-label="Forecast 3D poses of a pedestrian crossing a street"></video><figcaption>Human pose forecasting in the wild. Illustration from the <a href="https://www.epfl.ch/labs/vita/research/prediction/human-pose-forecasting/">Human Pose Forecasting</a> page of the VITA lab, EPFL (Saadatnejad et al., 2024); not produced by this work.</figcaption></figure>
 
-This repository contains the code for my Honours thesis at the Australian National University. It combines a
-Diffusion Transformer denoiser for human motion with fast ODE solvers (DPM-Solver and DPM-Solver++) and
-masked completion of the observed frames, so that a full set of diverse, accurate predictions is drawn in as few as
+In short, this work combines a Diffusion Transformer denoiser for human motion with fast ODE solvers (DPM-Solver and DPM-Solver++) and masked completion of the observed frames, so that a full set of diverse, accurate predictions is drawn in as few as
 **6 network evaluations per sample**.
 
 ---
 
 ## Problem
 
-Human motion is not deterministic. A person rising from a chair may walk to the door, turn towards a table or reach
-for an object, and each continuation is consistent with what was observed. A useful predictor therefore models a
-*distribution* over futures and samples from it (stochastic human motion prediction).
+Human motion is not deterministic. A person rising from a chair may walk to the door, turn towards a table or reach for an object, and each continuation is consistent with what was observed. A useful predictor therefore models a *distribution* over futures and samples from it (stochastic human motion prediction).
 
-Diffusion models are now the strongest generative models for this task, but they are slow: each sample normally
-needs one network evaluation per reverse diffusion step, often 100 or more, and a forecast consists of many samples.
-For interactive or safety-critical applications (autonomous driving, human-robot handover, AR/VR) that latency
-decides whether the method can be deployed at all.
+Diffusion models are now the strongest generative models for this task, but they are slow, each sample normally needs one network evaluation per reverse diffusion step, often 100 or more, and a forecast consists of many samples. For interactive or safety-critical applications (autonomous driving, human-robot handover, AR/VR) that latency decides whether the method can be deployed at all.
 
 ## Approach
 

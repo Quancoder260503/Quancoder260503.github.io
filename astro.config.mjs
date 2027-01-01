@@ -35,6 +35,20 @@ const lazyImages = () => (tree) => {
   walk(tree);
 };
 
+// While `npm run dev:notes` is running, reload the open page whenever a chapter is re-converted.
+const reloadOnNotes = {
+  name: 'reload-on-notes',
+  configureServer(server) {
+    server.watcher.add('generated/notes');
+    let timer;
+    server.watcher.on('all', (_event, file) => {
+      if (!file.replaceAll('\\', '/').includes('generated/notes/')) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => server.ws.send({ type: 'full-reload' }), 150);
+    });
+  },
+};
+
 export default defineConfig({
   // Fetch a page in the background as soon as a visitor hovers over (or taps) a link to it,
   // so the click feels instant.
@@ -56,6 +70,7 @@ export default defineConfig({
       },
     },
   ],
+  vite: { plugins: [reloadOnNotes] },
   markdown: {
     // Lets you write LaTeX in posts:  $inline$  and  $$display$$
     remarkPlugins: [remarkMath],

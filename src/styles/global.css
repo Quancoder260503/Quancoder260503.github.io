@@ -98,6 +98,8 @@ main { position: relative; isolation: isolate; }
 /* The picture is shown as a strip across the top, and the page (heading included) starts below it,
    so no text is ever laid over the image. A 3:1 image shows almost in full on a laptop. */
 main.has-band { --band-h: clamp(11rem, 33.34vw, 30rem); padding-top: var(--band-h); }
+/* A taller band for a 2:1 picture (a project's header with tall: true). */
+main.has-band.band-tall { --band-h: clamp(14rem, 50vw, 40rem); }
 /* The home page keeps its soft colour wash behind the intro instead. */
 main.has-band.band-behind { padding-top: 0; --band-h: clamp(18rem, 38vw, 26rem); }
 main.has-band.band-behind .head-band { background-image:
